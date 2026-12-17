@@ -38,6 +38,8 @@ namespace DofusPocket
         public int seq { get; set; }
         public RegionBox d { get; set; }
         public RegionBox q { get; set; }
+        public RegionBox a { get; set; }
+        public RegionBox i { get; set; }
     }
 
     internal sealed class Widget : Form
@@ -49,7 +51,11 @@ namespace DofusPocket
         readonly System.Windows.Forms.Timer pickerTimer = new System.Windows.Forms.Timer { Interval=200 };
         string pending;
         DateTime until;
-        bool busy;
+        bool busy, wide;
+        Rectangle compact;
+        BookWindow book;
+        IntPtr activeWindow;
+        readonly System.Windows.Forms.Timer foreground = new System.Windows.Forms.Timer { Interval=240 };
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int key, ref int value, int size);
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -68,15 +74,24 @@ namespace DofusPocket
             web.Dock=DockStyle.Fill;
             Controls.Add(web);
             pickerTimer.Tick += PickWhenReady;
+            foreground.Tick += (s,e) => {
+                if(WindowState==FormWindowState.Minimized || Game.GetForegroundWindow()==activeWindow) return;
+                if(Game.Active(out var win,out _)) {
+                    activeWindow=win;
+                    Send(new {type="active",game=win.ToInt64().ToString()});
+                }
+            };
             Load += Init;
             FormClosing += (s,e) => {
                 pickerTimer.Stop();
+                foreground.Stop();
+                book?.Close();
                 try {
-                    var r = WindowState==FormWindowState.Normal ? Bounds : RestoreBounds;
+                    var r = wide ? compact : WindowState==FormWindowState.Normal ? Bounds : RestoreBounds;
                     File.WriteAllText(Path.Combine(home,"position.txt"),string.Join(",",r.X,r.Y,r.Width,r.Height));
                 } catch (Exception) { /* A read-only profile must not prevent closing. */ }
             };
-            FormClosed += (s,e)=>pickerTimer.Dispose();
+            FormClosed += (s,e)=>{pickerTimer.Dispose(); foreground.Dispose();};
         }
 
         void PositionWindow()
@@ -101,6 +116,39 @@ namespace DofusPocket
                                Math.Max(work.Top, Math.Min(rect.Y,work.Bottom-Height)));
             int rounded=2;
             DwmSetWindowAttribute(Handle,33,ref rounded,sizeof(int));
+        }
+
+        void SetLayout(bool expand)
+        {
+            if (wide==expand) return;
+            var work=Screen.FromRectangle(Bounds).WorkingArea;
+            double dpi=GetDpiForWindow(Handle)/96.0;
+            Size Sized(int w,int h) => new Size(Math.Min(work.Width,(int)Math.Round(w*dpi)),
+                                               Math.Min(work.Height,(int)Math.Round(h*dpi)));
+            var old=Bounds;
+            if(expand) compact=old;
+            bool right=old.Left+old.Width/2 > work.Left+work.Width/2;
+            wide=expand;
+            MinimumSize=MaximumSize=Size.Empty;
+            MaximumSize=wide ? Sized(1300,1300) : Sized(540,960);
+            MinimumSize=wide ? Sized(590,490) : Sized(316,410);
+            Size=wide ? Sized(802,Math.Max(900,(int)(old.Height/dpi))) : compact.Size;
+            int x=right ? old.Right-Width : old.Left;
+            int y=old.Top+(old.Height-Height)/2;
+            Location=new Point(Math.Max(work.Left,Math.Min(x,work.Right-Width)),
+                               Math.Max(work.Top,Math.Min(y,work.Bottom-Height)));
+            if(!wide && work.Contains(compact) && old.Contains(new Point(compact.Left+compact.Width/2,compact.Top+compact.Height/2)))
+                Location=compact.Location;
+        }
+
+        void ImportBook(string url)
+        {
+            if(!BookWindow.Valid(url)) {Send(new {type="bookError"});return;}
+            book?.Close();
+            var page=new BookWindow(home,url,Send);
+            book=page;
+            page.FormClosed+=(s,e)=>{if(book==page) book=null;};
+            page.Show(this);
         }
 
         async void Init(object sender,EventArgs e)
@@ -146,6 +194,10 @@ namespace DofusPocket
                 var msg=json.Deserialize<Command>(e.WebMessageAsJson);
                 switch(msg.type) {
                     case "pin": TopMost=msg.arg=="on"; break;
+                    case "layout": SetLayout(msg.arg=="wide"); break;
+                    case "watch": foreground.Enabled=msg.arg=="on"; break;
+                    case "book": ImportBook(msg.arg); break;
+                    case "bookDone": book?.Finish(); break;
                     case "min": WindowState=FormWindowState.Minimized; break;
                     case "close": Close(); break;
                     case "resize":
@@ -158,7 +210,7 @@ namespace DofusPocket
                         }
                         break;
                     case "pick":
-                        if(msg.arg!="d" && msg.arg!="q") return;
+                        if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a") return;
                         pending=msg.arg; until=DateTime.UtcNow.AddSeconds(30);
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;
@@ -179,13 +231,24 @@ namespace DofusPocket
             busy=true;
             try {
                 var mask=TopMost?Bounds:Rectangle.Empty;
-                using(var d=Game.Copy(handle,Game.Target(area,cmd.d,true),mask))
-                using(var q=Game.Copy(handle,Game.Target(area,cmd.q,false),mask))
-                using(var j=cmd.q==null ? Game.Copy(handle,Game.Journal(area),mask) : null) {
-                    var packet=await Task.Run(()=>new {type="frame",seq, d=Game.Encode(d),q=Game.Encode(q),
-                        j=j==null?null:Game.Encode(j), game=handle.ToInt64().ToString()});
-                    Send(packet);
+                activeWindow=handle;
+                var game=handle.ToInt64().ToString();
+                object packet;
+                if(cmd.arg=="stuff") {
+                    var inventory=cmd.i!=null && cmd.i.Valid() ? cmd.i.At(area) : area;
+                    using(var image=Game.Copy(handle,inventory,mask))
+                        packet=await Task.Run(()=>new {type="frame",seq,game,inv=Game.Equipment(image)});
+                } else {
+                    using(var d=Game.Copy(handle,Game.Target(area,cmd.d,true),mask))
+                    using(var q=Game.Copy(handle,Game.Target(area,cmd.q,false),mask))
+                    using(var j=Game.Copy(handle,Game.Journal(area),mask))
+                    using(var a=cmd.a!=null && cmd.a.Valid()?Game.Copy(handle,cmd.a.At(area),mask):null) {
+                        packet=await Task.Run(()=>new {type="frame",seq,game,d=Game.Encode(d),q=Game.Encode(q),
+                            j=Game.Encode(j),a=a==null?null:Game.Encode(a)});
+                    }
                 }
+                if(handle==activeWindow && Game.GetForegroundWindow()==handle) Send(packet);
+                else Send(new {type="idle",seq});
             } catch (Exception) { Send(new {type="idle",seq}); }
             finally { busy=false; }
         }
@@ -204,7 +267,7 @@ namespace DofusPocket
             try {
                 TopMost=false;
                 using(var shot=Game.Copy(hwnd,area,Rectangle.Empty))
-                using(var overlay=new RegionPicker(shot,area,kind=="d")) {
+                using(var overlay=new RegionPicker(shot,area,kind)) {
                     if(overlay.ShowDialog()==DialogResult.OK) region=overlay.Selection;
                 }
             } catch (Exception) { }

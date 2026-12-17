@@ -6,13 +6,30 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>DofusPocket</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="stuff.css">
 <script defer src="core.js"></script>
+<script defer src="adventure.js"></script>
+<script defer src="inventory.js"></script>
+<script defer src="gear.js"></script>
+<script defer src="stuff.js"></script>
 <script defer src="vendor/tesseract.min.js"></script>
 <script defer src="vision.js"></script>
 <script defer src="ui.js"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="m3 17 4-11 10-2 4 13M2 17q10-5 20 0v3H2z"/></symbol>
+  <symbol id="i-cape" viewBox="0 0 24 24"><path d="M8 4h8l5 16-5-1-4 2-4-2-5 1zM8 4q4 6 8 0m-5 7-2 7"/></symbol>
+  <symbol id="i-amulet" viewBox="0 0 24 24"><path d="m3 3 9 9 9-9M8 16l4-4 4 4-4 5z"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="m7 4 2-2h6l2 2-5 5z"/></symbol>
+  <symbol id="i-belt" viewBox="0 0 24 24"><path d="M8 8H2v8h6m8-8h6v8h-6M8 6h8v12H8zm5 6h3"/></symbol>
+  <symbol id="i-feet" viewBox="0 0 24 24"><path d="M5 3h10l-2 10 7 3q2 1 1 4H4zm0 4h9m-3 4h2"/></symbol>
+  <symbol id="i-weapon" viewBox="0 0 24 24"><path d="m3 21 6-6m-5-3 8 8m-5-5L17 4l4-1-1 5-10 9"/></symbol>
+  <symbol id="i-pet" viewBox="0 0 24 24"><path d="M5 16q7-12 14 0c3 7-3 4-7 4S2 23 5 16z"/><circle cx="4" cy="10" r="1.5"/><circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="20" cy="10" r="1.5"/></symbol>
+  <symbol id="i-egg" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 4 14C4 9 8 2 12 2s8 7 8 12ZM13 7c1 1 2 2 2.5 4"/></symbol>
+  <symbol id="i-stuff" viewBox="0 0 24 24"><path d="m12 2 9 3v6c0 5-4 8-9 11-5-3-9-6-9-11V5zM8 11l4-5 4 5-4 6z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="m13 3 8 8-3 1-5 4-1 5-9-9 5-1 4-5zM8 16l-5 5"/></symbol>
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
@@ -42,15 +59,17 @@
 <nav>
   <button id="tabGuides"><svg><use href="#i-book"/></svg>Guides</button>
   <button id="tabList"><svg><use href="#i-bag"/></svg>Courses<span id="badge" hidden></span></button>
+  <button id="tabStuff"><svg><use href="#i-stuff"/></svg>Stuff</button>
 </nav>
 <main>
   <section id="guides">
     <div class="search"><svg><use href="#i-search"/></svg>
-      <input id="query" aria-label="Rechercher un guide" placeholder="Donjon, boss ou quête…" autocomplete="off" spellcheck="false">
+      <input id="query" aria-label="Rechercher un guide" placeholder="Donjon, quête, boss ou Dofus…" autocomplete="off" spellcheck="false">
       <button id="clear" hidden title="Effacer" aria-label="Effacer"><svg><use href="#i-close"/></svg></button>
     </div>
     <div id="results" hidden class="scroll"></div>
     <div id="live" class="scroll">
+      <div id="eggGuide" hidden></div>
       <article class="dungeon">
         <div class="kicker"><svg><use href="#i-d"/></svg>Donjon</div>
         <h1 id="dungeonTitle">En attente du jeu</h1>
@@ -93,14 +112,33 @@
       </div>
     </div>
   </section>
+  <section id="stuff" hidden>
+    <div class="row bookbar">
+      <input id="bookLink" aria-label="Lien du build DofusBook" placeholder="Colle un lien DofusBook ou d-bk.net…" spellcheck="false" autocomplete="off" maxlength="1100">
+      <button id="loadBook" class="primary">Importer</button>
+      <button id="manualBook" title="Coller la liste des équipements">Coller des noms</button>
+    </div>
+    <div class="scroll" id="comparison">
+      <div class="geargrid gearhead">
+        <button class="subtle" data-pick="i" title="Cadrer l'inventaire dans DOFUS"><svg><use href="#i-target"/></svg>Cadrer</button>
+        <div><h2>En jeu<span id="liveCount"></span></h2><p id="scanInfo"></p></div>
+        <div><div class="row"><h2>DofusBook<span id="goalCount"></span></h2><button id="clearGoal" class="subtle" title="Effacer le build cible" aria-label="Effacer le build cible"><svg><use href="#i-bin"/></svg></button></div><p id="goalInfo"></p></div>
+      </div>
+      <div id="equipped"></div>
+      <div class="row diffhead"><h2>À changer<span id="delta"></span></h2><span class="help"><svg><use href="#i-copy"/></svg>Clique sur un nom pour le copier</span></div>
+      <div id="differences"></div>
+    </div>
+  </section>
   <section id="config" hidden class="scroll">
     <div class="row config-title"><button id="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Réglages</h2></div>
     <label class="row pref">Toujours au premier plan<input type="checkbox" id="onTop"></label>
     <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
     <h3>Zones de lecture</h3>
-    <p>Cadre uniquement le texte visible dans le jeu. Les zones suivent la taille de la fenêtre.</p>
+    <p>Ajuste la zone si un titre ou l’inventaire passe inaperçu. Les zones suivent la taille de la fenêtre.</p>
     <div class="row pref">Donjon<button data-pick="d" id="setD"></button></div>
     <div class="row pref">Quêtes<button data-pick="q" id="setQ"></button></div>
+    <div class="row pref">Fiche Dofus<button data-pick="a" id="setA"></button></div>
+    <div class="row pref">Inventaire<button data-pick="i" id="setI"></button></div>
     <button id="reset" class="subtle">Rétablir les zones par défaut</button>
     <details><summary>Dernier texte lu</summary><pre id="readback">Aucune lecture.</pre></details>
     <p id="about"></p>
@@ -112,6 +150,25 @@
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
+<dialog id="pickItem">
+  <div class="row"><div class="kicker" id="itemSide"></div><button class="subtle" id="closeItem" aria-label="Fermer"><svg><use href="#i-close"/></svg></button></div>
+  <h2 id="itemSlot"></h2>
+  <input id="findItem" placeholder="Chercher un objet…" aria-label="Nom de l’objet" autocomplete="off" spellcheck="false">
+  <div id="choices" class="scroll"></div>
+  <button id="removeItem" class="subtle">Emplacement vide</button>
+</dialog>
+<dialog id="pasteBook">
+  <h2>Importer une liste</h2>
+  <p>Colle les noms des objets, un par ligne. Vérifie le résultat avant de remplacer ton build cible.</p>
+  <textarea rows="6" id="bookNames" aria-label="Équipements à importer" placeholder="Gelano&#10;Dofus Pourpre" maxlength="50000" spellcheck="false"></textarea>
+  <p id="bookPreview"></p>
+  <div class="row"><button id="cancelNames">Annuler</button><button class="primary" id="applyNames">Appliquer</button></div>
+</dialog>
+<dialog id="deleteGoal">
+  <h2>Effacer le build cible ?</h2>
+  <p>Les équipements en jeu resteront affichés.</p>
+  <div class="row"><button id="cancelDelete">Annuler</button><button class="danger" id="acceptDelete">Effacer</button></div>
+</dialog>
 <dialog id="choose">
   <div class="kicker"><svg><use href="#i-target"/></svg>Zone de lecture</div>
   <h2>Reviens dans DOFUS</h2>

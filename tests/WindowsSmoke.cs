@@ -39,7 +39,24 @@ namespace DofusPocket
                     var message=new {type="frame", seq=61,game="test",d=Sample("Cour du Bouftou Royal"),q=Sample("Le tour du monde")};
                     web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(message));
                     await Wait(web,"document.getElementById('dungeonTitle').textContent==='Cour du Bouftou Royal' && document.querySelector('#questList span')?.textContent==='Le tour du monde'");
-                    Console.WriteLine("Windows widget, bridge, topmost, geometry and offline OCR OK.");
+                    var size=widget.Size;
+                    web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"active\",\"game\":\"second\"}");
+                    await Wait(web,"game==='second' && $('dungeonTitle').textContent==='Cour du Bouftou Royal' && detected.q.length===0");
+                    await web.ExecuteScriptAsync("document.querySelector('#tabStuff').click()");
+                    await Wait(web,"innerWidth>=575 && document.querySelectorAll('.piece').length===32");
+                    if(widget.Width<=size.Width) throw new Exception("Stuff view did not expand.");
+                    await web.ExecuteScriptAsync("cancelScan();cycle=79;inFlight=true;");
+                    using(var inv=new Bitmap(1700,900)) {
+                        using(var g=Graphics.FromImage(inv)) g.Clear(Color.DarkSlateGray);
+                        var frame=new {type="frame",seq=79,game="second",inv=Game.Equipment(inv)};
+                        web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(frame));
+                    }
+                    await Wait(web,"document.getElementById('state').textContent.includes('Inventaire non visible')");
+                    await CheckBook(widget);
+                    await web.ExecuteScriptAsync("document.getElementById('tabGuides').click()");
+                    await Wait(web,"innerWidth<550 && view==='guides'");
+                    if(widget.Size!=size) throw new Exception("Compact size was not restored.");
+                    Console.WriteLine("Windows widget, OCR, focus, equipment worker and isolated import OK.");
                     result=0;
                 } catch(Exception ex) {
                     Console.Error.WriteLine(ex);
@@ -50,6 +67,37 @@ namespace DofusPocket
             Application.Run(widget);
             limit.Dispose();
             return result;
+        }
+        static async Task CheckBook(Widget widget)
+        {
+            if(BookWindow.Valid("https://dofusbook.net.example.com/fr/equipement/10") ||
+               !BookWindow.Valid("https://d-bk.net/fr/d/abc") ||
+               !BookWindow.Valid("https://www.dofusbook.net/desktop/fr/equipement/10-db/objets"))
+               throw new Exception("Invalid public link handling.");
+            const string url="https://www.dofusbook.net/desktop/fr/equipement/10-db/objets";
+            var temp=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid().ToString());
+            string message=null;
+            using(var book=new BookWindow(temp,url,m=>message=new JavaScriptSerializer().Serialize(m))) {
+                var view=book.Controls.OfType<WebView2>().Single();
+                // Supply a local page to the real WebView2 importer. No network dependency.
+                view.CoreWebView2InitializationCompleted+=(sender,e)=>{
+                    if(!e.IsSuccess) return;
+                    var core=view.CoreWebView2;
+                    core.AddWebResourceRequestedFilter("*",Microsoft.Web.WebView2.Core.CoreWebView2WebResourceContext.All);
+                    core.WebResourceRequested+=(s,r)=>{
+                        string page=r.Request.Uri==url?
+                            "<div class='item'><img src='/static/dist/items/9047-70.webp' alt='Gelano'></div>":"";
+                        var bytes=System.Text.Encoding.UTF8.GetBytes(page);
+                        r.Response=core.Environment.CreateWebResourceResponse(new System.IO.MemoryStream(bytes),
+                            200,"OK","Content-Type: text/html; charset=utf-8");
+                    };
+                };
+                book.Show(widget);
+                for(int k=0;k<80 && message==null;k++) await Task.Delay(200);
+                if(message==null || !message.Contains("Gelano") || !message.Contains("9047"))
+                    throw new Exception("No equipment returned by isolated WebView2: "+message);
+                book.Finish();
+            }
         }
         static async Task Wait(WebView2 web,string expression)
         {

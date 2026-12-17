@@ -108,6 +108,21 @@ namespace DofusPocket
             } catch { image.Dispose(); throw; }
         }
 
+        internal static string Equipment(Bitmap bitmap)
+        {
+            if ((long)bitmap.Width*bitmap.Height<1100000) return Encode(bitmap);
+            // Limit the WebView message size for ultrawide displays.
+            double scale=Math.Min(1,Math.Min(5120.0/bitmap.Width,1600.0/bitmap.Height));
+            using(var resized=scale<1 ? new Bitmap(bitmap,(int)(bitmap.Width*scale),(int)(bitmap.Height*scale)) : null)
+            using(var ms=new MemoryStream())
+            using(var options=new EncoderParameters(1)) {
+                options.Param[0]=new EncoderParameter(System.Drawing.Imaging.Encoder.Quality,96L);
+                var codec=Array.Find(ImageCodecInfo.GetImageEncoders(),c=>c.FormatID==ImageFormat.Jpeg.Guid);
+                (resized??bitmap).Save(ms,codec,options);
+                return Convert.ToBase64String(ms.GetBuffer(),0,(int)ms.Length);
+            }
+        }
+
         internal static string Encode(Bitmap bitmap)
         {
             using (var ms = new MemoryStream()) {
@@ -127,10 +142,13 @@ namespace DofusPocket
         private bool dragging;
         public RegionBox Selection { get; private set; }
 
-        public RegionPicker(Bitmap shot, Rectangle area, bool dungeon)
+        public RegionPicker(Bitmap shot, Rectangle area, string kind)
         {
             screen=shot;
-            instruction=(dungeon ? "Encadre le nom du donjon" : "Encadre les titres des quêtes") +
+            instruction=(kind=="d" ? "Encadre le nom du donjon" :
+                         kind=="a" ? "Encadre le nom du Dofus sur la fiche" :
+                         kind=="i" ? "Encadre les deux colonnes et les six cases du bas avec une marge" :
+                         "Encadre les titres des quêtes") +
                         "   •   Glisse pour sélectionner   •   Échap pour annuler";
             FormBorderStyle=FormBorderStyle.None;
             AutoScaleMode=AutoScaleMode.None;

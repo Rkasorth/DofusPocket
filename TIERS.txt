@@ -26,3 +26,21 @@ https://github.com/tesseract-ocr/tessdata_fast
 Licence Apache-2.0, texte dans app/vendor/LICENSE-Tesseract-core.txt.
 Le paquet de distribution @tesseract.js-data/fra (MIT) est un outil de
 compilation. Le programme inclut uniquement les données du modèle.
+
+Zones et sous-zones de DOFUS
+https://api.dofusdb.fr/areas
+https://api.dofusdb.fr/subareas
+
+Répertoire des guides Dofus
+https://www.dofuspourlesnoobs.com/les-dofus.html
+
+Équipements et références visuelles de DOFUS 3
+https://api.dofusdu.de/dofus3/v1/fr/items/equipment/all
+https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9
+Les noms et visuels du jeu appartiennent à Ankama. DofusPocket utilise
+un index de comparaison calculé à partir des icônes.
+
+DofusBook
+https://www.dofusbook.net/
+L’import lit uniquement les cases affichées dans la page d’équipement
+publique demandée. DofusPocket est indépendant de DofusBook.

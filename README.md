@@ -1,6 +1,6 @@
 # DofusPocket
 
-Petit compagnon Windows en français pour jouer à DOFUS 3. Il reconnaît les noms visibles, propose les guides de [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/) et conserve une liste de courses.
+Petit compagnon Windows en français pour jouer à DOFUS 3. Il reconnaît les noms visibles, propose les guides de [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/) et conserve une liste de courses. Dans **Stuff**, il compare les objets équipés à un build DofusBook.
 
 ## Lancer la version Windows
 
@@ -13,6 +13,8 @@ La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 
 - Déplace la fenêtre par son titre. L’épingle active ou coupe le premier plan. Tire le coin inférieur droit pour adapter la taille.
 - Utilise le mode fenêtré ou plein écran fenêtré de DOFUS. Le mode exclusif peut cacher le compagnon. La lecture fonctionne sur la fenêtre DOFUS active, en français.
 - Laisse le nom du donjon visible en haut à gauche. Pour une quête, affiche le suivi à droite ou le journal centré. Une lecture prend quelques secondes. Le titre du journal est prioritaire. Clique sur le résultat pour ouvrir la page dans le navigateur par défaut.
+- Un changement de fenêtre, une lecture vide ou un titre inconnu conserve le dernier donjon. Un autre donjon prend sa place directement. La lecture d’un lieu extérieur connu efface le résultat. Si le jeu ne montre plus le nom du lieu, le dernier guide peut donc rester visible.
+- Dans **Aventure / Guide**, ouvre une fiche Dofus. Le bouton correspondant apparaît dans **Guides**. La grille générale ne suffit pas pour déterminer la sélection. Si la fiche est déplacée, utilise **Réglages → Fiche Dofus** et sélectionne le titre à droite de l’œuf.
 - Si les titres sont ailleurs, clique sur **Cadrer**, reviens dans le jeu sous 30 secondes et trace un rectangle autour du texte. Pour suivre une seule quête, cadre son titre dans le journal. Échap annule. Le cadre personnalisé remplace les zones automatiques de cette catégorie. Il est conservé en proportion de la taille de la fenêtre.
 - Les réglages permettent de rétablir les zones, de voir le dernier texte reconnu et de suspendre l’analyse. Évite de recouvrir les titres. Une autre fenêtre superposée, le HDR, une petite police ou un fond chargé peuvent gêner la lecture.
 - La recherche manuelle accepte aussi un boss et ignore les accents. Le raccourci **Ctrl+F** fonctionne dans DofusPocket.
@@ -28,13 +30,25 @@ Dans **Courses**, colle des lignes comme celles-ci et clique sur **Créer ma lis
 
 La colonne numérique indique ton stock. La case complète la quantité demandée. Décocher restaure le stock partiel précédent. Le bouton **Ajouter** additionne les doublons et conserve les quantités déjà saisies. **Copier les manquants** ne reprend que ce qui reste à trouver. Une ligne avec un simple nom vaut une unité. Vérifie la liste avant de faire les achats.
 
+## Comparer deux équipements
+
+1. Clique sur **Stuff**. Le widget s’agrandit. Guides et Courses retrouvent la taille compacte à ton retour.
+2. Reviens sur la fenêtre DOFUS voulue et ouvre l’inventaire sans masquer les icônes. Le détecteur localise les deux colonnes et les six cases du bas. **Cadrer** permet de délimiter ce panneau avec une marge. Sur un écran très large, cela réduit aussi le travail de lecture.
+3. Colle un lien de partage public de DofusBook ou un lien court d-bk.net et clique sur **Importer**. Une fenêtre WebView2 isolée lit les noms et les références des icônes visibles puis se ferme. L’import nécessite Internet. Une page privée, un blocage du site ou une modification de son affichage peut empêcher cette lecture. Dans ce cas, **Coller des noms** accepte une liste, un objet par ligne.
+4. Clique sur le nom d’un objet pour le copier. Le crayon et le bouton **+** ouvrent la recherche par emplacement. Pour une case sans objet, choisis **Marquer la case vide**. Vérifie les choix incertains et les cases manquantes après un import partiel.
+5. Consulte **À changer** sous les deux colonnes. Les anneaux et les six Dofus ou trophées peuvent être permutés. La comparaison porte sur les noms. Elle ignore les jets, les exos, les consommables et les compagnons.
+
+La détection du stuff fonctionne dans cet onglet. Elle conserve le dernier inventaire de la même fenêtre quand tu le refermes. Une autre fenêtre DOFUS active efface ce résultat et ses corrections. Le build cible reste enregistré après le changement de fenêtre ou le redémarrage de l’application. Les icônes identiques, les objets d’apparat, le HDR et les infobulles peuvent fausser la reconnaissance.
+
 ## Données et limites
 
-Le catalogue du 17 décembre 2026 contient 144 entrées de donjons ou boss et 1 545 titres de quêtes. Certaines variantes partagent la même page. Il associe les noms français de [DofusDB](https://dofusdb.fr/) aux chemins du [plan du site](https://www.dofuspourlesnoobs.com/sitemap.xml) et du [répertoire des donjons](https://www.dofuspourlesnoobs.com/donjons.html). Les pages de guide restent chez leur auteur. Une quête absente du catalogue, masquée ou illisible ne peut pas être identifiée. Les liens peuvent évoluer.
+Le catalogue du 17 décembre 2026 contient 144 entrées de donjons ou boss et 1 545 titres de quêtes, ainsi que 32 fiches du [répertoire des Dofus](https://www.dofuspourlesnoobs.com/les-dofus.html). Certaines variantes partagent la même page. Il associe les noms français de [DofusDB](https://dofusdb.fr/) aux chemins du [plan du site](https://www.dofuspourlesnoobs.com/sitemap.xml) et du [répertoire des donjons](https://www.dofuspourlesnoobs.com/donjons.html). Les pages de guide restent chez leur auteur. Une quête absente du catalogue, masquée ou illisible ne peut pas être identifiée. Les liens peuvent évoluer.
+
+L’index de 3 877 équipements utilise les données de [DofusDude](https://dofusdu.de/). Les empreintes visuelles sont des grilles de 12 × 12 valeurs quantifiées. Le moteur recherche d’abord la géométrie des emplacements, puis compare chaque case aux objets du même type. La luminosité et l’échelle varient pendant cette comparaison. Les captures des utilisateurs ne font pas partie de cet index.
 
 Le moteur Tesseract français est fourni localement. Les images des zones visibles passent en mémoire et ne sont ni archivées ni envoyées. La sélection d’une zone utilise temporairement une image de la fenêtre du jeu. Les autres fenêtres au-dessus du jeu peuvent apparaître dans les pixels. Le dernier résultat reste affiché quand DOFUS perd le focus. L’application ne pilote aucune action du jeu et n’accède ni à sa mémoire ni à son trafic réseau.
 
-Les préférences, le profil WebView2 et le ticket restent dans `%LOCALAPPDATA%\DofusPocket`. Le dernier texte OCR est conservé en mémoire pendant la session. Fermer le programme avant d’effacer le dossier de profil pour une remise à zéro.
+Les préférences, le profil WebView2, le build cible et le ticket restent dans `%LOCALAPPDATA%\DofusPocket`. Le dernier texte OCR est conservé en mémoire pendant la session. Fermer le programme avant d’effacer le dossier de profil pour une remise à zéro.
 
 ## Compiler et tester
 
@@ -58,5 +72,7 @@ dotnet build -c Release -p:PocketSmoke=true -o dist/check
 ```
 
 Pour actualiser les liens, utilise Python 3, lxml et curl. La commande `python tools/index_guides.py` utilise le cache de téléchargement `.cache/`. Renomme ce dossier au préalable pour obtenir des données fraîches. Contrôle la différence Git et relance les tests avant de reconstruire l’application.
+
+Pour actualiser les lieux, exécute `python tools/places.py`. Pour les objets, installe NumPy et Pillow puis exécute `python tools/index_gear.py`. Le script vérifie l’empreinte de l’archive source et régénère ensemble `equipment.json` et `features.bin`. Les deux fichiers sont versionnés pour permettre la compilation hors connexion une fois les dépendances installées.
 
 Projet personnel indépendant. DOFUS appartient à Ankama. Voir [TIERS.txt](TIERS.txt) pour les sources et les dépendances.

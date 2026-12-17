@@ -1,4 +1,4 @@
-DofusPocket 1.0 pour Windows x64
+DofusPocket 1.1 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -10,6 +10,13 @@ Guides
 Le nom du donjon est recherché en haut à gauche. Les titres de quêtes
 sont recherchés dans le suivi à droite et dans le journal centré.
 Affiche le texte quelques secondes. Clique ensuite sur le guide voulu.
+Le dernier donjon reste affiché pendant un changement de fenêtre ou
+une lecture incertaine. Son nom change à la lecture d’un autre donjon
+et s’efface quand un lieu extérieur connu est reconnu.
+
+Dans Aventure / Guide, ouvre la fiche d’un Dofus. Dans Guides, clique
+sur son nom au-dessus du donjon. Si nécessaire, ouvre les réglages puis
+Fiche Dofus et cadre juste le titre à droite de l’œuf.
 
 Si la lecture échoue, clique sur Cadrer, reviens dans DOFUS dans les
 30 secondes puis trace un rectangle serré autour du texte. Échap annule.
@@ -18,7 +25,7 @@ Le cadrage personnalisé remplace les zones par défaut pour cette catégorie.
 La roue dentée permet de les rétablir et de consulter le dernier texte lu.
 Ne place pas le compagnon par-dessus les titres à lire.
 
-La loupe recherche un donjon, un boss ou une quête même sans lancer le jeu.
+La loupe recherche un donjon, un boss, un Dofus ou une quête même sans lancer le jeu.
 Les liens s’ouvrent dans ton navigateur par défaut uniquement après un clic.
 
 Courses
@@ -31,12 +38,29 @@ Tu peux cocher une ressource ou saisir le nombre que tu possèdes.
 Ajouter fusionne les doublons. Copier les manquants calcule les restes.
 Le contenu de la liste et les réglages sont enregistrés sur ce PC.
 
+Stuff
+1. Clique sur Stuff pour agrandir le widget. Reviens dans DOFUS et
+   ouvre ton inventaire. Garde toutes les cases visibles, sans infobulle.
+   Si nécessaire, déplace le widget. Le bouton Cadrer sert à sélectionner
+   les deux colonnes et les six cases du bas, avec une petite marge.
+2. Colle un lien public DofusBook ou d-bk.net et clique sur Importer.
+   La fenêtre de lecture se ferme dès que les objets sont chargés.
+   Si le lien est privé ou inaccessible, utilise Coller des noms.
+3. Clique sur un nom pour le copier, sur le crayon pour corriger un objet
+   et sur + pour remplir une case. Vérifie les propositions incertaines.
+   Fais défiler vers le bas pour voir les objets à changer.
+
+Changer de fenêtre DOFUS efface le scan. La cible reste sauvegardée.
+Un retour à Guides ou Courses rétablit le format compact. La comparaison
+porte sur les noms, sans les jets, les exos ou les apparences.
+
 Dépannage
 Le logiciel utilise .NET Framework 4.8 et Microsoft Edge WebView2 Runtime.
 Si WebView2 manque, utilise le lien Microsoft ci-dessous.
 https://developer.microsoft.com/microsoft-edge/webview2/
 
-Le traitement est local. La détection lit les pixels visibles du jeu actif,
+L’analyse du jeu est locale. Seul l’import par lien ouvre DofusBook.
+La détection lit les pixels visibles du jeu actif,
 y compris tout élément qui recouvre une zone. Elle ne lit ni les paquets
 réseau ni la mémoire de DOFUS. Le bouton pause arrête les lectures.
 

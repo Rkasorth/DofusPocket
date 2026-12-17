@@ -69,6 +69,25 @@ const server=require('node:http').createServer((req,res)=>{
         j:sample(['Quêtes', "Naissance d'une vocation"],525,280,16,'#51412B','#ffffff')});
     });
     assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),["Naissance d'une vocation","Le tour du monde"]);
+    // A new HWND should clear character-specific data immediately but never
+    // produce an empty dungeon card between two valid location readings.
+    await page.evaluate(()=>receive({type:'active',game:2}));
+    assert.equal(await $('dungeonTitle').textContent(),'Cour du Bouftou Royal');
+    assert.equal(await page.locator('#questList .guide').count(),0);
+    await page.evaluate(async()=>{
+      cancelScan(); inFlight=true;
+      await receive({type:'frame',game:2,seq:cycle,d:sample([],350,50,17),q:sample([],410,100,16),
+        j:sample(['Dofus Turquoise','Prérequis','Étapes'],540,215,20,'#213347','#ffffff')});
+    });
+    assert.equal(await $('dungeonTitle').textContent(),'Cour du Bouftou Royal');
+    await page.locator('#eggGuide button').click();
+    assert.equal((await bridge('open')).arg,'quecirctes-du-dofus-turquoise.html');
+    await page.evaluate(async()=>{
+      cancelScan();inFlight=true;
+      await receive({type:'frame',game:2,seq:cycle,d:sample(['Astrub'],350,50,18),q:sample([],330,50,18),j:sample([],400,100,16)});
+    });
+    assert.equal(await $('dungeonTitle').textContent(),'Aucun donjon détecté');
+    assert.equal(await $('eggGuide').isHidden(),true);
     await $('query').fill('royal');
     await shot('search');
     await $('query').fill('kardorim');
@@ -131,8 +150,63 @@ const server=require('node:http').createServer((req,res)=>{
     }
     const text=await page.evaluate(async()=>Vision.recognize(sample(['Le tour du monde'],310,45,18,'#eedec1','#252221'),'q',1));
     assert.match(text,/tour du monde/i);
+    await $('tabStuff').click();
+    assert.equal((await bridge('layout')).arg,'wide');
+    await page.setViewportSize({width:802,height:900});
+    await page.waitForFunction(()=>document.querySelectorAll('.piece').length===32);
+    await $('bookLink').fill('https://d-bk.net/fr/d/test42');
+    await $('loadBook').click();
+    assert.equal((await bridge('book')).arg,'https://d-bk.net/fr/d/test42');
+    // Local fixture with the same visible item markup as the public page.
+    const fixture=await context.newPage();
+    await fixture.route('**/*',r=>r.fulfill({status:204}));
+    await fixture.setContent('<img alt="Dofus Ocre" src="/static/dist/items/23002-70.webp">'+
+      '<div class="item"><img alt="Gelano" src="/static/dist/items/9047-70.webp"></div>'+
+      '<div class="item"><img alt="Dofus Pourpre" src="/static/dist/items/23001-70.webp"></div>'+
+      '<div class="item" hidden><img alt="Savant majeur" src="/static/dist/items/151072-70.webp"></div>');
+    const data=await fixture.evaluate(fs.readFileSync(path.join(root,'readbook.js'),'utf8'));
+    await fixture.close();
+    assert.equal(data.length,2);
+    await page.evaluate(page=>receive({type:'book',page}),data);
+    assert.equal(await $('goalCount').textContent(),'2 / 16');
+    await page.locator('.piece.target').nth(3).locator('button').first().click();
+    await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('Gelano'));
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Gelano');
+    await $('loadBook').click();
+    await page.evaluate(()=>receive({type:'bookError'}));
+    assert.equal(await $('goalCount').textContent(),'2 / 16');
+    await page.evaluate(async()=>{
+      cancelScan(); inFlight=true;
+      await receive({type:'frame',seq:cycle,game:22,inv:sample([],800,600,20)});
+    });
+    assert.match(await $('state').textContent(),/Inventaire non visible/);
+    await page.locator('.piece:not(.target)').nth(3).locator('.pen').click();
+    await $('findItem').fill('Alliance Aerdala');
+    await $('findItem').press('Enter');
+    assert.equal(await $('liveCount').textContent(),'1 / 16');
+    assert.equal(await $('delta').textContent(),'1');
+    assert.match(await $('differences').textContent(),/Alliance AerdalaGelano/);
+    await page.evaluate(()=>receive({type:'active',game:23}));
+    assert.equal(await $('liveCount').textContent(),'0 / 16');
+    assert.equal(await $('goalCount').textContent(),'2 / 16');
+    await $('manualBook').click();
+    await $('bookNames').fill('Gelano\nCoiffe du Chêne Mou\nDofus Turquoise');
+    await $('applyNames').click();
+    assert.equal(await $('goalCount').textContent(),'3 / 16');
+    await $('tabGuides').click();
+    assert.equal((await bridge('layout')).arg,'compact');
+    await page.reload();
+    await page.waitForFunction(()=>sent.some(x=>x.type==='scan'));
+    await $('tabStuff').click();
+    await page.waitForFunction(()=>document.getElementById('goalCount').textContent==='3 / 16');
+    assert.equal(await $('liveCount').textContent(),'0 / 16');
+    await $('clearGoal').click();await $('acceptDelete').click();
+    assert.equal(await $('goalCount').textContent(),'0 / 16');
+    await page.setViewportSize({width:590,height:490});
+    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth && document.getElementById('comparison').scrollWidth<=innerWidth));
+    await shot('stuff-small');
     assert.deepEqual(errors,[]);
-    console.log('Interface, OCR hors ligne, liens, réglages et ticket validés.');
+    console.log('Guides, OCR, ticket, lecture du build, copie, comparaison et multifenêtre validés.');
   } finally {
     if(browser) await browser.close();
     server.close();

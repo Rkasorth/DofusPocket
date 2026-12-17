@@ -24,7 +24,7 @@ function toast(text) {
   $('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
-const settings={pinned:true,auto:true,d:null,q:null,list:[]};
+const settings={pinned:true,auto:true,d:null,q:null,a:null,i:null,list:[],goal:Gear.blank(),bookUrl:""};
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -35,19 +35,30 @@ function save() {
   try { localStorage.setItem(Store,JSON.stringify(settings)); }
   catch { toast('Sauvegarde locale impossible. Vérifie ton espace disque.'); }
 }
+let places=new Set(),egg=null;
 let view='guides', previous=view, guides=[], detected={d:[],q:[]}, lastRead='', game=null, checked=false;
 let picking=false, cycle=0, inFlight=false, timer, watchdog, mode={d:0,q:0}, misses={d:0,q:0};
 
 function show(next) {
   if(next==='config' && view!=='config') previous=view;
+  const resize=(next==='stuff')!==(view==='stuff');
   view=next;
-  for(const page of ['guides','list','config']) $(page).hidden=next!==page;
+  if(resize) {
+    send('layout',view==='stuff'?'wide':'compact');
+    cancelScan();
+    if(view==='stuff') {Vision.stop(); Stuff.open();}
+    else Stuff.stop();
+    later(150);
+  }
+  for(const page of ['guides','list','config','stuff']) $(page).hidden=next!==page;
   $('tabGuides').setAttribute('aria-pressed',view==='guides');
+  $('tabStuff').setAttribute('aria-pressed',view==='stuff');
   $('tabList').setAttribute('aria-pressed',view==='list');
   $('settings').setAttribute('aria-pressed',view==='config');
   if(view==='config') drawSettings();
   if(view==='list' && !settings.list.length) $('paste').focus();
 }
+$('tabStuff').onclick=()=>show('stuff');
 $('tabGuides').onclick=()=>show('guides');
 $('tabList').onclick=()=>show('list');
 $('settings').onclick=()=>show(view==='config'?previous:'config');
@@ -73,7 +84,7 @@ function guideButton(guide) {
   btn.append(el('span','',guide.name));
   btn.insertAdjacentHTML('beforeend',icon('open'));
   btn.onclick=()=>openGuide(guide);
-  btn.title=(guide.kind==='d'?'Donjon':'Quête')+' · Ouvrir sur Dofus pour les Noobs';
+  btn.title=(guide.kind==='d'?'Donjon':guide.kind==='egg'?'Dofus':'Quête')+' · Ouvrir sur Dofus pour les Noobs';
   return btn;
 }
 function drawSearch() {
@@ -101,6 +112,13 @@ $('clear').onclick=()=>{$('query').value='';drawSearch();$('query').focus();};
 $('query').onkeydown=e=>{if(e.key==='Enter') $('results').querySelector('.guide')?.click();};
 function drawLive() {
   const title=detected.d[0];
+  const card=$('eggGuide');
+  card.hidden=!egg;
+  if(egg && card.dataset.path!==egg.path) {
+    card.replaceChildren(guideButton(egg));card.dataset.path=egg.path;
+    $('live').scrollTop=0;
+  }
+  if(!egg) card.dataset.path='';
   $('dungeonTitle').textContent=title?.name || (!settings.auto?'Lecture en pause':checked?'Aucun donjon détecté':'En attente du jeu');
   $('dungeonLink').hidden=!title;
   $('pickD').hidden=!!title;
@@ -201,13 +219,15 @@ function status(state,text) {
 }
 function drawSettings() {
   $('detect').checked=settings.auto;
-  for(const key of ['d','q']) {
-    $(key==='d'?'setD':'setQ').innerHTML=icon('target')+(settings[key]?'Personnalisée':key==='d'?'En haut à gauche':'Suivi + journal');
+  const titles={d:'En haut à gauche',q:'Suivi + journal',a:'Aventure / Guide',i:'Automatique'};
+  for(const [key,label] of Object.entries(titles)) {
+    $('set'+key.toUpperCase()).innerHTML=icon('target')+(settings[key]?'Personnalisée':label);
   }
-  $('reset').disabled=!settings.q && !settings.d;
+  $('reset').disabled=!Object.keys(titles).some(k=>settings[k]);
 }
 function cancelScan() {
   ++cycle; clearTimeout(timer);clearTimeout(watchdog);
+  if(inFlight) Stuff.stop();
   inFlight=false;
 }
 function later(ms) {
@@ -224,10 +244,11 @@ function scan() {
     status('error','Délai de lecture dépassé');
     later(5000);
   },30000);
-  send('scan',null,{seq,d:settings.d,q:settings.q});
+  send('scan',view==='stuff'?'stuff':null,{seq,d:settings.d,q:settings.q,a:settings.a,i:settings.i});
 }
 function toggleAuto(auto) {
   settings.auto=auto;
+  send('watch',auto?'on':'off');
   cancelScan();
   $('toggle').innerHTML=icon(auto?'pause':'play');
   accessible($('toggle'),auto?'Mettre en pause':'Reprendre la détection');
@@ -249,7 +270,8 @@ function calibrate(key) {
   picking=true;
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
-    (key==='d'?'le nom du donjon, sans les coordonnées.':'les titres du suivi ou le titre du journal de quêtes.');
+    ({d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
+      a:'uniquement le titre à droite de l’œuf sur la fiche ouverte.',i:'les deux colonnes d’équipement et les six cases du bas, avec une petite marge.'}[key]);
   $('choose').showModal();
   send('pick',key);
 }
@@ -259,7 +281,12 @@ function finishPick(msg) {
   picking=false;
   if(msg.region) {
     settings[msg.kind]=msg.region;
-    detected[msg.kind]=[]; misses[msg.kind]=0; mode[msg.kind]=0;
+    if(msg.kind==='i') Stuff.clear();
+    else if(msg.kind==='a') egg=null;
+    else {
+      if(msg.kind==='q') detected.q=[];
+      misses[msg.kind]=0;mode[msg.kind]=0;
+    }
     save();
     toast(settings.auto?'Zone enregistrée. Reviens dans le jeu.':'Zone enregistrée. Détection en pause.');
   } else if (msg.reason==='timeout') toast('DOFUS n’a pas été activé dans les 30 secondes.');
@@ -269,55 +296,90 @@ for(const btn of all('[data-pick]')) btn.onclick=()=>calibrate(btn.dataset.pick)
 $('cancelPick').onclick=()=>{send('cancel');finishPick({});};
 $('choose').oncancel=()=>{send('cancel');finishPick({});};
 $('reset').onclick=()=>{
-  settings.d=settings.q=null; save();drawSettings();
+  settings.d=settings.q=settings.a=settings.i=null; save();drawSettings();
   cancelScan();later(120);toast('Cadrage par défaut rétabli.');
 };
+function switchGame(next) {
+  if(!next || game===next) return false;
+  game=next;egg=null;detected.q=[];
+  misses={q:0,d:0};mode={q:0,d:0};
+  // An unreadable or changing window is not evidence of a dungeon exit.
+  Stuff.clear();drawLive();
+  return true;
+}
 async function onHost(msg) {
   if(msg.type==='picked') {finishPick(msg);return;}
+  if(msg.type==='book' || msg.type==='bookError'){Stuff.bookMessage(msg);return;}
   if(msg.type==='error') {toast(msg.text);return;}
+  if(msg.type==='active') {
+    if(settings.auto && switchGame(msg.game)) {
+      if(inFlight) Vision.stop();
+      cancelScan();later(60);
+    }
+    return;
+  }
   if(!inFlight || !settings.auto || msg.seq!==cycle) return;
   if(msg.type==='idle') {
     clearTimeout(watchdog);inFlight=false;
     status('idle',lastRead?'Dernière lecture à '+lastRead:'En attente de DOFUS');
-    later(1250);return;
+    later(view==='stuff'?600:1250);return;
   }
   if(msg.type!=='frame') return;
-  if(game!==msg.game) {
-    game=msg.game;
-    detected={q:[],d:[]};misses={q:0,d:0};mode={q:0,d:0};drawLive();
-  }
+  switchGame(msg.game);
   status('active','Lecture de DOFUS…');
   try {
-    let debug=[];
-    for(const key of ['d','q']) {
-      const raw=await Vision.recognize(msg[key],key,mode[key]);
+    if(view==='stuff') {
+      const items=await Stuff.analyse(msg.inv,msg.seq);
       if(msg.seq!==cycle) return;
-      debug.push((key==='d'?'Donjon':'Quêtes')+'\n'+(raw.slice(0,700)||'Aucun texte lu.'));
-      let found=Pocket.match(guides,raw,key);
-      if(key==='q' && msg.j) {
-        const journal=await Vision.recognize(msg.j,'q',0);
-        if(msg.seq!==cycle) return;
-        debug.push('Journal\n'+(journal.slice(0,500)||'Aucun texte lu.'));
-        const selected=Pocket.match(guides,journal,'q').filter(i=>i.compact[0].length>=8 || /quêtes|objectifs/i.test(journal));
-        found=[...new Set([...selected,...found])].slice(0,10);
-      }
-      if(found.length) {detected[key]=found;misses[key]=0;}
-      else {
-        mode[key]=1-mode[key];
-        if(++misses[key]>=2) detected[key]=[];
-      }
-      checked=true;drawLive();
+      Stuff.accept(items);
+      lastRead=clock();
+      status('active',items?'Équipement lu · '+lastRead:'DOFUS actif · Inventaire non visible');
+      return;
     }
+    const raw=await Vision.recognize(msg.d,'d',mode.d);
+    if(msg.seq!==cycle) return;
+    const title=Adventure.dungeon(detected.d[0],guides,raw,places);
+    detected.d=title?[title]:[];
+    mode.d=1-mode.d;
+    checked=true;drawLive();
+    const debug=['Donjon\n'+(raw.slice(0,700)||'Aucun texte lu.')];
+    let selected=[];
+    if(msg.j || msg.a) {
+      const journal=msg.j?await Vision.recognize(msg.j,'q',0):'';
+      if(msg.seq!==cycle) return;
+      const heading=msg.a?await Vision.recognize(msg.a,'q',0):journal;
+      if(msg.seq!==cycle) return;
+      egg=Adventure.detail(heading,!!msg.a);
+      if(msg.a) debug.push('Fiche Dofus\n'+heading.slice(0,130));
+      debug.push('Journal\n'+(journal.slice(0,500)||'Aucun texte lu.'));
+      if(!egg && !settings.q) {
+        selected=Pocket.match(guides,journal,'q').filter(i=>i.compact[0].length>=8 || /quêtes|objectifs/i.test(journal));
+      }
+      drawLive();
+    }
+    const quests=await Vision.recognize(msg.q,'q',mode.q);
+    if(msg.seq!==cycle) return;
+    debug.push('Quêtes\n'+(quests.slice(0,700)||'Aucun texte lu.'));
+    const found=[...new Set([...selected,...Pocket.match(guides,quests,'q')])].slice(0,10);
+    if(found.length) {detected.q=found;misses.q=0;}
+    else {
+      mode.q=1-mode.q;
+      if(++misses.q>=2) detected.q=[];
+    }
+    drawLive();
     $('readback').textContent=debug.join('\n\n');
-    lastRead=new Date().toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    status('active', (detected.d.length || detected.q.length)?'Détection active · '+lastRead:'DOFUS actif · Aucun titre reconnu');
+    lastRead=clock();
+    status('active', (egg || detected.d.length || detected.q.length)?'Détection active · '+lastRead:'DOFUS actif · Aucun titre reconnu');
   } catch {
     if(msg.seq!==cycle) return;
-    Vision.stop();
+    Vision.stop();Stuff.stop();
     status('error','Lecture impossible · Vérifie le dossier app');
   } finally {
-    if(msg.seq===cycle) {clearTimeout(watchdog);inFlight=false;later(2800);}
+    if(msg.seq===cycle) {clearTimeout(watchdog);inFlight=false;later(view==='stuff'?850:2100);}
   }
+}
+function clock(){
+  return new Date().toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 }
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')) return;
@@ -329,12 +391,13 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey && e.key.toLowerCase()==='f') {e.preventDefault();show('guides');$('query').select();}
 });
 async function start() {
-  show('guides'); pin(settings.pinned);drawSettings();drawList();
+  Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
   try {
     const data=await (await fetch('guides.json')).json();
-    guides=Pocket.catalogue(data);
-    $('about').textContent='DofusPocket 1.0 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes';
+    guides=Pocket.catalogue(data).concat(Adventure.eggs);
+    places=new Set((await (await fetch('places.json')).json()).map(Pocket.norm));
+    $('about').textContent='DofusPocket 1.1 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
     drawSearch();toggleAuto(settings.auto);
   } catch {
     status('error','Catalogue introuvable · Extrais le ZIP complet');
