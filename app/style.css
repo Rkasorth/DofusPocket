@@ -130,3 +130,5 @@ dialog p{margin:9px 0 14px}
 #toast{position:fixed;bottom:46px;left:11px;right:11px;z-index:3;border-radius:10px;padding:10px 12px;background:#2c4946;box-shadow:0 3px 22px #0006;font-size:13px;text-align:center;pointer-events:none}
 @media(max-width:335px){main,nav{margin-left:10px;margin-right:10px}header{padding-left:10px}.item{gap:6px}.subtle{font-size:12px}h1{font-size:18px}.wordmark{font-size:16px}.dungeon{background-size:95% 100%}}
 @media(max-height:480px){header{height:43px}main{margin-top:10px}.dungeon{min-height:118px;gap:6px;padding:10px 13px}.sectionhead{margin-top:7px}.tip{padding:9px 11px}footer{height:34px}.search{margin-bottom:9px}}
+#version{flex:none;margin-right:3px;font-size:12px;font-weight:600;color:#bdd0d1;font-variant-numeric:tabular-nums}
+footer .status{flex:none}

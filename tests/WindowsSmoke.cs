@@ -28,6 +28,9 @@ namespace DofusPocket
                 try {
                     var web=widget.Controls.OfType<WebView2>().Single();
                     await Wait(web,"typeof guides !== 'undefined' && guides.length>1500 && document.querySelector('#toggle svg')!==null");
+                    var version=typeof(Widget).Assembly.GetName().Version;
+                    string label="v"+version.ToString(version.Build>0?3:2);
+                    await Wait(web,"$('version').textContent==='"+label+"' && $('version').nextElementSibling.matches('.status')");
                     if(!widget.TopMost) throw new Exception("Initial topmost message was not received.");
                     await web.ExecuteScriptAsync("document.querySelector('#pin').click()");
                     for(int k=0;k<20 && widget.TopMost;k++) await Task.Delay(100);
@@ -69,6 +72,11 @@ namespace DofusPocket
                     await Wait(web,"$('huzLevel').options.length>=11 && !document.querySelector('.huzResult')");
                     await web.ExecuteScriptAsync("$('huzLevel').value='200';$('huzLevel').dispatchEvent(new Event('change'));document.querySelector('.huzResult').click()");
                     await Wait(web,"!$('huzSource').hidden && $('goalCount').textContent==='16 / 16'");
+                    await Wait(web,"$('buyCount').textContent==='16' && $('buyPanel').open && !$('buyPanel').hidden");
+                    await web.ExecuteScriptAsync("Stuff.accept({readings:Inventory.slots.map((_,i)=>({id:i===0?settings.goal[i]:null,candidates:[]})),bag:[settings.goal[1]]})");
+                    await Wait(web,"$('buyCount').textContent==='14' && !$('clearLive').disabled");
+                    await web.ExecuteScriptAsync("$('clearLive').click();$('acceptLive').click()");
+                    await Wait(web,"$('buyCount').textContent==='16' && $('clearLive').disabled && $('clearBag').disabled && !$('huzSource').hidden");
                     if(!BookWindow.Valid(new JavaScriptSerializer().Deserialize<string>(await web.ExecuteScriptAsync("$('bookLink').value"))))
                         throw new Exception("Missing Huz DofusBook link.");
                     await web.ExecuteScriptAsync("document.getElementById('tabGuides').click()");

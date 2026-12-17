@@ -10,6 +10,8 @@ La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 
 
 ## Pendant le jeu
 
+Le numéro de version du widget apparaît en bas à gauche, juste avant le point d’état de la lecture.
+
 - Déplace la fenêtre par son titre. L’épingle active ou coupe le premier plan. Tire le coin inférieur droit pour adapter la taille.
 - Utilise le mode fenêtré ou plein écran fenêtré de DOFUS. Le mode exclusif peut cacher le compagnon. La lecture fonctionne sur la fenêtre DOFUS active, en français.
 - Laisse le nom du donjon visible en haut à gauche. Pour une quête, affiche le suivi à droite ou le journal centré. Une lecture prend quelques secondes. Le titre du journal est prioritaire. Clique sur le résultat pour ouvrir la page dans le navigateur par défaut.
@@ -43,14 +45,17 @@ La colonne numérique indique ton stock. La case complète la quantité demandé
 ## Comparer deux équipements
 
 1. Clique sur **Stuff**. Le widget s’agrandit. Guides, Courses et Équipe retrouvent la taille compacte à ton retour.
-2. Reviens sur la fenêtre DOFUS voulue et ouvre l’inventaire sans masquer les icônes. Le détecteur localise les deux colonnes et les six cases du bas. **Cadrer** permet de délimiter le panneau complet avec une marge, y compris le sac à droite. Sur un écran très large, cela réduit aussi le travail de lecture.
+2. Pour comparer avec un personnage, ouvre son inventaire dans DOFUS sans masquer les icônes. Tu peux aussi importer directement un build sans lancer le jeu. Le détecteur localise les deux colonnes et les six cases du bas. **Cadrer** permet de délimiter le panneau complet avec une marge, y compris le sac à droite. Sur un écran très large, cela réduit aussi le travail de lecture.
 3. Choisis **Stuff Huz** pour charger une fiche PvM ou colle un lien de partage public de DofusBook ou un lien court d-bk.net et clique sur **Importer**. Une fenêtre WebView2 isolée lit les noms et les références des icônes visibles puis se ferme. L’import nécessite Internet. Une page privée, un blocage du site ou une modification de son affichage peut empêcher cette lecture. Dans ce cas, **Coller des noms** accepte une liste, un objet par ligne.
-4. Clique sur le nom d’un objet pour le copier. Le crayon et le bouton **+** ouvrent la recherche par emplacement. Pour une case sans objet, choisis **Marquer la case vide**. Vérifie les choix incertains et les cases manquantes après un import partiel.
-5. Consulte **À changer** sous les deux colonnes. Les anneaux et les six Dofus ou trophées peuvent être permutés. La comparaison porte sur les noms. Elle ignore les jets, les exos, les consommables et les compagnons.
+4. **À acheter** affiche dès l’import tous les objets du build qui ne sont pas encore repérés. Les objets équipés ou vus dans le sac sont soustraits au fur et à mesure. Les doublons sont regroupés avec leur quantité. Clique sur l’en-tête pour replier la liste et retrouver les deux colonnes.
+5. Clique sur le nom d’un objet pour le copier. Le crayon et le bouton **+** ouvrent la recherche par emplacement. Pour une case sans objet, choisis **Marquer la case vide**. Vérifie les choix incertains et les cases manquantes après un import partiel.
+6. Consulte **À changer** sous les deux colonnes. Les anneaux et les six Dofus ou trophées peuvent être permutés. La comparaison porte sur les noms. Elle ignore les jets, les exos, les consommables et les compagnons.
 
 La détection du stuff fonctionne dans cet onglet. Elle conserve le dernier inventaire de la même fenêtre quand tu le refermes. Une autre fenêtre DOFUS active efface ce résultat et ses corrections. Le build cible reste enregistré après le changement de fenêtre ou le redémarrage de l’application. Les icônes identiques, les objets d’apparat, le HDR et les infobulles peuvent fausser la reconnaissance.
 
 ### Objets du sac
+
+Dans **En jeu**, clique sur **Vider → Vider les relevés** pour effacer ensemble les données de l’équipement, les corrections manuelles et le contenu du sac dans le widget. Le build cible et son lien restent enregistrés. La liste des achats redevient complète. Si la détection est active, la prochaine lecture de l’inventaire la mettra à jour. Cette commande ne modifie aucun objet dans DOFUS.
 
 La lecture des 16 emplacements équipés reste indépendante. Le scan repère aussi la grille de cinq colonnes à droite. Si tu avais déjà cadré la partie gauche, refais le cadrage avec les deux parties. Dans DOFUS, sélectionne la catégorie des équipements et fais défiler le sac en laissant chaque page immobile le temps d’une lecture.
 
@@ -58,7 +63,7 @@ La colonne cible distingue **Équipé**, **En sac** et **Non vu**. Seuls les obj
 
 ### Stuffs PvM de Huz
 
-Ouvre **Stuff → Stuff Huz** et choisis obligatoirement un niveau. Les filtres de classe et d’élément sont facultatifs. Tu peux cocher plusieurs classes et combiner des éléments. Au niveau 200, règle le curseur sur Abordable, Confort, Prestige ou Ultime. Clique sur une ligne pour charger la cible et conserver son lien **Voir sur DofusBook**. Les emplacements laissés vides par Huz restent vides. Modifier la cible à la main détache le lien d’origine.
+Ouvre **Stuff → Stuff Huz** et choisis obligatoirement un niveau. En haut à gauche, **Huzounet ↗** ouvre le catalogue du site dans ton navigateur. Les filtres de classe et d’élément sont facultatifs. Tu peux cocher plusieurs classes et combiner des éléments. Au niveau 200, règle le curseur sur Abordable, Confort, Prestige ou Ultime. Clique sur une ligne pour charger la cible et conserver son lien **Voir sur DofusBook**. Les emplacements laissés vides par Huz restent vides. Modifier la cible à la main détache le lien d’origine.
 
 Le catalogue [Huzounet](https://huzounet.fr/equipments) du 17 décembre 2026 contient 1 158 builds PvM. Il fonctionne hors ligne. **Actualiser** interroge uniquement le catalogue public de Huzounet et vérifie les noms, les icônes et les emplacements avant de remplacer la copie locale. En cas d’échec, l’ancienne liste reste disponible. Les liens DofusBook peuvent changer ou devenir privés.
 

@@ -387,6 +387,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey && e.key.toLowerCase()==='f') {e.preventDefault();show('guides');$('query').select();}
 });
 async function start() {
+  $('version').textContent='v'+PocketVersion;
   Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
   Team.init();
@@ -394,7 +395,7 @@ async function start() {
     const data=await (await fetch('guides.json')).json();
     guides=Pocket.catalogue(data).concat(Adventure.eggs);
     places=new Set((await (await fetch('places.json')).json()).map(Pocket.norm));
-    $('about').textContent='DofusPocket 1.3 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
+    $('about').textContent='DofusPocket '+PocketVersion+' · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
     drawSearch();toggleAuto(settings.auto);
   } catch {
     status('error','Catalogue introuvable · Extrais le ZIP complet');

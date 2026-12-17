@@ -245,6 +245,9 @@ namespace DofusPocket
                     case "binding": rotation?.Binding(msg.arg=="on"); break;
                     case "keys": rotation?.Configure(msg.previous,msg.next,msg.enabled); break;
                     case "refreshHuz": await RefreshHuz(); break;
+                    case "visitHuz":
+                        Process.Start(new ProcessStartInfo("https://huzounet.fr/equipments") { UseShellExecute=true });
+                        break;
                     case "visitBook":
                         if(BookWindow.Valid(msg.arg))
                             Process.Start(new ProcessStartInfo(msg.arg) { UseShellExecute=true });

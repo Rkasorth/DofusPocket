@@ -73,3 +73,20 @@ test('lecture de la grille du sac, absence de grille, icône vide ou partagée',
   const duplicate=I.database([...items,[999999,'Homonyme',item.kind,1,item.icon,item.idx]],fs.readFileSync(require.resolve('../app/features.bin')));
   assert.deepEqual(Bag.scan(frame,area,duplicate),[]);
 });
+
+test('achats avant lecture, équipement incomplet, doublons et objets en sac',()=>{
+  const goal=Gear.fromNames(db,['Gelano','Gelano','Dofus Ocre','Dofus Pourpre']);
+  const live=Gear.blank(),seen=new Map();
+  const buy=()=>{
+    const {matched}=Gear.compare(db,live,goal);
+    return Gear.shoppingList(db,goal,matched,Gear.inBag(goal,matched,seen)).map(x=>[x.item.name,x.qty]);
+  };
+  assert.deepEqual(buy(),[['Gelano',2],['Dofus Ocre',1],['Dofus Pourpre',1]]);
+  live[4]=goal[3];
+  live[15]=goal[10];
+  assert.deepEqual(buy(),[['Gelano',1],['Dofus Pourpre',1]]);
+  Gear.rememberBag(seen,[goal[4],goal[11]]);
+  assert.deepEqual(buy(),[]);
+  seen.clear();
+  assert.deepEqual(buy(),[['Gelano',1],['Dofus Pourpre',1]]);
+});

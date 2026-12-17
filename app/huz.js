@@ -42,6 +42,11 @@ const Huz=(()=>{
   const labels=[];
   function init(choose){
     select=choose;
+    $('visitHuz').onclick=e=>{
+      if(!host) return;
+      e.preventDefault();
+      send('visitHuz');
+    };
     labels.push(options('huzClasses','classOptions',Object.entries(classes).filter(([,name])=>name)
       .sort((a,b)=>a[1].localeCompare(b[1],'fr')),true));
     labels.push(options('huzElements','elementOptions',Object.entries(elements),false));
@@ -153,7 +158,7 @@ const Huz=(()=>{
         const url=Gear.link(address+code);
         if(!url) return;
         select(goal.slice(),url,name);
-        $('huz').close();$('comparison').scrollTop=0;
+        $('huz').close();
       };
       fragment.append(button);
     }

@@ -4,6 +4,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const out = 'app/vendor';
 fs.mkdirSync(out, {recursive:true});
+const version = require('../package.json').version.replace(/\.0$/, '');
+fs.writeFileSync(path.join(out, 'version.js'), 'const PocketVersion = '+JSON.stringify(version)+';\n');
 for (const name of ['tesseract.min.js', 'worker.min.js']) {
   for (const suffix of ['', '.LICENSE.txt']) {
     fs.copyFileSync('node_modules/tesseract.js/dist/' + name + suffix, path.join(out, name + suffix));

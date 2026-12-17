@@ -1,10 +1,11 @@
-DofusPocket 1.3 pour Windows x64
+DofusPocket 1.4 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
 3. Lance DOFUS en français, en mode fenêtré ou plein écran fenêtré.
    La lecture démarre quand tu reviens dans le jeu. L’épingle en haut
    permet de garder le compagnon visible. Déplace-le par son titre.
+   Le numéro de version précède le point d’état en bas à gauche.
 
 Équipe
 Même depuis ton navigateur ou une autre application, utilise F8 pour
@@ -62,23 +63,33 @@ Ajouter fusionne les doublons. Copier les manquants calcule les restes.
 Le contenu de la liste et les réglages sont enregistrés sur ce PC.
 
 Stuff
-1. Clique sur Stuff pour agrandir le widget. Reviens dans DOFUS et
-   ouvre ton inventaire. Garde toutes les cases visibles, sans infobulle.
+1. Clique sur Stuff pour agrandir le widget. Tu peux importer un build
+   même sans lancer DOFUS. Pour comparer, ouvre ton inventaire dans le
+   jeu et garde les cases visibles, sans infobulle.
    Si nécessaire, déplace le widget. Le bouton Cadrer sert à sélectionner
    toute la fenêtre d’inventaire, sac compris. Si tu avais cadré le
    personnage seul, refais ce cadrage pour inclure la grille de droite.
 2. Colle un lien public DofusBook ou d-bk.net et clique sur Importer.
    La fenêtre de lecture se ferme dès que les objets sont chargés.
    Si le lien est privé ou inaccessible, utilise Coller des noms.
-3. Clique sur un nom pour le copier, sur le crayon pour corriger un objet
+3. À acheter liste les objets dès l’import. Le widget retire les objets
+   équipés et ceux vus dans le sac. Avant tout achat, vérifie les cases
+   hors écran ou difficiles à lire. Clique sur le titre pour replier la liste.
+4. Clique sur un nom pour le copier, sur le crayon pour corriger un objet
    et sur + pour remplir une case. Vérifie les propositions incertaines.
    Fais défiler vers le bas pour voir les objets à changer.
+
+Pour effacer les relevés du widget, clique sur Vider dans En jeu puis
+sur Vider les relevés. Le widget oublie l’équipement, le sac et tes
+corrections. Il conserve le build cible et son lien. La détection reprend
+quand tu affiches ton inventaire. Tes objets dans DOFUS restent intacts.
 
 Stuff Huz
 À côté d’Importer, clique sur Stuff Huz et choisis un niveau. Tu peux
 filtrer les builds PvM par classe, élément et nom. Au niveau 200, choisis
 aussi le budget, d’Abordable à Ultime. Clique sur une ligne pour remplir
 le build cible. Le bouton Voir sur DofusBook ouvre le lien du build.
+Clique sur Huzounet en haut à gauche pour ouvrir le site dans ton navigateur.
 Actualiser récupère le catalogue public de Huzounet. Une copie locale
 est incluse et reste utilisable hors ligne.
 

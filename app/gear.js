@@ -83,6 +83,18 @@
     });
     return held;
   }
-  const api={blank,index,link,fromPage,fromNames,compare,rememberBag,inBag};
+  // A slot with no reading is still a shopping candidate. Subtract confirmed
+  // copies per target slot before grouping duplicates for display.
+  function shoppingList(db,goal,matched,held){
+    const lines=new Map();
+    goal.forEach((id,i)=>{
+      const item=db.byId.get(id);
+      if(!item || matched.has(i) || held.has(i)) return;
+      if(!lines.has(id)) lines.set(id,{item,qty:0,slot:i});
+      lines.get(id).qty++;
+    });
+    return [...lines.values()];
+  }
+  const api={blank,index,link,fromPage,fromNames,compare,rememberBag,inBag,shoppingList};
   if(typeof module==='object') module.exports=api; else root.Gear=api;
 })(globalThis);

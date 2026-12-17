@@ -13,6 +13,16 @@ const Stuff=(()=>{
       if(url) send('visitBook',url);
     };
     $('clearBag').onclick=()=>{resetBag();render();};
+    $('clearLive').onclick=()=>$('deleteLive').showModal();
+    $('cancelLive').onclick=()=>$('deleteLive').close();
+    $('acceptLive').onclick=()=>{
+      // Drop any pending result from before the reset.
+      cancelScan();
+      clear();
+      $('deleteLive').close();
+      showShopping();
+      later(600);
+    };
     $('loadBook').onclick=importBook;
     $('bookLink').value=settings.bookUrl;
     $('bookLink').onkeydown=e=>{if(e.key==='Enter') importBook();};
@@ -119,6 +129,26 @@ const Stuff=(()=>{
     box.append(pen);
     return box;
   }
+  function showShopping(){
+    $('buyPanel').open=true;
+    $('comparison').scrollTop=0;
+  }
+  function drawShopping(goal,matched,held,active){
+    const list=Gear.shoppingList(db,goal,matched,held);
+    const total=list.reduce((sum,line)=>sum+line.qty,0);
+    $('buyPanel').hidden=!goal.some(Boolean);
+    $('buyCount').textContent=total;
+    $('buyHint').textContent=!total?'Tout est acquis':!active?'Liste complète avant lecture':
+      !scanned?'Sac à vérifier':'Objets non repérés';
+    const buttons=list.map(({item,slot,qty})=>{
+      const btn=nameButton(item);
+      const kind=slots[slot][0];
+      btn.insertAdjacentHTML('afterbegin',icon(({shield:'stuff',relic:'egg'})[kind]||kind));
+      if(qty>1) btn.append(el('span','','× '+qty));
+      return btn;
+    });
+    $('buyList').replaceChildren(...buttons);
+  }
   let lastRender;
   function render(){
     if(!db) return;
@@ -128,11 +158,13 @@ const Stuff=(()=>{
     lastRender=fingerprint;
     const diff=Gear.compare(db,live,goal);
     const held=Gear.inBag(goal,diff.matched,seen);
+    drawShopping(goal,diff.matched,held,active);
     const acquired=held.size+diff.matched.size;
     const fromHuz=!!(settings.huzName && Gear.link(settings.bookUrl));
     $('huzSource').hidden=!fromHuz;
     $('huzSource').firstElementChild.textContent=fromHuz?settings.huzName:'';
     $('clearBag').disabled=!scanned;
+    $('clearLive').disabled=!active && !scanned;
     const summary=t?acquired+' / '+t+' acquis · '+held.size+' en sac · '+(t-acquired)+(t-acquired>1?' non vus':' non vu'):
       plural(seen.size,'objet')+' repéré'+(seen.size>1?'s':'')+' dans le sac';
     $('bagInfo').textContent=scanned?summary+(bagVisible?' · Fais défiler le sac':' · Dernière lecture'):
@@ -193,7 +225,8 @@ const Stuff=(()=>{
       out.append(el('p','','Autres objets'));
     }
     const found=db.groups[slots[i][0]].filter(item=>search.split(' ').every(s=>item.key.includes(s)))
-      .sort((a,b)=>Number(b.key.startsWith(search))-Number(a.key.startsWith(search))||b.level-a.level||a.name.localeCompare(b.name,'fr'));
+      .sort((a,b)=>Number(b.key===search)-Number(a.key===search)||
+        Number(b.key.startsWith(search))-Number(a.key.startsWith(search))||b.level-a.level||a.name.localeCompare(b.name,'fr'));
     found.slice(0,80).forEach(button);
     if(!found.length) out.append(el('p','','Aucun objet de ce type.'));
     out.scrollTop=0;
@@ -201,13 +234,14 @@ const Stuff=(()=>{
   function choose(id) {
     const {i,live}=editing;
     if(live) edits.set(i,{id,top:readings?.[i].candidates[0]?.item.id});
-    else {const goal=settings.goal.slice();goal[i]=id||null;setGoal(goal,'');}
+    else {const goal=settings.goal.slice();goal[i]=id||null;setGoal(goal,'','',{reveal:false});}
     $('pickItem').close();render();
   }
-  function setGoal(build,url,huzName='') {
+  function setGoal(build,url,huzName='',{reveal=true}={}) {
     settings.huzName=huzName;
     settings.goal=build;settings.bookUrl=url;$('bookLink').value=url;
     save();render();
+    if(count(build) && reveal) showShopping();
   }
   function previewNames(){
     preview=Gear.fromNames(db,$('bookNames').value.split(/[\n\r;\t]+/));

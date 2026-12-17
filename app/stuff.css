@@ -77,3 +77,19 @@ nav button svg{width:16px;height:16px}
 @media(max-width:720px){.acquired{font-size:10px}.acquired svg{display:none}.bookbar button{padding:5px 8px}.bookbar button svg{display:none}}
 .swap.hasBag{grid-template-columns:clamp(94px,16.5vw,138px) minmax(0,1fr) 22px minmax(0,1fr) auto}
 .swap.hasBag button:nth-of-type(2){color:#8ddaf7}
+#clearLive{font-size:12px;min-height:22px;height:22px;margin-right:-4px;color:#c1d8d4}
+#clearLive:enabled:hover{color:#ffb39f}
+#clearLive svg{width:14px;height:14px}
+#buyPanel{padding:0;margin:1px 0 11px;border:1px solid #474435;border-radius:10px;background:#202725;overflow:hidden}
+#buyPanel summary{display:flex;align-items:center;gap:7px;cursor:pointer;padding:8px 11px;font-size:14px;font-weight:650;color:var(--gold)}
+#buyPanel summary:hover{background:#ffffff07}
+#buyPanel summary svg{width:16px;height:16px}
+#buyPanel[open] summary svg:last-child{transform:rotate(180deg)}
+#buyCount{font-size:12px;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:5px;background:#ffd4901a}
+#buyHint{margin-left:auto;font-size:12px;font-weight:400;color:#bdc8c7}
+#buyList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 6px 6px;gap:2px 5px}
+#buyList:empty{display:none}
+#buyList button{min-height:28px;padding:4px 7px;justify-content:flex-start;gap:8px;color:#ecf0e9;background:#162123;text-align:left;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+#buyList button:hover{background:#304240;color:var(--mint)}
+#buyList button svg{width:15px;height:15px;color:#d3b984}
+#buyList button span{margin-left:auto;color:var(--gold);white-space:nowrap;font-weight:600}

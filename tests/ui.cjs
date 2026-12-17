@@ -45,6 +45,9 @@ const server=require('node:http').createServer((req,res)=>{
     const bridge=type=>page.evaluate(t=>sent.filter(x=>x.type===t).at(-1),type);
     await page.goto(origin+'/index.html');
     await page.waitForFunction(()=>sent.some(x=>x.type==='scan'));
+    const version='v'+require('../package.json').version.replace(/\.0$/,'');
+    assert.equal(await $('version').innerText(),version);
+    assert.equal(await page.locator('footer #version + .status + #state').count(),1);
     await shot('idle');
     await page.evaluate(async()=>{
       const seq=sent.filter(x=>x.type==='scan').at(-1).seq;
@@ -180,6 +183,11 @@ const server=require('node:http').createServer((req,res)=>{
     assert.equal(data.length,2);
     await page.evaluate(page=>receive({type:'book',page}),data);
     assert.equal(await $('goalCount').textContent(),'2 / 16');
+    assert.equal(await $('buyCount').innerText(),'2');
+    assert.equal(await page.locator('#buyList button').count(),2);
+    assert.ok(await $('buyList').isVisible() && await $('clearLive').isDisabled());
+    await page.locator('#buyList button').filter({hasText:'Gelano'}).click();
+    await page.waitForFunction(()=>navigator.clipboard.readText().then(x=>x==='Gelano'));
     await page.locator('.piece.target').nth(3).locator('button').first().click();
     await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('Gelano'));
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Gelano');
@@ -200,10 +208,14 @@ const server=require('node:http').createServer((req,res)=>{
     await page.evaluate(()=>receive({type:'active',game:23}));
     assert.equal(await $('liveCount').textContent(),'0 / 16');
     assert.equal(await $('goalCount').textContent(),'2 / 16');
+    await page.locator('#buyPanel summary').click();
+    assert.ok(await $('buyList').isHidden());
     await $('manualBook').click();
     await $('bookNames').fill('Gelano\nCoiffe du Chêne Mou\nDofus Turquoise');
     await $('applyNames').click();
     assert.equal(await $('goalCount').textContent(),'3 / 16');
+    assert.equal(await $('buyCount').innerText(),'3');
+    assert.ok(await $('buyList').isVisible());
     await $('tabGuides').click();
     assert.equal((await bridge('layout')).arg,'compact');
     await page.reload();
@@ -211,7 +223,9 @@ const server=require('node:http').createServer((req,res)=>{
     await $('tabStuff').click();
     await page.waitForFunction(()=>document.getElementById('goalCount').textContent==='3 / 16');
     assert.equal(await $('liveCount').textContent(),'0 / 16');
+    assert.equal(await $('buyCount').innerText(),'3');
     await $('clearGoal').click();await $('acceptDelete').click();
+    assert.ok(await $('buyPanel').isHidden());
     assert.equal(await $('goalCount').textContent(),'0 / 16');
     await page.setViewportSize({width:590,height:490});
     assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth && document.getElementById('comparison').scrollWidth<=innerWidth));
@@ -219,6 +233,10 @@ const server=require('node:http').createServer((req,res)=>{
     await $('pickHuz').click();
     await page.waitForFunction(()=>document.querySelectorAll('#huzLevel option').length===11);
     assert.equal(await page.locator('.huzResult').count(),0);
+    assert.equal(await $('visitHuz').getAttribute('href'),'https://huzounet.fr/equipments');
+    await $('visitHuz').click();
+    assert.ok(await bridge('visitHuz'));
+    assert.ok(await $('huz').isVisible());
     assert.ok(await $('wealth').isHidden());
     await $('huzLevel').selectOption('199');
     assert.ok(await page.locator('.huzResult').count()>0 && await $('wealth').isHidden());
@@ -237,6 +255,11 @@ const server=require('node:http').createServer((req,res)=>{
     await $('huzSearch').fill('pandawa');
     await page.locator('.huzResult').first().click();
     assert.equal(await $('goalCount').innerText(),'16 / 16');
+    assert.equal(await $('buyCount').innerText(),'16');
+    assert.ok(await $('buyList').isVisible());
+    await shot('shopping-small');
+    await page.setViewportSize({width:802,height:900});
+    await shot('shopping');
     const url=await $('bookLink').inputValue();
     assert.match(url,/^https:\/\/d-bk\.net\/fr\/d\/[a-zA-Z0-9_-]+$/);
     await $('visitBook').click();
@@ -263,8 +286,34 @@ const server=require('node:http').createServer((req,res)=>{
     });
     assert.equal(await page.locator('.piece .held').count(),1);
     assert.match(await page.locator('.piece .held').locator('..').textContent(),/Dofus de la Source/);
+    assert.equal(await $('buyCount').innerText(),'2');
+    assert.doesNotMatch(await $('buyList').innerText(),/Dofus de la Source/);
     await $('clearBag').click();
     assert.equal(await page.locator('.piece .held').count(),0);
+    assert.equal(await $('buyCount').innerText(),'3');
+    await page.evaluate(()=>{
+      const readings=Inventory.slots.map(()=>({id:null,candidates:[]}));
+      readings[10].id=settings.goal[11];
+      Stuff.accept({readings,bag:[34577]});
+    });
+    await page.locator('.piece:not(.target)').nth(3).locator('.pen').click();
+    await $('findItem').fill('Gelano');
+    assert.equal(await page.locator('#choices button').first().evaluate(b=>b.firstChild.textContent),'Gelano');
+    await $('findItem').press('Enter');
+    assert.equal(await $('buyCount').innerText(),'0');
+    assert.equal(await $('liveCount').innerText(),'2 / 16');
+    await $('clearLive').click();await $('cancelLive').click();
+    assert.equal(await $('buyCount').innerText(),'0');
+    const stale=await page.evaluate(()=>{cancelScan();inFlight=true;return cycle;});
+    await $('clearLive').click();await $('acceptLive').click();
+    await page.evaluate(seq=>receive({type:'frame',seq,game:'old',inv:''}),stale);
+    assert.ok(await page.evaluate(seq=>cycle>seq && game!=='old',stale));
+    assert.equal(await $('liveCount').innerText(),'0 / 16');
+    assert.equal(await $('goalCount').innerText(),'3 / 16');
+    assert.equal(await $('buyCount').innerText(),'3');
+    assert.equal(await page.locator('.piece .held,.piece .worn').count(),0);
+    assert.ok(await $('clearLive').isDisabled() && await $('clearBag').isDisabled());
+    assert.ok(await $('buyList').isVisible());
 
     await $('tabParty').click();
     await page.setViewportSize({width:424,height:554});

@@ -7,6 +7,7 @@
 <title>DofusPocket</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="stuff.css">
+<script defer src="vendor/version.js"></script>
 <script defer src="core.js"></script>
 <script defer src="adventure.js"></script>
 <script defer src="inventory.js"></script>
@@ -140,7 +141,13 @@
     <div class="scroll" id="comparison">
       <div class="geargrid gearhead">
         <button class="subtle" data-pick="i" title="Cadrer l'inventaire dans DOFUS"><svg><use href="#i-target"/></svg>Cadrer</button>
-        <div><h2>En jeu<span id="liveCount"></span></h2><p id="scanInfo"></p></div>
+        <div>
+          <div class="row">
+            <h2>En jeu<span id="liveCount"></span></h2>
+            <button id="clearLive" class="subtle" title="Vider les relevés de l’équipement et du sac" disabled><svg><use href="#i-bin"/></svg>Vider</button>
+          </div>
+          <p id="scanInfo"></p>
+        </div>
         <div><div class="row"><h2>DofusBook<span id="goalCount"></span></h2><button id="clearGoal" class="subtle" title="Effacer le build cible" aria-label="Effacer le build cible"><svg><use href="#i-bin"/></svg></button></div><p id="goalInfo"></p></div>
       </div>
       <div class="row" id="bagSummary">
@@ -148,6 +155,13 @@
         <span id="bagInfo"></span>
         <button id="clearBag" class="subtle" title="Oublier les objets vus dans le sac et relancer la lecture">Relire le sac</button>
       </div>
+      <details id="buyPanel" open hidden>
+        <summary>
+          <svg><use href="#i-bag"/></svg>À acheter <span id="buyCount"></span>
+          <span id="buyHint"></span><svg><use href="#i-down"/></svg>
+        </summary>
+        <div id="buyList"></div>
+      </details>
       <div id="equipped"></div>
       <div class="row diffhead"><h2>À changer<span id="delta"></span></h2><span class="help"><svg><use href="#i-copy"/></svg>Clique sur un nom pour le copier</span></div>
       <div id="differences"></div>
@@ -189,7 +203,7 @@
   </section>
 </main>
 <footer>
-  <i class="status"></i><span id="state" role="status">Démarrage…</span>
+  <span id="version"></span><i class="status"></i><span id="state" role="status">Démarrage…</span>
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
@@ -203,7 +217,7 @@
 </dialog>
 <dialog id="huz" aria-labelledby="huzTitle">
   <div class="row">
-    <div class="kicker">Huzounet · PvM</div>
+    <div class="kicker"><a id="visitHuz" href="https://huzounet.fr/equipments" target="_blank" rel="noopener noreferrer" title="Ouvrir les équipements sur Huzounet">Huzounet<svg><use href="#i-open"/></svg></a> · PvM</div>
     <button class="subtle" id="closeHuz" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="row huzHeading">
@@ -255,6 +269,12 @@
   <textarea rows="6" id="bookNames" aria-label="Équipements à importer" placeholder="Gelano&#10;Dofus Pourpre" maxlength="50000" spellcheck="false"></textarea>
   <p id="bookPreview"></p>
   <div class="row"><button id="cancelNames">Annuler</button><button class="primary" id="applyNames">Appliquer</button></div>
+</dialog>
+<dialog id="deleteLive" aria-labelledby="deleteLiveTitle">
+  <h2 id="deleteLiveTitle">Vider l’équipement et le sac ?</h2>
+  <p>Le widget oubliera les objets détectés et tes corrections. Ton build cible et les objets dans DOFUS resteront intacts.</p>
+  <p>La détection reprendra dès que ton inventaire sera visible dans le jeu.</p>
+  <div class="row"><button id="cancelLive">Annuler</button><button class="danger" id="acceptLive">Vider les relevés</button></div>
 </dialog>
 <dialog id="deleteGoal">
   <h2>Effacer le build cible ?</h2>
