@@ -3,6 +3,11 @@ DofusPocket • Dépendances et données
 DOFUS et les noms en jeu appartiennent à Ankama. DofusPocket est un
 projet indépendant, sans affiliation avec Ankama, DofusDB ou DPLN.
 
+Symboles des 20 classes de DOFUS © Ankama, via DofusDB
+https://api.dofusdb.fr/breeds
+https://api.dofusdb.fr/img/breeds/symbol_7.png
+Les fichiers de app/classes portent le numéro de chaque classe.
+
 Noms français des quêtes et donjons
 https://api.dofusdb.fr/quests
 https://api.dofusdb.fr/dungeons

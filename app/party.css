@@ -1,0 +1,53 @@
+nav{flex:none;gap:2px}
+nav button{flex:1 1 0;gap:5px;font-size:13px}
+#tabList{flex-grow:1.22}
+#tabStuff{flex-grow:.83}
+#tabParty{flex-grow:1.04}
+#partyStrip{display:flex;align-items:center;gap:10px;flex:none;margin:10px 14px -4px}
+#faces{display:flex;align-items:center;gap:7px;flex:0 1 auto;overflow-x:auto;position:relative;padding:2px;scrollbar-width:thin;scrollbar-color:#365256 transparent}
+#faces::-webkit-scrollbar{height:4px}#faces::-webkit-scrollbar-thumb{background:#365256;border-radius:5px}
+#activeName{margin-left:auto;text-align:right;min-width:0;line-height:1.25}
+#activeName b,.memberInfo b,#activeName span,.memberInfo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#activeName b{font-size:13px;color:var(--mint)}
+#activeName span,.memberInfo small{font-size:12px;color:var(--soft)}
+.face,.classIcon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#1c2d32}
+.face{flex:none;padding:0;border:1px solid #35494f;position:relative;transition:background .12s,border-color .12s}
+.face:hover,.bump:hover:enabled,#keySettings:hover{background:#284248;border-color:#51797a}
+.classIcon{flex:none;width:34px;height:34px;color:var(--soft);font-weight:700}
+.classIcon img{width:29px;height:29px;object-fit:contain;pointer-events:none}
+.face .classIcon{background:none}
+.slotNumber{position:absolute;bottom:-2px;right:-2px;line-height:14px;min-width:14px;padding:0 3px;background:#3b5159;color:#e0ecee;box-shadow:0 0 0 1.5px var(--bg);border-radius:5px;font-size:10px;font-weight:700}
+.face[aria-current=true]{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint);background:#214e41}
+.face[aria-current=true] .slotNumber{background:var(--mint);color:#10362a}
+#partyStrip.many #activeName{display:none}
+#partyStrip.many #faces{flex:1}
+#party{padding:0 0 12px}
+#partySize{color:var(--mint);font-size:12px;font-weight:600}
+#partyTip{margin:6px 0 11px}
+#roster{padding:1px 3px 1px 0;flex:1}
+.member{border-radius:10px;display:flex;align-items:center;gap:4px;background:var(--panel);padding:6px 7px 6px 3px;min-height:57px;border:1px solid transparent;margin:0 0 6px;cursor:grab}
+.member[aria-current=true]{border-color:#51987f;background:#173731}
+.member[aria-current=true] b{color:var(--mint)}
+.handle,.rank{font-size:11px;color:#91a9ac;display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.rank{margin-right:4px}
+.member .identity{min-width:0;flex:1;justify-content:flex-start;padding:1px;gap:9px;background:none;text-align:left}
+.member .identity:hover b{color:var(--mint)}
+.memberInfo{min-width:0}
+.memberInfo b{font-weight:600}
+.memberInfo small{font-weight:400}
+.bump{background:#23363c;width:29px;height:28px;min-height:28px;padding:0;color:#c5d9da}
+.bump:disabled{opacity:.26}
+.member.dragged{opacity:.4}
+.member[data-drop=after]{box-shadow:0 3px var(--mint)}
+.member[data-drop=before]{box-shadow:0 -3px var(--mint)}
+#partyEmpty{margin:10px 0 auto;text-align:center;padding:26px 18px}
+#partyEmpty svg{display:block;width:32px;height:32px;color:var(--mint);margin:0 auto 12px}
+#keySettings{display:flex;justify-content:space-between;gap:6px;background:#18282d;padding:10px 12px;color:var(--soft);font-size:12px;font-weight:500;margin-top:8px;min-height:42px}
+#keySettings span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#keySettings svg{width:16px;height:16px}
+kbd{font:600 12px 'Segoe UI',sans-serif;color:var(--bright);padding:2px 6px;background:#2a3f45;border:1px solid #425c65;border-radius:5px;margin-left:4px}
+#defaultKeys{align-self:flex-start;margin-top:4px}
+#bindError,#partyWarning,#config #keyWarning{color:var(--gold);font-size:12px;margin-top:6px}
+#boundKey{border:1px dashed #498979;color:var(--mint);border-radius:10px;padding:14px 6px;background:#122327;text-align:center;font-weight:650;outline:none}
+@media(max-width:399px){nav button{font-size:12px;gap:3px}nav button svg{display:none}#activeName{display:none}.face{width:36px;height:36px}}
+@media(max-height:510px){#partyStrip{margin-top:6px}.face{width:35px;height:35px}.classIcon img{width:26px;height:26px}#partyEmpty{padding:12px}.member{min-height:49px;padding-block:3px}#partyTip{font-size:12px;margin:3px 0 6px}}

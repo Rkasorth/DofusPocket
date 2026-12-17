@@ -50,14 +50,16 @@ function show(next) {
     else Stuff.stop();
     later(150);
   }
-  for(const page of ['guides','list','config','stuff']) $(page).hidden=next!==page;
+  for(const page of ['guides','list','config','stuff','party']) $(page).hidden=next!==page;
   $('tabGuides').setAttribute('aria-pressed',view==='guides');
+  $('tabParty').setAttribute('aria-pressed',view==='party');
   $('tabStuff').setAttribute('aria-pressed',view==='stuff');
   $('tabList').setAttribute('aria-pressed',view==='list');
   $('settings').setAttribute('aria-pressed',view==='config');
   if(view==='config') drawSettings();
   if(view==='list' && !settings.list.length) $('paste').focus();
 }
+$('tabParty').onclick=()=>show('party');
 $('tabStuff').onclick=()=>show('stuff');
 $('tabGuides').onclick=()=>show('guides');
 $('tabList').onclick=()=>show('list');
@@ -304,6 +306,7 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
+  if(Team.handle(msg)) return;
   if(msg.type==='picked') {finishPick(msg);return;}
   if(msg.type==='book' || msg.type==='bookError'){Stuff.bookMessage(msg);return;}
   if(msg.type==='error') {toast(msg.text);return;}
@@ -386,11 +389,12 @@ document.addEventListener('keydown',e=>{
 async function start() {
   Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
+  Team.init();
   try {
     const data=await (await fetch('guides.json')).json();
     guides=Pocket.catalogue(data).concat(Adventure.eggs);
     places=new Set((await (await fetch('places.json')).json()).map(Pocket.norm));
-    $('about').textContent='DofusPocket 1.1.1 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
+    $('about').textContent='DofusPocket 1.2 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
     drawSearch();toggleAuto(settings.auto);
   } catch {
     status('error','Catalogue introuvable · Extrais le ZIP complet');

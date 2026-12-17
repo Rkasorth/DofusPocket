@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -41,24 +41,75 @@ namespace DofusPocket
         [DllImport("user32.dll", CharSet=CharSet.Unicode)]
         private static extern int GetClassName(IntPtr hwnd, StringBuilder className, int size);
 
+        delegate bool VisitWindow(IntPtr window,IntPtr state);
+        [DllImport("user32.dll")] static extern bool EnumWindows(VisitWindow callback,IntPtr state);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window,uint type);
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+        static extern int GetWindowText(IntPtr window,StringBuilder value,int length);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window,int command);
+
+        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
+        [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
+        static extern bool QueryFullProcessImageName(IntPtr process,uint flags,StringBuilder name,ref int length);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+
+        internal static bool Client(IntPtr window)
+        {
+#if POCKET_SMOKE
+            // The test executable sees only its own synthetic windows.
+            return RotationSmoke.Handles.Contains(window);
+#else
+            if(window==IntPtr.Zero || GetWindowThreadProcessId(window,out var pid)==0) return false;
+            // Query only the image name of this process. The .NET Framework
+            // ProcessName getter can take a system-wide snapshot per window.
+            var process=OpenProcess(0x1000,false,pid); // PROCESS_QUERY_LIMITED_INFORMATION
+            if(process==IntPtr.Zero) return false;
+            try {
+                int length=1024;
+                var path=new StringBuilder(length);
+                if(!QueryFullProcessImageName(process,0,path,ref length)) return false;
+                string name=Path.GetFileNameWithoutExtension(path.ToString());
+                if(Regex.IsMatch(name,@"^dofus([ _-]?(unity|3|beta|x64))*$",RegexOptions.IgnoreCase)) return true;
+                if(!Regex.IsMatch(name,@"^dofus\b",RegexOptions.IgnoreCase)) return false;
+                var wc=new StringBuilder(80);
+                GetClassName(window,wc,wc.Capacity);
+                return wc.ToString()=="UnityWndClass";
+            } finally { CloseHandle(process); }
+#endif
+        }
+
+        internal static List<Character> Windows()
+        {
+            var found=new List<Character>();
+            EnumWindows((hwnd,state)=>{
+                if(!IsWindowVisible(hwnd) || GetWindow(hwnd,4)!=IntPtr.Zero) return true; // GW_OWNER
+                if(!IsIconic(hwnd) && (!GetClientRect(hwnd,out var r) || r.Right<400 || r.Bottom<260)) return true;
+                if(!Client(hwnd)) return true;
+                var title=new StringBuilder(512);
+                GetWindowText(hwnd,title,title.Capacity);
+                found.Add(new Character(hwnd,title.ToString()));
+                return true;
+            },IntPtr.Zero);
+            return found;
+        }
+
+        internal static bool Focus(IntPtr window)
+        {
+            if(!Client(window) || !IsWindowVisible(window)) return false;
+            if(IsIconic(window)) ShowWindowAsync(window,9); // SW_RESTORE
+            return GetForegroundWindow()==window || SetForegroundWindow(window);
+        }
+
         public static bool Active(out IntPtr window, out Rectangle area)
         {
             window = GetForegroundWindow();
             area = Rectangle.Empty;
-            if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out var pid) == 0) return false;
+            if(!Client(window)) return false;
             try
             {
-                using (var p = Process.GetProcessById((int)pid))
-                {
-                    // Match the game executable, never a browser tab, launcher or our own title.
-                    var name = p.ProcessName;
-                    if (!Regex.IsMatch(name, @"^dofus([ _-]?(unity|3|beta|x64))*$", RegexOptions.IgnoreCase)) {
-                        var wc = new StringBuilder(80);
-                        GetClassName(window,wc,wc.Capacity);
-                        if (wc.ToString() != "UnityWndClass" ||
-                            !Regex.IsMatch(name, @"^dofus\b", RegexOptions.IgnoreCase)) return false;
-                    }
-                }
                 var origin = new Point(0,0);
                 if (!GetClientRect(window,out var r) || !ClientToScreen(window,ref origin)) return false;
                 area = new Rectangle(origin.X,origin.Y,r.Right,r.Bottom);

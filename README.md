@@ -1,6 +1,6 @@
 # DofusPocket
 
-Petit compagnon Windows en français pour jouer à DOFUS 3. Il reconnaît les noms visibles, propose les guides de [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/) et conserve une liste de courses. Dans **Stuff**, il compare les objets équipés à un build DofusBook.
+Petit compagnon Windows en français pour jouer à DOFUS 3. Il reconnaît les noms visibles, propose les guides de [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/) et conserve une liste de courses. Dans **Équipe**, il permet de passer d’un personnage à l’autre au clavier ou à la souris. Dans **Stuff**, il compare les objets équipés à un build DofusBook.
 
 ## Lancer la version Windows
 
@@ -20,6 +20,15 @@ La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 
 - Les réglages permettent de rétablir les zones, de voir le dernier texte reconnu et de suspendre l’analyse. Évite de recouvrir les titres. Une autre fenêtre superposée, le HDR, une petite police ou un fond chargé peuvent gêner la lecture.
 - La recherche manuelle accepte aussi un boss et ignore les accents. Le raccourci **Ctrl+F** fonctionne dans DofusPocket.
 
+## Jouer avec plusieurs fenêtres
+
+- Avec au moins deux fenêtres DOFUS ouvertes et le jeu au premier plan, **F8** avance et **F7** recule. Après le dernier personnage, tu reviens au premier. Une pression change de fenêtre une seule fois.
+- Dans **Équipe**, fais glisser une ligne ou utilise les flèches. Les fenêtres ouvertes rejoignent automatiquement la rotation. Les fenêtres fermées en sortent et leur place reste réservée au retour du personnage.
+- Les icônes sous les onglets suivent cet ordre. Le cadre vert signale le personnage actif. Clique sur son icône pour le rejoindre directement. Pour une longue équipe, la molette permet de parcourir la rangée.
+- Dans **Réglages → Rotation des fenêtres**, clique sur une touche, appuie sur la nouvelle combinaison et valide avec **Enregistrer**. Tu peux utiliser Ctrl, Alt ou Maj. Choisis des touches libres dans le jeu. Windows réserve certaines combinaisons. Si une autre application bloque un raccourci, un avertissement apparaît. Tu peux désactiver les raccourcis indépendamment de la lecture de l’écran.
+- Le titre Windows renseigne le pseudo et la classe. Dans le titre « Mon-Perso - Eniripsa - 3..8.4.9 - release », le pseudo reste « Mon-Perso ». Seuls les tirets entourés d’espaces séparent les champs. Une fenêtre sans personnage identifié reste accessible avec une icône générique. Deux personnages de même nom sur des serveurs différents peuvent échanger leur position après reconnexion.
+- Le fichier local `%LOCALAPPDATA%\DofusPocket\rotation.json` conserve l’ordre des pseudos et les raccourcis. Pour réinitialiser uniquement la rotation, ferme le widget et supprime ce fichier. L’application demande à Windows d’activer la fenêtre choisie sans transmettre de touche au jeu.
+
 ## Ticket de courses
 
 Dans **Courses**, colle des lignes comme celles-ci et clique sur **Créer ma liste**.
@@ -33,7 +42,7 @@ La colonne numérique indique ton stock. La case complète la quantité demandé
 
 ## Comparer deux équipements
 
-1. Clique sur **Stuff**. Le widget s’agrandit. Guides et Courses retrouvent la taille compacte à ton retour.
+1. Clique sur **Stuff**. Le widget s’agrandit. Guides, Courses et Équipe retrouvent la taille compacte à ton retour.
 2. Reviens sur la fenêtre DOFUS voulue et ouvre l’inventaire sans masquer les icônes. Le détecteur localise les deux colonnes et les six cases du bas. **Cadrer** permet de délimiter ce panneau avec une marge. Sur un écran très large, cela réduit aussi le travail de lecture.
 3. Colle un lien de partage public de DofusBook ou un lien court d-bk.net et clique sur **Importer**. Une fenêtre WebView2 isolée lit les noms et les références des icônes visibles puis se ferme. L’import nécessite Internet. Une page privée, un blocage du site ou une modification de son affichage peut empêcher cette lecture. Dans ce cas, **Coller des noms** accepte une liste, un objet par ligne.
 4. Clique sur le nom d’un objet pour le copier. Le crayon et le bouton **+** ouvrent la recherche par emplacement. Pour une case sans objet, choisis **Marquer la case vide**. Vérifie les choix incertains et les cases manquantes après un import partiel.
@@ -65,7 +74,7 @@ npm run test:ui
 
 Le résultat portable est dans `bin/Release/net48/`. Archive l’intégralité de ce répertoire. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
 
-Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, utilise un profil Windows de test neuf. Ce test partage le profil du widget.
+Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, lance les commandes suivantes. Ce test utilise un profil temporaire et quatre fenêtres de démonstration. Il simule la réception des messages de raccourci Windows pour contrôler le changement de fenêtre, la reconnexion et la sauvegarde.
 
 ```powershell
 dotnet build -c Release -p:PocketSmoke=true -o dist/check

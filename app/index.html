@@ -14,6 +14,8 @@
 <script defer src="stuff.js"></script>
 <script defer src="vendor/tesseract.min.js"></script>
 <script defer src="vision.js"></script>
+<link rel="stylesheet" href="party.css">
+<script defer src="party.js"></script>
 <script defer src="ui.js"></script>
 </head>
 <body>
@@ -30,6 +32,10 @@
   <symbol id="i-stuff" viewBox="0 0 24 24"><path d="m12 2 9 3v6c0 5-4 8-9 11-5-3-9-6-9-11V5zM8 11l4-5 4 5-4 6z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 3c3 1 4 2 4 5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-grab" viewBox="0 0 24 24"><path d="M9 5h.1m6 0h.1M9 12h.1m6 0h.1M9 19h.1m6 0h.1" stroke-width="3"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="m13 3 8 8-3 1-5 4-1 5-9-9 5-1 4-5zM8 16l-5 5"/></symbol>
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
@@ -60,7 +66,12 @@
   <button id="tabGuides"><svg><use href="#i-book"/></svg>Guides</button>
   <button id="tabList"><svg><use href="#i-bag"/></svg>Courses<span id="badge" hidden></span></button>
   <button id="tabStuff"><svg><use href="#i-stuff"/></svg>Stuff</button>
+  <button id="tabParty" title="Ordre des fenêtres"><svg><use href="#i-team"/></svg>Équipe</button>
 </nav>
+<div id="partyStrip" hidden>
+  <div id="faces" role="group" aria-label="Fenêtres DOFUS dans l’ordre de rotation"></div>
+  <div id="activeName"></div>
+</div>
 <main>
   <section id="guides">
     <div class="search"><svg><use href="#i-search"/></svg>
@@ -129,10 +140,28 @@
       <div id="differences"></div>
     </div>
   </section>
+  <section id="party" hidden>
+    <div class="row"><h2>Ordre des fenêtres</h2><span id="partySize"></span></div>
+    <p id="partyTip">Glisse un personnage ou utilise les flèches pour changer sa place.</p>
+    <div id="roster" class="scroll" role="list" aria-label="Personnages en rotation"></div>
+    <div id="partyEmpty" class="tip">
+      <svg><use href="#i-team"/></svg>
+      <b>En attente de DOFUS</b>
+      <p>Ouvre tes fenêtres de jeu. Chaque personnage apparaît ici dès que son nom est visible dans le titre.</p>
+    </div>
+    <button id="keySettings" title="Modifier les raccourcis"><span>Précédent <kbd id="prevHint"></kbd></span><span>Suivant <kbd id="nextHint"></kbd></span><svg><use href="#i-gear"/></svg></button>
+    <p id="partyWarning" hidden></p>
+  </section>
   <section id="config" hidden class="scroll">
     <div class="row config-title"><button id="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Réglages</h2></div>
     <label class="row pref">Toujours au premier plan<input type="checkbox" id="onTop"></label>
     <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
+    <h3 id="keysHeading">Rotation des fenêtres</h3>
+    <label class="row pref">Raccourcis dans DOFUS<input type="checkbox" id="keysEnabled"></label>
+    <div class="row pref">Fenêtre suivante<button id="keyNext" title="Changer la touche pour avancer"></button></div>
+    <div class="row pref">Fenêtre précédente<button id="keyPrev" title="Changer la touche pour reculer"></button></div>
+    <p id="keyWarning" hidden></p>
+    <button class="subtle" id="defaultKeys">Rétablir F7 et F8</button>
     <h3>Zones de lecture</h3>
     <p>Ajuste la zone si un titre ou l’inventaire passe inaperçu. Les zones suivent la taille de la fenêtre.</p>
     <div class="row pref">Donjon<button data-pick="d" id="setD"></button></div>
@@ -150,6 +179,14 @@
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
+<dialog id="bindKey" aria-labelledby="bindTitle">
+  <div class="kicker"><svg><use href="#i-team"/></svg>Raccourci clavier</div>
+  <h2 id="bindTitle"></h2>
+  <p>Appuie sur la touche souhaitée, seule ou avec Ctrl, Alt ou Maj. Échap annule.</p>
+  <div id="boundKey" aria-live="polite"></div>
+  <p id="bindError" role="alert"></p>
+  <div class="row"><button id="cancelKey">Annuler</button><button id="confirmKey" class="primary" disabled>Enregistrer</button></div>
+</dialog>
 <dialog id="pickItem">
   <div class="row"><div class="kicker" id="itemSide"></div><button class="subtle" id="closeItem" aria-label="Fermer"><svg><use href="#i-close"/></svg></button></div>
   <h2 id="itemSlot"></h2>

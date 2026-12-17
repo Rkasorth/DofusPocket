@@ -1,10 +1,27 @@
-DofusPocket 1.1.1 pour Windows x64
+DofusPocket 1.2 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
 3. Lance DOFUS en français, en mode fenêtré ou plein écran fenêtré.
    La lecture démarre quand tu reviens dans le jeu. L’épingle en haut
    permet de garder le compagnon visible. Déplace-le par son titre.
+
+Équipe
+Avec plusieurs fenêtres DOFUS ouvertes, appuie dans le jeu sur F8 pour
+passer au personnage suivant ou F7 pour revenir au précédent. La rotation
+boucle dans les deux sens. Clique sur une icône pour activer directement
+le personnage. Le cadre vert suit la fenêtre active.
+
+Ouvre Équipe pour changer l’ordre par glisser-déposer ou avec les flèches.
+Une fenêtre fermée est retirée du bandeau. Quand le personnage revient,
+il retrouve sa place grâce à son pseudo, y compris les tirets du nom.
+Les fenêtres sans pseudo ont une icône temporaire.
+
+Ouvre la roue dentée puis Rotation des fenêtres. Clique sur une touche,
+appuie sur la nouvelle touche ou combinaison puis clique sur Enregistrer.
+Choisis des touches libres dans DOFUS. Tu peux aussi les désactiver.
+Les raccourcis et l’ordre des pseudos restent sur ce PC, dans le fichier
+%LOCALAPPDATA%\DofusPocket\rotation.json.
 
 Guides
 Le nom du donjon est recherché en haut à gauche. Les titres de quêtes
@@ -55,7 +72,7 @@ Stuff
    Fais défiler vers le bas pour voir les objets à changer.
 
 Changer de fenêtre DOFUS efface le scan. La cible reste sauvegardée.
-Un retour à Guides ou Courses rétablit le format compact. La comparaison
+Un retour à Guides, Courses ou Équipe rétablit le format compact. La comparaison
 porte sur les noms, sans les jets, les exos ou les apparences.
 
 Dépannage

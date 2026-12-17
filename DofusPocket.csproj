@@ -5,7 +5,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <AssemblyName>DofusPocket</AssemblyName>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>pocket.ico</ApplicationIcon>
     <DebugType>none</DebugType>
@@ -14,6 +14,7 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(PocketSmoke)'=='true'">
     <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);POCKET_SMOKE</DefineConstants>
     <StartupObject>DofusPocket.WindowsSmoke</StartupObject>
     <AssemblyName>PocketSmoke</AssemblyName>
   </PropertyGroup>

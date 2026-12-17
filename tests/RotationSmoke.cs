@@ -1,0 +1,117 @@
+// The smoke build uses four ordinary WinForms windows and a disposable profile.
+// Only WM_HOTKEY delivery is simulated. It never sends input to the desktop.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace DofusPocket
+{
+    internal static class RotationSmoke
+    {
+        internal static readonly HashSet<IntPtr> Handles=new HashSet<IntPtr>();
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr id,IntPtr data);
+        static void Check(bool value,string failure)
+        {
+            if(!value) throw new Exception("Rotation: "+failure);
+        }
+        static void Model()
+        {
+            var a=new Character((IntPtr)1,"Mon-Perso - Eniripsa - 3..8.4.9 - release");
+            var b=new Character((IntPtr)2,"Tirets-Dans-Le-Nom - Cra - 3.8");
+            var c=new Character((IntPtr)3,"DOFUS - Luna - Xélor - beta");
+            var d=new Character((IntPtr)4,"Quatre - Bellaphone - release");
+            Check(a.name=="Mon-Perso" && a.breed==7 && a.label=="Eniripsa","hyphenated name");
+            Check(b.name=="Tirets-Dans-Le-Nom" && b.label=="Crâ" && c.breed==5 && d.breed==21,"breed");
+            var plain=new Character((IntPtr)7,"DOFUS - 3.8.4.9 - release");
+            Check(plain.name=="" && plain.breed==0,"login title");
+            var p=new Party(null);
+            p.Update(new[]{a,b,c,d,plain});
+            Check(p.Remembered.Length==4,"temporary windows saved");
+            p.Update(new[]{d,c,b,a});
+            Check(p.Step((IntPtr)1,-1)==d && p.Step((IntPtr)4,1)==a,"wrap");
+            Check(p.Step(IntPtr.Zero,1)==null && !p.Move("1","100000"),"foreign handle");
+            p.Update(new[]{a,c,d});
+            Check(p.Step(a.Handle,1)==c && p.Move(d.id,a.id),"skipping absent member");
+            var again=new Party(p.Remembered);
+            var reopened=new Character((IntPtr)5,"Tirets-Dans-Le-Nom - Crâ - 4.0");
+            again.Update(new[]{c,a,d,reopened});
+            Check(again.Members.SequenceEqual(new[]{d,reopened,a,c}),"returning character lost its slot");
+            var copy=new Character((IntPtr)6,"Mon-Perso - Pandawa - release");
+            again.Update(new[]{copy,a});
+            again.Update(new[]{a,copy});
+            Check(again.Members.Count==2 && again.Members[0]==a,"same nickname");
+            again.Update(new[]{copy});
+            Check(again.Step(copy.Handle,1)==null,"single window");
+        }
+        static Form Open(string title)
+        {
+            var f=new Form { Text=title+" - 3..8.4.9 - release", ClientSize=new Size(530,330) };
+            Handles.Add(f.Handle);
+            f.FormClosed+=(s,e)=>Handles.Remove(f.Handle);
+            f.Show();
+            return f;
+        }
+        static void Key(Widget widget,bool next,int virtualKey)
+        {
+            SendMessage(widget.Handle,0x0312,(IntPtr)(next?0x5042:0x5041),(IntPtr)(virtualKey<<16));
+        }
+        static Task Active(WebView2 web,string id)
+        {
+            return WindowsSmoke.Wait(web,"document.querySelector('.face[aria-current=true]')?.dataset.member==='"+id+"'");
+        }
+        internal static async Task Run(Widget widget,WebView2 web,string profile)
+        {
+            Model();
+            await web.ExecuteScriptAsync("toggleAuto(false); $('tabParty').click()");
+            var json=new JavaScriptSerializer();
+            var path=Path.Combine(profile,"rotation.json");
+            RotationSettings Read() => json.Deserialize<RotationSettings>(File.ReadAllText(path));
+            using(var a=Open("Mon-Perso - Eniripsa"))
+            using(var b=Open("Deux - Iop"))
+            using(var c=Open("Trois - Pandawa"))
+            using(var d=Open("Quatre - Crâ")) {
+                await WindowsSmoke.Wait(web,"document.querySelectorAll('.face').length===4 && $('roster').textContent.includes('Mon-Perso')");
+                var order=json.Deserialize<string[]>(await web.ExecuteScriptAsync("Array.from(document.querySelectorAll('.face'),x=>x.dataset.member)"));
+                await web.ExecuteScriptAsync("document.querySelector('.face').click()");
+                await Active(web,order[0]);
+                foreach(int i in new[]{1,2,3,0}) {
+                    Key(widget,true,119);
+                    await Active(web,order[i]);
+                }
+                Key(widget,false,118);
+                await Active(web,order[3]);
+                Check(Game.GetForegroundWindow().ToInt64().ToString()==order[3],"foreground");
+                var before=Read().names;
+                await web.ExecuteScriptAsync("document.querySelector('.member .bump:last-child').click()");
+                await WindowsSmoke.Wait(web,"document.querySelector('.face').dataset.member==='"+order[1]+"'");
+                var after=Read().names;
+                Check(after.SequenceEqual(new[]{before[1],before[0],before[2],before[3]}),"persisted order");
+                b.Close();
+                await WindowsSmoke.Wait(web,"document.querySelectorAll('.face').length===3 && !$('roster').textContent.includes('Deux')");
+                using(var reopened=Open("Deux - Iop")) {
+                    await WindowsSmoke.Wait(web,"document.querySelectorAll('.face').length===4");
+                    await web.ExecuteScriptAsync("send('keys',null,{next:120,previous:118,enabled:true})");
+                    await WindowsSmoke.Wait(web,"$('keyNext').textContent==='F9'");
+                    Check(Read().next==120,"persisted key");
+                    await web.ExecuteScriptAsync("send('party')");
+                    await WindowsSmoke.Wait(web,"$('keyNext').textContent==='F9' && Array.from(document.querySelectorAll('.member b'),x=>x.textContent).join('|')==='"+string.Join("|",after)+"'");
+                    await Active(web,reopened.Handle.ToInt64().ToString());
+                    int index=(Array.IndexOf(after,"Deux")+1)%4;
+                    string expected=await web.ExecuteScriptAsync("Number(document.querySelectorAll('.face')["+index+"].dataset.member)");
+                    Key(widget,true,120);
+                    await Active(web,expected);
+                    Check(Game.GetForegroundWindow()!=reopened.Handle,"new key");
+                }
+            }
+            await WindowsSmoke.Wait(web,"$('partyStrip').hidden && !$('partyEmpty').hidden");
+            Console.WriteLine("Rotation OK: 4 windows, title parsing, wrap, reverse, reorder, close, reopen, saved hotkey.");
+        }
+    }
+}

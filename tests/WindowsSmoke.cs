@@ -18,11 +18,12 @@ namespace DofusPocket
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var result=1;
-            var widget=new Widget();
+            var profile=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid().ToString());
+            var widget=new Widget(profile);
             var limit=new System.Threading.Timer(_=>{
                 Console.Error.WriteLine("Timeout waiting for WebView2 or OCR.");
                 Environment.Exit(2);
-            },null,65000,System.Threading.Timeout.Infinite);
+            },null,105000,System.Threading.Timeout.Infinite);
             widget.Shown += async (s,e)=>{
                 try {
                     var web=widget.Controls.OfType<WebView2>().Single();
@@ -68,6 +69,7 @@ namespace DofusPocket
                     await Wait(web,"innerWidth<550 && view==='guides'");
                     if(widget.Size!=size) throw new Exception("Compact size was not restored.");
                     Console.WriteLine("Windows widget, OCR, focus, equipment worker and isolated import OK.");
+                    await RotationSmoke.Run(widget,web,profile);
                     result=0;
                 } catch(Exception ex) {
                     Console.Error.WriteLine(ex);
@@ -110,7 +112,7 @@ namespace DofusPocket
                 book.Finish();
             }
         }
-        static async Task Wait(WebView2 web,string expression)
+        internal static async Task Wait(WebView2 web,string expression)
         {
             var sw=Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds<27000) {

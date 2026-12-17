@@ -36,6 +36,10 @@ namespace DofusPocket
         public string type { get; set; }
         public string arg { get; set; }
         public int seq { get; set; }
+        public string target { get; set; }
+        public int previous { get; set; }
+        public int next { get; set; }
+        public bool enabled { get; set; }
         public RegionBox d { get; set; }
         public RegionBox q { get; set; }
         public RegionBox a { get; set; }
@@ -55,14 +59,17 @@ namespace DofusPocket
         Rectangle compact;
         BookWindow book;
         IntPtr activeWindow;
-        readonly System.Windows.Forms.Timer foreground = new System.Windows.Forms.Timer { Interval=240 };
+        bool watching;
+        Rotation rotation;
+        readonly System.Windows.Forms.Timer foreground = new System.Windows.Forms.Timer { Interval=160 };
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int key, ref int value, int size);
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr param, IntPtr extra);
 
-        public Widget()
+        public Widget(string profile=null)
         {
+            if(profile!=null) home=profile;
             Text="DofusPocket";
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             FormBorderStyle=FormBorderStyle.None;
@@ -75,7 +82,8 @@ namespace DofusPocket
             Controls.Add(web);
             pickerTimer.Tick += PickWhenReady;
             foreground.Tick += (s,e) => {
-                if(WindowState==FormWindowState.Minimized || Game.GetForegroundWindow()==activeWindow) return;
+                rotation?.Refresh(false);
+                if(!watching || WindowState==FormWindowState.Minimized || Game.GetForegroundWindow()==activeWindow) return;
                 if(Game.Active(out var win,out _)) {
                     activeWindow=win;
                     Send(new {type="active",game=win.ToInt64().ToString()});
@@ -85,6 +93,7 @@ namespace DofusPocket
             FormClosing += (s,e) => {
                 pickerTimer.Stop();
                 foreground.Stop();
+                rotation?.Dispose();
                 book?.Close();
                 try {
                     var r = wide ? compact : WindowState==FormWindowState.Normal ? Bounds : RestoreBounds;
@@ -94,19 +103,31 @@ namespace DofusPocket
             FormClosed += (s,e)=>{pickerTimer.Dispose(); foreground.Dispose();};
         }
 
+        protected override void WndProc(ref Message m)
+        {
+            if(m.Msg==0x0312 && rotation!=null) { // WM_HOTKEY
+                long packed=m.LParam.ToInt64();
+                int chord=(int)((packed>>16)&255) | ((int)(packed&7)<<8);
+                rotation.HotKey(m.WParam.ToInt32(),chord);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
         void PositionWindow()
         {
             var work=Screen.FromPoint(Cursor.Position).WorkingArea;
             Location=new Point(work.Right-320,work.Top+40);
             double scale=GetDpiForWindow(Handle)/96.0;
-            MinimumSize=new Size((int)Math.Round(316*scale),(int)Math.Round(410*scale));
+            MinimumSize=new Size((int)Math.Round(400*scale),(int)Math.Round(410*scale));
             MaximumSize=new Size((int)Math.Round(540*scale),(int)Math.Round(960*scale));
-            int w=(int)Math.Round(356*scale), h=(int)Math.Round(554*scale);
+            int w=(int)Math.Round(424*scale), h=(int)Math.Round(554*scale);
             var rect=new Rectangle(work.Right-w-24,work.Top+Math.Max(0,(work.Height-h)/2),w,h);
             try {
                 int[] a=File.ReadAllText(Path.Combine(home,"position.txt")).Split(',').Select(Int32.Parse).ToArray();
                 if (a.Length==4 && a[2]>0 && a[3]>0) {
-                    var saved=new Rectangle(a[0],a[1],a[2],a[3]);
+                    int extra=a[2]<MinimumSize.Width ? w-a[2] : 0;
+                    var saved=new Rectangle(a[0]-extra,a[1],a[2]+extra,a[3]);
                     var screen=Screen.FromRectangle(saved).WorkingArea;
                     if(screen.IntersectsWith(saved)) { rect=saved; work=screen; }
                 }
@@ -131,7 +152,7 @@ namespace DofusPocket
             wide=expand;
             MinimumSize=MaximumSize=Size.Empty;
             MaximumSize=wide ? Sized(1300,1300) : Sized(540,960);
-            MinimumSize=wide ? Sized(590,490) : Sized(316,410);
+            MinimumSize=wide ? Sized(590,490) : Sized(400,410);
             Size=wide ? Sized(802,Math.Max(900,(int)(old.Height/dpi))) : compact.Size;
             int x=right ? old.Right-Width : old.Left;
             int y=old.Top+(old.Height-Height)/2;
@@ -195,7 +216,15 @@ namespace DofusPocket
                 switch(msg.type) {
                     case "pin": TopMost=msg.arg=="on"; break;
                     case "layout": SetLayout(msg.arg=="wide"); break;
-                    case "watch": foreground.Enabled=msg.arg=="on"; break;
+                    case "watch": watching=msg.arg=="on"; break;
+                    case "party":
+                        rotation?.Dispose();
+                        rotation=new Rotation(this,home,Send);
+                        rotation.Refresh(true);
+                        foreground.Start(); break;
+                    case "move": rotation?.Move(msg.arg,msg.target); break;
+                    case "focus": rotation?.Select(msg.arg); break;
+                    case "keys": rotation?.Configure(msg.previous,msg.next,msg.enabled); break;
                     case "book": ImportBook(msg.arg); break;
                     case "bookDone": book?.Finish(); break;
                     case "min": WindowState=FormWindowState.Minimized; break;
