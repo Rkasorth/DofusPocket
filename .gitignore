@@ -1,0 +1,10 @@
+bin/
+obj/
+node_modules/
+app/vendor/
+.cache/
+*.user
+.vs/
+dist/
+__pycache__/
+test-results/
