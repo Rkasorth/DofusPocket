@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DofusPocket</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="vendor/tesseract.min.js"></script>
+<script defer src="vision.js"></script>
+<script defer src="ui.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="m13 3 8 8-3 1-5 4-1 5-9-9 5-1 4-5zM8 16l-5 5"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v4l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-4l-1-2 2-3 2 .2z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-2-6-2-10-1v14c4-1 8-1 10 1 2-2 6-2 10-1V5c-4-1-8-1-10 1v14"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 9h16l1 10q0 2-2 2H5q-2 0-2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-d" viewBox="0 0 24 24"><path d="M3 21V5h4v4h3V4h4v5h3V5h4v16h-6v-5a3 3 0 0 0-6 0v5z"/></symbol>
+  <symbol id="i-q" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 4 0v14a2 2 0 1 1-4 0v-1h13v1a2 2 0 1 0 4 0V6a3 3 0 0 0-3-3H5M3 5v3h4M11 8h5m-5 4h4M5 21h13"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M6 12h12"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M7 17 18 6M7 6h11v11"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M21 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" stroke-width="2.7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="7" y="7" width="13" height="14" rx="2"/><path d="M16 7V3H4v13h3"/></symbol>
+</svg>
+<header>
+  <div class="wordmark"><img src="compass.svg" alt="">Dofus<span>Pocket</span></div>
+  <button id="pin" title="Toujours au premier plan" aria-label="Toujours au premier plan"><svg><use href="#i-pin"/></svg></button>
+  <button id="settings" title="Réglages" aria-label="Réglages"><svg><use href="#i-gear"/></svg></button>
+  <button id="minimize" title="Réduire" aria-label="Réduire"><svg><use href="#i-min"/></svg></button>
+  <button id="close" title="Fermer" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+</header>
+<nav>
+  <button id="tabGuides"><svg><use href="#i-book"/></svg>Guides</button>
+  <button id="tabList"><svg><use href="#i-bag"/></svg>Courses<span id="badge" hidden></span></button>
+</nav>
+<main>
+  <section id="guides">
+    <div class="search"><svg><use href="#i-search"/></svg>
+      <input id="query" aria-label="Rechercher un guide" placeholder="Donjon, boss ou quête…" autocomplete="off" spellcheck="false">
+      <button id="clear" hidden title="Effacer" aria-label="Effacer"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="results" hidden class="scroll"></div>
+    <div id="live" class="scroll">
+      <article class="dungeon">
+        <div class="kicker"><svg><use href="#i-d"/></svg>Donjon</div>
+        <h1 id="dungeonTitle">En attente du jeu</h1>
+        <button id="dungeonLink" class="primary" hidden>Ouvrir le guide<svg><use href="#i-open"/></svg></button>
+        <button data-pick="d" id="pickD"><svg><use href="#i-target"/></svg>Cadrer le nom</button>
+      </article>
+      <div class="row sectionhead">
+        <h2><svg><use href="#i-q"/></svg>Quêtes<span id="qcount"></span></h2>
+        <button class="subtle" data-pick="q"><svg><use href="#i-target"/></svg>Cadrer</button>
+      </div>
+      <div id="questList"></div>
+      <div class="tip" id="qtip">
+        <b>Aucune quête détectée</b>
+        <p>Affiche le suivi ou le journal dans DOFUS. Utilise « Cadrer » pour indiquer où lire les titres.</p>
+      </div>
+    </div>
+  </section>
+  <section id="list" hidden>
+    <div id="receipt" hidden>
+      <div class="row">
+        <h2>Mes ressources</h2>
+        <button class="subtle accent" id="add"><svg><use href="#i-plus"/></svg>Ajouter</button>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="row summary"><span id="done"></span><span id="left"></span></div>
+      <div id="rows" class="scroll"></div>
+      <div class="row actions">
+        <button id="copy" class="subtle"><svg><use href="#i-copy"/></svg>Copier les manquants</button>
+        <button id="empty" class="subtle danger"><svg><use href="#i-bin"/></svg>Vider</button>
+      </div>
+    </div>
+    <div id="import" class="scroll">
+      <h2 id="importTitle">Nouvelle liste</h2>
+      <p>Colle les ressources du guide, une par ligne.</p>
+      <textarea rows="7" aria-label="Ressources à ajouter" id="paste" placeholder="- 1 x Tige de Bambouto.&#10;- 1 x Tête de mort." maxlength="40000" spellcheck="false"></textarea>
+      <p id="preview" aria-live="polite"></p>
+      <div class="actions row">
+        <button id="cancelAdd" hidden>Annuler</button>
+        <button class="primary grow" id="create" disabled>Créer ma liste</button>
+      </div>
+    </div>
+  </section>
+  <section id="config" hidden class="scroll">
+    <div class="row config-title"><button id="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Réglages</h2></div>
+    <label class="row pref">Toujours au premier plan<input type="checkbox" id="onTop"></label>
+    <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
+    <h3>Zones de lecture</h3>
+    <p>Cadre uniquement le texte visible dans le jeu. Les zones suivent la taille de la fenêtre.</p>
+    <div class="row pref">Donjon<button data-pick="d" id="setD"></button></div>
+    <div class="row pref">Quêtes<button data-pick="q" id="setQ"></button></div>
+    <button id="reset" class="subtle">Rétablir les zones par défaut</button>
+    <details><summary>Dernier texte lu</summary><pre id="readback">Aucune lecture.</pre></details>
+    <p id="about"></p>
+    <p>Analyse locale, uniquement quand DOFUS est actif. Les images ne sont ni enregistrées ni envoyées.</p>
+  </section>
+</main>
+<footer>
+  <i class="status"></i><span id="state" role="status">Démarrage…</span>
+  <button id="toggle" aria-label="Mettre en pause"></button>
+  <div id="grip" title="Redimensionner"></div>
+</footer>
+<dialog id="choose">
+  <div class="kicker"><svg><use href="#i-target"/></svg>Zone de lecture</div>
+  <h2>Reviens dans DOFUS</h2>
+  <p id="chooseText"></p>
+  <p>Échap pour annuler la sélection.</p>
+  <button id="cancelPick">Annuler</button>
+</dialog>
+<dialog id="confirm">
+  <h2>Vider la liste ?</h2>
+  <p>Les quantités et les cases cochées seront effacées.</p>
+  <div class="row"><button id="cancelClear">Annuler</button><button class="danger" id="yesClear">Tout effacer</button></div>
+</dialog>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>

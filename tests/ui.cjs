@@ -1,0 +1,140 @@
+/* Run with npm run test:ui after installing the Playwright Chromium shell. */
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../app');
+const server=require('node:http').createServer((req,res)=>{
+  const target=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!target.startsWith(root+path.sep)||!fs.existsSync(target)) return res.writeHead(404).end();
+  res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.json':'application/json',
+    '.css':'text/css','.svg':'image/svg+xml'})[path.extname(target)]||'application/octet-stream');
+  fs.createReadStream(target).pipe(res);
+});
+(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
+  let browser;
+  const errors=[];
+  try{
+    browser=await chromium.launch();
+    const context=await browser.newContext({viewport:{width:356,height:554},permissions:['clipboard-read','clipboard-write']});
+    const page=await context.newPage();
+    page.setDefaultTimeout(10000);
+    page.on('pageerror',e=>{errors.push(e.message);console.log('Erreur',e.message);});
+    page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('data:')) errors.push(r.url());});
+    page.on('console',m=>{if(m.type()==='error') console.log(m.text());});
+    await page.addInitScript(()=>{
+      window.sent=[];
+      window.chrome=window.chrome||{};
+      window.chrome.webview={postMessage(m){window.sent.push(m);},
+        addEventListener(_,cb){window.receive=data=>cb({data});}};
+      window.sample=(lines,w,h,size,background='#1d2c30',ink='#ffdf91')=>{
+        const canvas=document.createElement('canvas');
+        canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
+        ctx.font='bold '+size+'px Arial';ctx.fillStyle=ink;
+        lines.forEach((t,i)=>ctx.fillText(t,20,32+i*42));
+        return canvas.toDataURL('image/png').split(',')[1];
+      };
+    });
+    fs.mkdirSync('test-results',{recursive:true});
+    const shot=async name=>{await page.waitForTimeout(170);await page.screenshot({path:'test-results/'+name+'.png'});};
+    const $=s=>page.locator('#'+s);
+    const bridge=type=>page.evaluate(t=>sent.filter(x=>x.type===t).at(-1),type);
+    await page.goto(origin+'/index.html');
+    await page.waitForFunction(()=>sent.some(x=>x.type==='scan'));
+    await shot('idle');
+    await page.evaluate(async()=>{
+      const seq=sent.filter(x=>x.type==='scan').at(-1).seq;
+      await receive({type:'frame',seq,game:1,
+        d:sample(['Cour du Bouftou Royal - Salle 2','[-32, 10]'],690,150,17),
+        q:sample(["L'éternelle moisson","Le tour du monde","Le réveil de Pandala"],465,660,16,'#202429','#eef2e5')});
+    });
+    console.log('Lecture des images',await $('readback').textContent());
+    assert.equal(await $('dungeonTitle').textContent(),'Cour du Bouftou Royal');
+    assert.equal(await page.locator('#questList .guide').count(),3);
+    await shot('recognized');
+    await $('dungeonLink').click();
+    assert.equal((await bridge('open')).arg,'cour-du-bouftou-royal.html');
+    await page.locator('#questList button').first().click();
+    assert.equal((await bridge('open')).arg,'leacuteternelle-moisson.html');
+    await page.waitForFunction(()=>sent.filter(x=>x.type==='scan').length===2);
+    await page.evaluate(async()=>{
+      const seq=sent.filter(x=>x.type==='scan').at(-1).seq;
+      await receive({type:'frame',seq,game:1,
+        d:sample(['Cour du Bouftou Royal'],690,150,17),
+        q:sample(['Le tour du monde'],380,155,15),
+        j:sample(['Quêtes', "Naissance d'une vocation"],525,280,16,'#51412B','#ffffff')});
+    });
+    assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),["Naissance d'une vocation","Le tour du monde"]);
+    await $('query').fill('royal');
+    await shot('search');
+    await $('query').fill('kardorim');
+    await $('query').press('Enter');
+    assert.equal((await bridge('open')).arg,'crypte-de-kardorim.html');
+    await $('clear').click();
+    await page.locator('#live button[data-pick="q"]').click();
+    assert.equal((await bridge('pick')).arg,'q');
+    await page.evaluate(()=>receive({type:'picked',kind:'q',region:{x:.6,y:.15,w:.2,h:.5}}));
+    await $('tabList').click();
+    await $('paste').fill('- 1 x Tige de Bambouto.\\\n- 1 x Tête de mort.\n• 10 x Laine du Bouftou Royal.\n- 2 x Plume de Piou Bleu.');
+    await $('create').click();
+    assert.equal(await page.locator('.item').count(),4);
+    await $('check0').check();
+    const third=page.locator('.item input[type=number]').nth(2);
+    await third.fill('3');
+    await $('check2').check();
+    await $('check2').uncheck();
+    assert.equal(await third.inputValue(),'3');
+    assert.equal(await $('left').textContent(),'10 à trouver');
+    await $('copy').click();
+    await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('copiées'));
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'1 x Tête de mort.\n7 x Laine du Bouftou Royal.\n2 x Plume de Piou Bleu.');
+    await $('pin').click();
+    assert.equal((await bridge('pin')).arg,'off');
+    await $('toggle').click();
+    await page.reload();
+    await page.waitForFunction(()=>document.getElementById('state').textContent.includes('pause'));
+    assert.equal((await bridge('pin')).arg,'off');
+    assert.equal(await bridge('scan'),undefined);
+    await $('tabList').click();
+    assert.equal(await third.inputValue(),'3');
+    assert.equal(await $('check0').isChecked(),true);
+    await shot('ticket');
+    await $('add').click();
+    await $('paste').fill('5 x Laine du Bouftou Royal.\n1 x <img src=x onerror=alert()>');
+    await $('create').click();
+    assert.equal(await page.locator('.item').count(),5);
+    assert.equal(await page.locator('.item img').count(),0);
+    assert.equal(await $('left').textContent(),'16 à trouver');
+    await page.locator('.remove').last().click();
+    await $('empty').click();await $('cancelClear').click();
+    assert.equal(await page.locator('.item').count(),4);
+    await $('empty').click();await $('yesClear').click();
+    assert.equal(await page.locator('.item').count(),0);
+    await shot('new-list');
+    await $('settings').click();
+    assert.match(await $('setQ').textContent(),/Personnalisée/);
+    await shot('settings');
+    await $('reset').click();
+    await $('detect').check();
+    await page.waitForFunction(()=>sent.some(x=>x.type==='scan'));
+    assert.equal((await bridge('scan')).q,null);
+    await $('tabGuides').click();
+    await page.setViewportSize({width:316,height:410});
+    for(const id of ['tabGuides','tabList','settings']) {
+      await $(id).click();
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      await shot('small-'+id);
+    }
+    const text=await page.evaluate(async()=>Vision.recognize(sample(['Le tour du monde'],310,45,18,'#eedec1','#252221'),'q',1));
+    assert.match(text,/tour du monde/i);
+    assert.deepEqual(errors,[]);
+    console.log('Interface, OCR hors ligne, liens, réglages et ticket validés.');
+  } finally {
+    if(browser) await browser.close();
+    server.close();
+  }
+})().catch(e=>{console.error(e);process.exitCode=1;});

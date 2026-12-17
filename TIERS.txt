@@ -1,0 +1,28 @@
+DofusPocket • Dépendances et données
+
+DOFUS et les noms en jeu appartiennent à Ankama. DofusPocket est un
+projet indépendant, sans affiliation avec Ankama, DofusDB ou DPLN.
+
+Noms français des quêtes et donjons
+https://api.dofusdb.fr/quests
+https://api.dofusdb.fr/dungeons
+
+Dofus pour les Noobs
+https://www.dofuspourlesnoobs.com/donjons.html
+https://www.dofuspourlesnoobs.com/sitemap.xml
+Les pages et les illustrations des guides restent sur le site de leurs auteurs.
+
+Microsoft WebView2 SDK
+Voir les avis et conditions dans licenses/WebView2-LICENSE.txt et
+licenses/WebView2-NOTICE.txt.
+
+Tesseract.js et Tesseract.js-core
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+Licences Apache-2.0 et avis des modules embarqués dans app/vendor/.
+
+Modèle français Tesseract, version 4.0.0_best_int
+https://github.com/tesseract-ocr/tessdata_fast
+Licence Apache-2.0, texte dans app/vendor/LICENSE-Tesseract-core.txt.
+Le paquet de distribution @tesseract.js-data/fra (MIT) est un outil de
+compilation. Le programme inclut uniquement les données du modèle.

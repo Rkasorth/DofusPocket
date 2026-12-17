@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 166" preserveAspectRatio="xMaxYMid slice">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#193440"/><stop offset=".47" stop-color="#326366"/>
+    <stop offset="1" stop-color="#89b08d"/>
+  </linearGradient>
+  <linearGradient id="haze"><stop stop-color="#162d30"/><stop offset=".38" stop-color="#162d30" stop-opacity=".97"/>
+    <stop offset=".68" stop-color="#162d30" stop-opacity=".4"/><stop offset="1" stop-color="#162d30" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#f7ba60"/><stop offset=".8" stop-color="#ffec9f"/><stop offset="1" stop-color="#ef9a59"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffda78" stop-opacity=".59"/><stop offset="1" stop-color="#ffbc48" stop-opacity="0"/></radialGradient>
+  <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#377474"/><stop offset="1" stop-color="#173e42"/></linearGradient>
+  <path id="pine" d="M0 0 -6 16 -3 15 -10 26 -5 24 -13 37 -7 34 -16 48 -2 44 -2 51 2 51 2 44 16 48 7 34 13 37 5 24 10 26 3 15 6 16Z"/>
+  <path id="star" d="M0 -4 1 -1 4 0 1 1 0 4 -1 1 -4 0 -1 -1Z" fill="#fff0b2"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H380V166H0Z"/>
+<circle cx="304" cy="57" r="57" fill="#faf2a9" opacity=".07"/>
+<circle cx="304" cy="57" r="42" fill="#f9e4a2" opacity=".13"/>
+<circle cx="304" cy="57" r="34" fill="#ffe6a2"/>
+<path fill="#ffefbc" d="M321 28A34 34 0 0 0 270 57Q291 32 321 28"/>
+<use href="#star" x="242" y="16"/><use href="#star" x="353" y="28"/><use href="#star" x="258" y="52"/>
+<g fill="#c6f4df"><circle cx="230" cy="37" r="1"/><circle cx="264" cy="28" r="1"/><circle cx="346" cy="8" r="1"/><circle cx="367" cy="47" r="1"/><circle cx="200" cy="17" r="1"/><circle cx="329" cy="18" r="1"/></g>
+<path d="M201 48h82l-10 -3h-14l-9 -4h-22zm112 8h67V45l-15 5h-24l-4 3h-14" fill="#99c6ad" opacity=".56"/>
+<path fill="#3f7872" d="m124 88 78-44 20 21 11-7 40 35 45 2 62-45v116H125Z"/>
+<path fill="#25575b" d="m124 85 60-31 31 21 4-4 57 36 69-24 35-22v105H124Z"/>
+<g fill="#1b454b"><use href="#pine" x="213" y="67"/><use href="#pine" x="235" y="77"/><use href="#pine" x="369" y="64"/><use href="#pine" x="351" y="76"/></g>
+<path fill="#153139" d="m166 110 62-26 36 13 26-5 58 6 32-13v81H166Z"/>
+<path d="m248 108 6-28 14 5 22-21 44 6 15 37" fill="#0e2b33"/>
+<!-- The far spire and the gatehouse -->
+<path d="M296 70V41h14v32M309 80V53h11v29" fill="#2f5455"/>
+<path d="m292 42 11-27 9 27m-5 12 7-16 9 16" fill="#102d36"/>
+<path d="M303 19v-9l11 2-10 3" fill="#eda646"/>
+<path fill="#ffbe59" d="M299 45h2v6h-2zm6 0h2v6h-2zm7 12h2v6h-2z"/>
+<path d="M274 110V62l6 2v4l5 1v-5l6-1v5l7-1v-5l6 1v4l7-1v-5l7 1v5l6-2v44" fill="#174047"/>
+<path d="M277 76h46v37h-46Z" fill="url(#stone)"/>
+<path fill="#0b232d" d="M270 117V68h6v3h6v40M317 112V67h9v-4h8v56"/>
+<path fill="#2e5658" d="M257 108V66h21v41M320 108V64h18v44"/>
+<path fill="#16373d" d="M269 66h9v44h-9zm61-2h8v45h-8z"/>
+<path fill="#0f2930" d="m251 66 16-31 17 31zM315 64l14-33 15 33z"/>
+<path fill="#457572" d="m251 66 16-31-4 31zm64-2 14-33-3 33z"/>
+<path fill="#f2a749" d="M266 38V25l-13 3 12 3v8zm63-6V20l11 4-10 2v7z"/>
+<path fill="#ffd875" d="M263 77q2-7 4 0v7h-4zm61-3q2-7 4 0v7h-4z"/>
+<path d="M282 114V97q1-12 17-19 15 6 16 19v17" fill="#122f32"/>
+<path d="M288 114V98q1-10 11-15 10 6 11 15v16" fill="#b36f38"/>
+<path d="M291 114V98q1-8 8-13 7 5 8 13v16" fill="url(#beam)"/>
+<path fill="#123033" d="m235 107 21-10 24 6 8 9 22 1 19-13 11 3 40-15v78H209Z"/>
+<path d="M293 111h14l12 13-26 5 14 6-17 8 34 23h-72l24-26-8-8 34-10z" fill="#39706a"/>
+<path d="m293 111-8 3 23 1-19 3 21 2-15 3 10 2 12-1-12-13" fill="url(#beam)"/>
+<circle cx="299" cy="105" r="30" fill="url(#glow)"/>
+<path fill="#0a2229" d="M380 100 354 124 313 136l19 12-44 18h92ZM119 90l128 27 24 24-36 25H119Z"/>
+<g fill="#0c252a"><use href="#pine" x="240" y="90"/><use href="#pine" transform="translate(363 54) scale(1.75)"/><use href="#pine" x="342" y="93"/><use href="#pine" transform="translate(220 76) scale(1.5)"/></g>
+<g fill="#edbd60"><circle cx="318" cy="139" r="1.5"/><circle cx="241" cy="111" r="1.2"/><circle cx="268" cy="126" r="1.6"/><circle cx="336" cy="116" r="1.5"/></g>
+<path fill="url(#haze)" d="M0 0H380V166H0Z"/>
+</svg>

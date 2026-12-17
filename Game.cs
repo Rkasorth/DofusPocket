@@ -1,0 +1,184 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+
+namespace DofusPocket
+{
+    // All rectangles are client-relative fractions until the last moment.
+    public sealed class RegionBox
+    {
+        public double x { get; set; }
+        public double y { get; set; }
+        public double w { get; set; }
+        public double h { get; set; }
+        public bool Valid() => x >= 0 && y >= 0 && w > 0 && h > 0 &&
+                               x + w <= 1.00001 && y + h <= 1.00001;
+
+        public Rectangle At(Rectangle game) => Rectangle.Intersect(game, new Rectangle(
+            game.X + (int)(x * game.Width), game.Y + (int)(y * game.Height),
+            Math.Max(1, (int)(w * game.Width)), Math.Max(1, (int)(h * game.Height))));
+
+        public static RegionBox From(Rectangle r, Size area) => new RegionBox {
+            x = (double)r.X / area.Width, y = (double)r.Y / area.Height,
+            w = (double)r.Width / area.Width, h = (double)r.Height / area.Height
+        };
+    }
+
+    internal static class Game
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
+        [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hwnd, ref Point origin);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hwnd, StringBuilder className, int size);
+
+        public static bool Active(out IntPtr window, out Rectangle area)
+        {
+            window = GetForegroundWindow();
+            area = Rectangle.Empty;
+            if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out var pid) == 0) return false;
+            try
+            {
+                using (var p = Process.GetProcessById((int)pid))
+                {
+                    // Match the game executable, never a browser tab, launcher or our own title.
+                    var name = p.ProcessName;
+                    if (!Regex.IsMatch(name, @"^dofus([ _-]?(unity|3|beta|x64))*$", RegexOptions.IgnoreCase)) {
+                        var wc = new StringBuilder(80);
+                        GetClassName(window,wc,wc.Capacity);
+                        if (wc.ToString() != "UnityWndClass" ||
+                            !Regex.IsMatch(name, @"^dofus\b", RegexOptions.IgnoreCase)) return false;
+                    }
+                }
+                var origin = new Point(0,0);
+                if (!GetClientRect(window,out var r) || !ClientToScreen(window,ref origin)) return false;
+                area = new Rectangle(origin.X,origin.Y,r.Right,r.Bottom);
+                return area.Width >= 400 && area.Height >= 260 && GetForegroundWindow() == window;
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException ||
+                                      e is System.ComponentModel.Win32Exception) { return false; }
+        }
+
+        public static Rectangle Target(Rectangle game, RegionBox custom, bool dungeon)
+        {
+            if (custom != null && custom.Valid()) return custom.At(game);
+            double scale = Math.Max(.8, Math.Min(2.3, game.Height / 1080.0));
+            int w = Math.Min(game.Width, (int)((dungeon ? 690 : 465) * scale));
+            int h = Math.Min(game.Height, (int)((dungeon ? 150 : 660) * scale));
+            return new Rectangle(dungeon ? game.Left : game.Right-w, game.Top, w, h);
+        }
+
+        // The selected quest is near the top right of a centered journal,
+        // independently of the tracker docked at the side of the screen.
+        public static Rectangle Journal(Rectangle game)
+        {
+            int x=game.Left + game.Width/2 - (int)(.10*game.Height);
+            return Rectangle.Intersect(game,new Rectangle(
+                x, game.Top, (int)(.67*game.Height), (int)(.48*game.Height)));
+        }
+
+        internal static Bitmap Copy(IntPtr window, Rectangle area, Rectangle cover)
+        {
+            if (GetForegroundWindow()!=window || area.Width < 2 || area.Height < 2 ||
+                (long)area.Width*area.Height > 36000000) throw new InvalidOperationException();
+            var image = new Bitmap(area.Width,area.Height,PixelFormat.Format24bppRgb);
+            try {
+                using (var g = Graphics.FromImage(image)) {
+                    g.Clear(Color.Black);
+                    var visible = Rectangle.Intersect(area,SystemInformation.VirtualScreen);
+                    if (!visible.IsEmpty && visible.Width>0 && visible.Height>0)
+                        g.CopyFromScreen(visible.Location,new Point(visible.X-area.X,visible.Y-area.Y),
+                                         visible.Size, CopyPixelOperation.SourceCopy);
+                    // Do not read names back from the widget if it covers a selected area.
+                    var mask = Rectangle.Intersect(cover,area);
+                    if (!mask.IsEmpty)
+                        g.FillRectangle(Brushes.Black,mask.X-area.X,mask.Y-area.Y,mask.Width,mask.Height);
+                }
+                if (GetForegroundWindow()!=window) throw new InvalidOperationException();
+                return image;
+            } catch { image.Dispose(); throw; }
+        }
+
+        internal static string Encode(Bitmap bitmap)
+        {
+            using (var ms = new MemoryStream()) {
+                bitmap.Save(ms,ImageFormat.Png);
+                return Convert.ToBase64String(ms.GetBuffer(),0,(int)ms.Length);
+            }
+        }
+    }
+
+    // A single, in-memory freeze frame is used only on explicit calibration.
+    internal sealed class RegionPicker : Form
+    {
+        private readonly Bitmap screen;
+        private readonly string instruction;
+        private Point start;
+        private Rectangle box;
+        private bool dragging;
+        public RegionBox Selection { get; private set; }
+
+        public RegionPicker(Bitmap shot, Rectangle area, bool dungeon)
+        {
+            screen=shot;
+            instruction=(dungeon ? "Encadre le nom du donjon" : "Encadre les titres des quêtes") +
+                        "   •   Glisse pour sélectionner   •   Échap pour annuler";
+            FormBorderStyle=FormBorderStyle.None;
+            AutoScaleMode=AutoScaleMode.None;
+            StartPosition=FormStartPosition.Manual;
+            Bounds=area;
+            Cursor=Cursors.Cross;
+            DoubleBuffered=true;
+            ShowInTaskbar=false;
+            TopMost=true;
+            KeyPreview=true;
+            KeyDown+=(s,e)=> { if(e.KeyCode==Keys.Escape) Close(); };
+            Shown+=(s,e)=> { Bounds=area; Activate(); };
+            MouseDown+=(s,e)=> {
+                if (e.Button!=MouseButtons.Left) { Close(); return; }
+                dragging=true; Capture=true; start=e.Location; box=Rectangle.Empty;
+            };
+            MouseMove+=(s,e)=> { if(dragging) { UpdateBox(e.Location); Invalidate(); } };
+            MouseUp+=(s,e)=> {
+                if (!dragging) return;
+                UpdateBox(e.Location);
+                Capture=false; dragging=false;
+                if (box.Width>=38 && box.Height>=10 && (long)box.Width*box.Height<=5000000) {
+                    Selection=RegionBox.From(box,ClientSize);
+                    DialogResult=DialogResult.OK;
+                } else { box=Rectangle.Empty; Invalidate(); }
+            };
+        }
+        private void UpdateBox(Point end)
+        {
+            box=Rectangle.Intersect(ClientRectangle,Rectangle.FromLTRB(
+                Math.Min(start.X,end.X),Math.Min(start.Y,end.Y),
+                Math.Max(start.X,end.X),Math.Max(start.Y,end.Y)));
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g=e.Graphics;
+            g.DrawImageUnscaled(screen,0,0);
+            using (var shade=new SolidBrush(Color.FromArgb(93,3,16,22))) g.FillRectangle(shade,ClientRectangle);
+            if (box.Width>0 && box.Height>0) {
+                g.DrawImage(screen,box,box,GraphicsUnit.Pixel);
+                using(var pen=new Pen(Color.FromArgb(100,242,198),2)) g.DrawRectangle(pen,box);
+            }
+            using(var font=new Font("Segoe UI",11,FontStyle.Bold)) {
+                var size=TextRenderer.MeasureText(instruction,font);
+                var bar=new Rectangle((Width-size.Width)/2-14,Height-size.Height-45,size.Width+28,size.Height+20);
+                using(var bg=new SolidBrush(Color.FromArgb(13,34,38))) g.FillRectangle(bg,bar);
+                TextRenderer.DrawText(g,instruction,font,bar,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+            }
+        }
+    }
+}

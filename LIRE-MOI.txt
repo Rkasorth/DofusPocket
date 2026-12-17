@@ -1,0 +1,44 @@
+DofusPocket 1.0 pour Windows x64
+
+1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
+2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
+3. Lance DOFUS en français, en mode fenêtré ou plein écran fenêtré.
+   La lecture démarre quand tu reviens dans le jeu. L’épingle en haut
+   permet de garder le compagnon visible. Déplace-le par son titre.
+
+Guides
+Le nom du donjon est recherché en haut à gauche. Les titres de quêtes
+sont recherchés dans le suivi à droite et dans le journal centré.
+Affiche le texte quelques secondes. Clique ensuite sur le guide voulu.
+
+Si la lecture échoue, clique sur Cadrer, reviens dans DOFUS dans les
+30 secondes puis trace un rectangle serré autour du texte. Échap annule.
+Pour le journal, cadre uniquement le titre de la quête sélectionnée.
+Le cadrage personnalisé remplace les zones par défaut pour cette catégorie.
+La roue dentée permet de les rétablir et de consulter le dernier texte lu.
+Ne place pas le compagnon par-dessus les titres à lire.
+
+La loupe recherche un donjon, un boss ou une quête même sans lancer le jeu.
+Les liens s’ouvrent dans ton navigateur par défaut uniquement après un clic.
+
+Courses
+Colle par exemple ces deux lignes, puis clique sur Créer ma liste.
+
+- 1 x Tige de Bambouto.
+- 1 x Tête de mort.
+
+Tu peux cocher une ressource ou saisir le nombre que tu possèdes.
+Ajouter fusionne les doublons. Copier les manquants calcule les restes.
+Le contenu de la liste et les réglages sont enregistrés sur ce PC.
+
+Dépannage
+Le logiciel utilise .NET Framework 4.8 et Microsoft Edge WebView2 Runtime.
+Si WebView2 manque, utilise le lien Microsoft ci-dessous.
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+Le traitement est local. La détection lit les pixels visibles du jeu actif,
+y compris tout élément qui recouvre une zone. Elle ne lit ni les paquets
+réseau ni la mémoire de DOFUS. Le bouton pause arrête les lectures.
+
+Projet personnel et non officiel. Sources et limites détaillées sur GitHub.
+https://github.com/Rkasorth/DofusPocket
