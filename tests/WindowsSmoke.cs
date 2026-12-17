@@ -41,7 +41,18 @@ namespace DofusPocket
                     await Wait(web,"document.getElementById('dungeonTitle').textContent==='Cour du Bouftou Royal' && document.querySelector('#questList span')?.textContent==='Le tour du monde'");
                     var size=widget.Size;
                     web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"active\",\"game\":\"second\"}");
-                    await Wait(web,"game==='second' && $('dungeonTitle').textContent==='Cour du Bouftou Royal' && detected.q.length===0");
+                    await Wait(web,"game==='second' && $('dungeonTitle').textContent==='Cour du Bouftou Royal' && $('qtip').hidden && document.querySelector('#questList span')?.textContent==='Le tour du monde'");
+                    // Repeated blank frames must not time out a usable guide.
+                    for(int seq=65;seq<=66;seq++) {
+                        await web.ExecuteScriptAsync($"cancelScan();cycle={seq};inFlight=true;");
+                        var blank=new {type="frame",seq,game="second",d=Sample(""),q=Sample("")};
+                        web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(blank));
+                        await Wait(web,"!inFlight && $('qtip').hidden && document.querySelector('#questList span')?.textContent==='Le tour du monde'");
+                    }
+                    await web.ExecuteScriptAsync("cancelScan();cycle=67;inFlight=true;");
+                    var updated=new {type="frame",seq=67,game="second",d=Sample(""),q=Sample("Naissance d'une vocation")};
+                    web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(updated));
+                    await Wait(web,"!inFlight && detected.q.length===1 && detected.q[0].path==='naissance-dune-vocation.html'");
                     await web.ExecuteScriptAsync("document.querySelector('#tabStuff').click()");
                     await Wait(web,"innerWidth>=575 && document.querySelectorAll('.piece').length===32");
                     if(widget.Width<=size.Width) throw new Exception("Stuff view did not expand.");

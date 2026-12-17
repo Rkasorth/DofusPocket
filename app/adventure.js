@@ -50,7 +50,18 @@
     if(match) return match;
     return outside(raw,places)?null:previous;
   }
-  const api={eggs,detail,dungeon,outside};
+  // A hidden or loading tracker is not an explicit empty state.
+  const emptyQuests=new Set([
+    'aucune quete en cours','aucune quete suivie','aucune quete n est suivie',
+    'vous ne suivez aucune quete','vous n avez aucune quete en cours',
+    'vous n avez pas de quete en cours','vous n avez aucune quete suivie'
+  ]);
+  function quests(previous,found,tracker,journal='') {
+    if(found.length) return found;
+    const empty=[tracker,journal].some(raw=>raw.split(/\r?\n/).some(line=>emptyQuests.has(C.norm(line))));
+    return empty?[]:previous;
+  }
+  const api={eggs,detail,dungeon,outside,quests};
   if(typeof module==='object') module.exports=api;
   else root.Adventure=api;
 })(globalThis);

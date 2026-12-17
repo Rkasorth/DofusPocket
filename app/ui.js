@@ -37,7 +37,7 @@ function save() {
 }
 let places=new Set(),egg=null;
 let view='guides', previous=view, guides=[], detected={d:[],q:[]}, lastRead='', game=null, checked=false;
-let picking=false, cycle=0, inFlight=false, timer, watchdog, mode={d:0,q:0}, misses={d:0,q:0};
+let picking=false, cycle=0, inFlight=false, timer, watchdog, mode={d:0,q:0};
 
 function show(next) {
   if(next==='config' && view!=='config') previous=view;
@@ -283,10 +283,7 @@ function finishPick(msg) {
     settings[msg.kind]=msg.region;
     if(msg.kind==='i') Stuff.clear();
     else if(msg.kind==='a') egg=null;
-    else {
-      if(msg.kind==='q') detected.q=[];
-      misses[msg.kind]=0;mode[msg.kind]=0;
-    }
+    else mode[msg.kind]=0;
     save();
     toast(settings.auto?'Zone enregistrée. Reviens dans le jeu.':'Zone enregistrée. Détection en pause.');
   } else if (msg.reason==='timeout') toast('DOFUS n’a pas été activé dans les 30 secondes.');
@@ -301,9 +298,8 @@ $('reset').onclick=()=>{
 };
 function switchGame(next) {
   if(!next || game===next) return false;
-  game=next;egg=null;detected.q=[];
-  misses={q:0,d:0};mode={q:0,d:0};
-  // An unreadable or changing window is not evidence of a dungeon exit.
+  game=next;egg=null;mode={q:0,d:0};
+  // Keep both guide lists until the new window supplies positive evidence.
   Stuff.clear();drawLive();
   return true;
 }
@@ -343,9 +339,9 @@ async function onHost(msg) {
     mode.d=1-mode.d;
     checked=true;drawLive();
     const debug=['Donjon\n'+(raw.slice(0,700)||'Aucun texte lu.')];
-    let selected=[];
+    let selected=[],journal='';
     if(msg.j || msg.a) {
-      const journal=msg.j?await Vision.recognize(msg.j,'q',0):'';
+      journal=msg.j?await Vision.recognize(msg.j,'q',0):'';
       if(msg.seq!==cycle) return;
       const heading=msg.a?await Vision.recognize(msg.a,'q',0):journal;
       if(msg.seq!==cycle) return;
@@ -361,11 +357,8 @@ async function onHost(msg) {
     if(msg.seq!==cycle) return;
     debug.push('Quêtes\n'+(quests.slice(0,700)||'Aucun texte lu.'));
     const found=[...new Set([...selected,...Pocket.match(guides,quests,'q')])].slice(0,10);
-    if(found.length) {detected.q=found;misses.q=0;}
-    else {
-      mode.q=1-mode.q;
-      if(++misses.q>=2) detected.q=[];
-    }
+    detected.q=Adventure.quests(detected.q,found,quests,egg || settings.q ? '' : journal);
+    if(!found.length) mode.q=1-mode.q;
     drawLive();
     $('readback').textContent=debug.join('\n\n');
     lastRead=clock();
@@ -397,7 +390,7 @@ async function start() {
     const data=await (await fetch('guides.json')).json();
     guides=Pocket.catalogue(data).concat(Adventure.eggs);
     places=new Set((await (await fetch('places.json')).json()).map(Pocket.norm));
-    $('about').textContent='DofusPocket 1.1 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
+    $('about').textContent='DofusPocket 1.1.1 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
     drawSearch();toggleAuto(settings.auto);
   } catch {
     status('error','Catalogue introuvable · Extrais le ZIP complet');

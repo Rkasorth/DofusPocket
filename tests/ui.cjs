@@ -69,11 +69,12 @@ const server=require('node:http').createServer((req,res)=>{
         j:sample(['Quêtes', "Naissance d'une vocation"],525,280,16,'#51412B','#ffffff')});
     });
     assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),["Naissance d'une vocation","Le tour du monde"]);
-    // A new HWND should clear character-specific data immediately but never
-    // produce an empty dungeon card between two valid location readings.
+    // Both guide lists remain usable while the new window is loading.
+    const lastQuests=await page.locator('#questList .guide span').allTextContents();
     await page.evaluate(()=>receive({type:'active',game:2}));
     assert.equal(await $('dungeonTitle').textContent(),'Cour du Bouftou Royal');
-    assert.equal(await page.locator('#questList .guide').count(),0);
+    assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),lastQuests);
+    assert.equal(await $('qtip').isHidden(),true);
     await page.evaluate(async()=>{
       cancelScan(); inFlight=true;
       await receive({type:'frame',game:2,seq:cycle,d:sample([],350,50,17),q:sample([],410,100,16),
@@ -88,6 +89,15 @@ const server=require('node:http').createServer((req,res)=>{
     });
     assert.equal(await $('dungeonTitle').textContent(),'Aucun donjon détecté');
     assert.equal(await $('eggGuide').isHidden(),true);
+    // Two misses and a confirmed dungeon exit must not clear quests.
+    assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),lastQuests);
+    await page.locator('#questList .guide').last().click();
+    assert.equal((await bridge('open')).arg,'le-tour-du-monde.html');
+    await page.evaluate(async()=>{
+      cancelScan();inFlight=true;
+      await receive({type:'frame',game:3,seq:cycle,d:sample([],350,50,18),q:sample(["L'éternelle moisson"],410,70,18)});
+    });
+    assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),["L'éternelle moisson"]);
     await $('query').fill('royal');
     await shot('search');
     await $('query').fill('kardorim');
@@ -97,6 +107,7 @@ const server=require('node:http').createServer((req,res)=>{
     await page.locator('#live button[data-pick="q"]').click();
     assert.equal((await bridge('pick')).arg,'q');
     await page.evaluate(()=>receive({type:'picked',kind:'q',region:{x:.6,y:.15,w:.2,h:.5}}));
+    assert.deepEqual(await page.locator('#questList .guide span').allTextContents(),["L'éternelle moisson"]);
     await $('tabList').click();
     await $('paste').fill('- 1 x Tige de Bambouto.\\\n- 1 x Tête de mort.\n• 10 x Laine du Bouftou Royal.\n- 2 x Plume de Piou Bleu.');
     await $('create').click();

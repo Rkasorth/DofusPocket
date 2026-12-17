@@ -34,6 +34,22 @@ test('seule une nouvelle localisation certaine modifie le dernier donjon',()=>{
   assert.equal(read(prev,'[4, -19] Bonta'),null);
   assert.equal(read(prev,'Amakna (lieu à confirmer)'),prev);
 });
+test('le suivi et le journal conservent les liens jusqu’à une lecture concluante',()=>{
+  const before=C.match(guides,"Naissance d'une vocation\nLe tour du monde",'q');
+  const next=C.match(guides,"L'éternelle moisson",'q');
+  assert.equal(before.length,2);
+  assert.equal(next.length,1);
+  let result=before;
+  for(const raw of ['', '  ', '???', '', 'Objectifs', 'Aucune quête trouvée', 'Aucune quête en cours dans cette zone']) {
+    result=A.quests(result,[],raw);
+    assert.equal(result,before);
+  }
+  assert.equal(A.quests(result,next,''),next);
+  assert.equal(A.quests(result,next,'Aucune quête suivie'),next);
+  assert.deepEqual(A.quests(next,[],'Suivi de quêtes\nAucune quête suivie.'),[]);
+  assert.deepEqual(A.quests(next,[],'','Vous n’avez aucune quête en cours !'),[]);
+  assert.deepEqual(A.quests([],[],'',''),[]);
+});
 test('liens de partage longs et courts et rejet des domaines trompeurs',()=>{
   const link='https://www.dofusbook.net/desktop/fr/equipement/12345-db/objets';
   assert.equal(Gear.link(link+'?tracking=1#part'),link);

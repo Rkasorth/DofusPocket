@@ -1,4 +1,4 @@
-DofusPocket 1.1 pour Windows x64
+DofusPocket 1.1.1 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -13,6 +13,10 @@ Affiche le texte quelques secondes. Clique ensuite sur le guide voulu.
 Le dernier donjon reste affiché pendant un changement de fenêtre ou
 une lecture incertaine. Son nom change à la lecture d’un autre donjon
 et s’efface quand un lieu extérieur connu est reconnu.
+
+Les liens des quêtes restent disponibles pendant un changement de fenêtre
+ou si le suivi est illisible. De nouveaux titres remplacent la liste.
+Un message explicite de suivi vide l’efface si aucun titre n’est reconnu.
 
 Dans Aventure / Guide, ouvre la fiche d’un Dofus. Dans Guides, clique
 sur son nom au-dessus du donjon. Si nécessaire, ouvre les réglages puis
