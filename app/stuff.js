@@ -2,8 +2,17 @@
 const Stuff=(()=>{
   const {slots}=Inventory, count=list=>list.filter(Boolean).length;
   let db,loading,worker,request,readings=null,visible=false,edits=new Map(),editing,bookUrl,preview;
+  const seen=new Map();
+  let scanned=false,bagVisible=false;
   const current=()=>slots.map((_,i)=>edits.has(i)?edits.get(i).id:(readings?.[i].id??null));
   function init(){
+    Huz.init((build,url,name)=>setGoal(build,url,name));
+    $('pickHuz').onclick=()=>{if(db && !bookUrl) Huz.open(db);};
+    $('visitBook').onclick=()=>{
+      const url=Gear.link(settings.bookUrl);
+      if(url) send('visitBook',url);
+    };
+    $('clearBag').onclick=()=>{resetBag();render();};
     $('loadBook').onclick=importBook;
     $('bookLink').value=settings.bookUrl;
     $('bookLink').onkeydown=e=>{if(e.key==='Enter') importBook();};
@@ -31,7 +40,11 @@ const Stuff=(()=>{
       render();
     } catch {loading=null;toast('Catalogue des objets absent. Extrais tout le ZIP.');}
   }
+  function resetBag(){
+    seen.clear();scanned=bagVisible=false;
+  }
   function clear(){
+    resetBag();
     readings=null;edits.clear();visible=false;
     if(editing?.live && $('pickItem').open) $('pickItem').close();
     if(db) render();
@@ -46,7 +59,7 @@ const Stuff=(()=>{
       worker.onmessage=({data})=>{
         if(request?.seq!==data.seq) return;
         if(data.error) request.reject(Error('Lecture indisponible'));
-        else request.resolve(data.readings);
+        else request.resolve(data.readings?data:null);
         request=null;
       };
       worker.onerror=()=>{request?.reject(Error('Analyse indisponible'));stop();};
@@ -55,7 +68,13 @@ const Stuff=(()=>{
       request={seq,resolve,reject}; worker.postMessage({base64,seq});
     });
   }
-  function accept(next){
+  function accept(result){
+    const next=result?.readings;
+    bagVisible=Array.isArray(result?.bag);
+    if(bagVisible){
+      scanned=true;
+      Gear.rememberBag(seen,result.bag);
+    }
     visible=!!next;
     if(next) {
       readings=next;
@@ -77,7 +96,7 @@ const Stuff=(()=>{
     b.onclick=()=>copy(obj);
     return b;
   }
-  function cell(i,id,live,match) {
+  function cell(i,id,live,match,held) {
     const obj=db.byId.get(id),box=el('div','piece'+(live?'':' target')+(match?' match':''));
     const edit=()=>pick(i,live);
     if(obj) box.append(nameButton(obj));
@@ -86,6 +105,13 @@ const Stuff=(()=>{
       const empty=el('button',suggestion?'uncertain':'empty',suggestion?'À vérifier · '+suggestion.name:id===0?'Vide':'—');
       empty.onclick=edit;
       accessible(empty,(suggestion?'Vérifier '+suggestion.name+' · ':'Choisir · ')+slots[i][1]);box.append(empty);
+    }
+    if(!live && obj && (match || scanned)){
+      const badge=el('span','acquired '+(match?'worn':held?'held':'unseen'));
+      badge.innerHTML=icon(match?'check':held?'bag':'search');
+      badge.append(document.createTextNode(match?'Équipé':held?'En sac':'Non vu'));
+      badge.title=match?'Déjà équipé':held?'Repéré dans le sac':'Non repéré. Fais défiler ton inventaire.';
+      box.append(badge);
     }
     const pen=el('button','pen');
     pen.innerHTML=icon(obj?'edit':'plus');pen.onclick=edit;
@@ -97,10 +123,21 @@ const Stuff=(()=>{
   function render(){
     if(!db) return;
     const live=current(), goal=settings.goal, n=count(live),t=count(goal),active=!!(readings||edits.size);
-    const fingerprint=JSON.stringify([visible,active,live,goal,settings.bookUrl,readings?.map(x=>x.candidates[0]?.item.id)]);
+    const fingerprint=JSON.stringify([scanned,bagVisible,[...seen],settings.huzName,visible,active,live,goal,settings.bookUrl,readings?.map(x=>x.candidates[0]?.item.id)]);
     if(fingerprint===lastRender) return;
     lastRender=fingerprint;
     const diff=Gear.compare(db,live,goal);
+    const held=Gear.inBag(goal,diff.matched,seen);
+    const acquired=held.size+diff.matched.size;
+    const fromHuz=!!(settings.huzName && Gear.link(settings.bookUrl));
+    $('huzSource').hidden=!fromHuz;
+    $('huzSource').firstElementChild.textContent=fromHuz?settings.huzName:'';
+    $('clearBag').disabled=!scanned;
+    const summary=t?acquired+' / '+t+' acquis · '+held.size+' en sac · '+(t-acquired)+(t-acquired>1?' non vus':' non vu'):
+      plural(seen.size,'objet')+' repéré'+(seen.size>1?'s':'')+' dans le sac';
+    $('bagInfo').textContent=scanned?summary+(bagVisible?' · Fais défiler le sac':' · Dernière lecture'):
+      visible?'Sac non visible · Cadre aussi la grille de droite.':'Affiche le sac puis fais défiler les équipements.';
+    $('bagInfo').title='Les objets vus restent mémorisés jusqu’au changement de fenêtre ou à une nouvelle lecture du sac. Un objet non vu peut être hors écran.';
     $('liveCount').textContent=n+' / 16';$('goalCount').textContent=t+' / 16';
     $('scanInfo').textContent=!active?'Ouvre ton inventaire dans DOFUS':visible?'Inventaire détecté':'Dernière lecture de cette fenêtre';
     $('goalInfo').textContent=!t?'Importe un lien ou choisis les objets':settings.bookUrl?'Build importé et sauvegardé':'Build personnalisé et sauvegardé';
@@ -109,7 +146,7 @@ const Stuff=(()=>{
       const row=el('div','geargrid gearline');
       const title=el('span','slot',label);
       title.insertAdjacentHTML('afterbegin',icon(({shield:'stuff',relic:'egg'})[kind]||kind));
-      row.append(title,cell(i,live[i],true,false),cell(i,goal[i],false,diff.matched.has(i)));
+      row.append(title,cell(i,live[i],true,false),cell(i,goal[i],false,diff.matched.has(i),held.has(i)));
       return row;
     });
     $('equipped').replaceChildren(...rows);
@@ -121,10 +158,14 @@ const Stuff=(()=>{
       target.append(el('p','',!t?'Ajoute un build cible pour voir les écarts.':'Ouvre ton inventaire pour comparer les équipements.'));
       return;
     }
-    for(const {slot,from,to} of diff.changes) {
+    for(const {slot,from,to,targetIndex} of diff.changes) {
       const row=el('div','swap'), arrow=el('span');
       arrow.innerHTML=icon('arrow');
       row.append(el('span','slot',slots[slot][1]),from?nameButton(from):el('span','slot','Vide'),arrow,nameButton(to));
+      if(held.has(targetIndex)){
+        const badge=el('span','acquired held','En sac');
+        row.classList.add('hasBag');row.append(badge);
+      }
       target.append(row);
     }
     if(diff.unknown.length) {
@@ -160,10 +201,11 @@ const Stuff=(()=>{
   function choose(id) {
     const {i,live}=editing;
     if(live) edits.set(i,{id,top:readings?.[i].candidates[0]?.item.id});
-    else {settings.goal[i]=id||null;settings.bookUrl='';save();}
+    else {const goal=settings.goal.slice();goal[i]=id||null;setGoal(goal,'');}
     $('pickItem').close();render();
   }
-  function setGoal(build,url) {
+  function setGoal(build,url,huzName='') {
+    settings.huzName=huzName;
     settings.goal=build;settings.bookUrl=url;$('bookLink').value=url;
     save();render();
   }
@@ -178,7 +220,7 @@ const Stuff=(()=>{
     if(!url){toast('Colle le lien public d’un équipement DofusBook ou d-bk.net.');return;}
     if(!host){toast('L’import de liens est disponible dans la version Windows.');return;}
     bookUrl=url;
-    $('loadBook').disabled=true;$('loadBook').textContent='Lecture…';
+    $('pickHuz').disabled=$('loadBook').disabled=true;$('loadBook').textContent='Lecture…';
     send('book',url);
   }
   function bookMessage(msg){
@@ -192,7 +234,7 @@ const Stuff=(()=>{
       toast(n+' / 16 objets importés'+(n<16?' · Vérifie les emplacements vides.':'.'));
     }else toast('Import interrompu ou page inaccessible. Tu peux coller les noms des objets.');
     bookUrl=null;
-    $('loadBook').disabled=false;$('loadBook').textContent='Importer';
+    $('pickHuz').disabled=$('loadBook').disabled=false;$('loadBook').textContent='Importer';
   }
   return {init,open,clear,stop,analyse,accept,bookMessage};
 })();

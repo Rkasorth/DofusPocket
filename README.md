@@ -1,6 +1,6 @@
 # DofusPocket
 
-Petit compagnon Windows en français pour jouer à DOFUS 3. Il reconnaît les noms visibles, propose les guides de [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/) et conserve une liste de courses. Dans **Équipe**, il permet de passer d’un personnage à l’autre au clavier ou à la souris. Dans **Stuff**, il compare les objets équipés à un build DofusBook.
+Petit compagnon Windows en français pour jouer à DOFUS 3. Il reconnaît les noms visibles, propose les guides de [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/) et conserve une liste de courses. Dans **Équipe**, il permet de passer d’un personnage à l’autre au clavier ou à la souris. Dans **Stuff**, il compare les objets équipés à un build DofusBook ou Huz et repère aussi les objets visibles dans le sac.
 
 ## Lancer la version Windows
 
@@ -22,10 +22,10 @@ La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 
 
 ## Jouer avec plusieurs fenêtres
 
-- Avec au moins deux fenêtres DOFUS ouvertes et le jeu au premier plan, **F8** avance et **F7** recule. Après le dernier personnage, tu reviens au premier. Une pression change de fenêtre une seule fois.
-- Dans **Équipe**, fais glisser une ligne ou utilise les flèches. Les fenêtres ouvertes rejoignent automatiquement la rotation. Les fenêtres fermées en sortent et leur place reste réservée au retour du personnage.
+- **F8** avance et **F7** recule, même depuis une autre application. Le raccourci part du dernier personnage actif et ramène le jeu au premier plan. Sans personnage précédent, F8 ouvre le premier et F7 le dernier. Avec une seule fenêtre du jeu, les deux touches la rappellent. Après le dernier personnage, tu reviens au premier. Une pression change de fenêtre une seule fois.
+- Dans **Équipe**, fais glisser une ligne depuis le nom ou la poignée puis relâche-la à la position voulue. Les flèches permettent aussi de déplacer un personnage. Les fenêtres ouvertes rejoignent automatiquement la rotation. Les fenêtres fermées en sortent et leur place reste réservée au retour du personnage.
 - Les icônes sous les onglets suivent cet ordre. Le cadre vert signale le personnage actif. Clique sur son icône pour le rejoindre directement. Pour une longue équipe, la molette permet de parcourir la rangée.
-- Dans **Réglages → Rotation des fenêtres**, clique sur une touche, appuie sur la nouvelle combinaison et valide avec **Enregistrer**. Tu peux utiliser Ctrl, Alt ou Maj. Choisis des touches libres dans le jeu. Windows réserve certaines combinaisons. Si une autre application bloque un raccourci, un avertissement apparaît. Tu peux désactiver les raccourcis indépendamment de la lecture de l’écran.
+- Dans **Réglages → Rotation des fenêtres**, clique sur une touche, appuie sur la nouvelle combinaison et valide avec **Enregistrer**. Tu peux utiliser Ctrl, Alt ou Maj. Ces raccourcis globaux réservent les touches dans toutes les applications tant qu’une fenêtre DOFUS est ouverte. Évite les lettres seules si tu les utilises pour écrire. Windows réserve certaines combinaisons. Si une autre application bloque un raccourci, un avertissement apparaît. Tu peux désactiver les raccourcis indépendamment de la lecture de l’écran.
 - Le titre Windows renseigne le pseudo et la classe. Dans le titre « Mon-Perso - Eniripsa - 3..8.4.9 - release », le pseudo reste « Mon-Perso ». Seuls les tirets entourés d’espaces séparent les champs. Une fenêtre sans personnage identifié reste accessible avec une icône générique. Deux personnages de même nom sur des serveurs différents peuvent échanger leur position après reconnexion.
 - Le fichier local `%LOCALAPPDATA%\DofusPocket\rotation.json` conserve l’ordre des pseudos et les raccourcis. Pour réinitialiser uniquement la rotation, ferme le widget et supprime ce fichier. L’application demande à Windows d’activer la fenêtre choisie sans transmettre de touche au jeu.
 
@@ -43,12 +43,24 @@ La colonne numérique indique ton stock. La case complète la quantité demandé
 ## Comparer deux équipements
 
 1. Clique sur **Stuff**. Le widget s’agrandit. Guides, Courses et Équipe retrouvent la taille compacte à ton retour.
-2. Reviens sur la fenêtre DOFUS voulue et ouvre l’inventaire sans masquer les icônes. Le détecteur localise les deux colonnes et les six cases du bas. **Cadrer** permet de délimiter ce panneau avec une marge. Sur un écran très large, cela réduit aussi le travail de lecture.
-3. Colle un lien de partage public de DofusBook ou un lien court d-bk.net et clique sur **Importer**. Une fenêtre WebView2 isolée lit les noms et les références des icônes visibles puis se ferme. L’import nécessite Internet. Une page privée, un blocage du site ou une modification de son affichage peut empêcher cette lecture. Dans ce cas, **Coller des noms** accepte une liste, un objet par ligne.
+2. Reviens sur la fenêtre DOFUS voulue et ouvre l’inventaire sans masquer les icônes. Le détecteur localise les deux colonnes et les six cases du bas. **Cadrer** permet de délimiter le panneau complet avec une marge, y compris le sac à droite. Sur un écran très large, cela réduit aussi le travail de lecture.
+3. Choisis **Stuff Huz** pour charger une fiche PvM ou colle un lien de partage public de DofusBook ou un lien court d-bk.net et clique sur **Importer**. Une fenêtre WebView2 isolée lit les noms et les références des icônes visibles puis se ferme. L’import nécessite Internet. Une page privée, un blocage du site ou une modification de son affichage peut empêcher cette lecture. Dans ce cas, **Coller des noms** accepte une liste, un objet par ligne.
 4. Clique sur le nom d’un objet pour le copier. Le crayon et le bouton **+** ouvrent la recherche par emplacement. Pour une case sans objet, choisis **Marquer la case vide**. Vérifie les choix incertains et les cases manquantes après un import partiel.
 5. Consulte **À changer** sous les deux colonnes. Les anneaux et les six Dofus ou trophées peuvent être permutés. La comparaison porte sur les noms. Elle ignore les jets, les exos, les consommables et les compagnons.
 
 La détection du stuff fonctionne dans cet onglet. Elle conserve le dernier inventaire de la même fenêtre quand tu le refermes. Une autre fenêtre DOFUS active efface ce résultat et ses corrections. Le build cible reste enregistré après le changement de fenêtre ou le redémarrage de l’application. Les icônes identiques, les objets d’apparat, le HDR et les infobulles peuvent fausser la reconnaissance.
+
+### Objets du sac
+
+La lecture des 16 emplacements équipés reste indépendante. Le scan repère aussi la grille de cinq colonnes à droite. Si tu avais déjà cadré la partie gauche, refais le cadrage avec les deux parties. Dans DOFUS, sélectionne la catégorie des équipements et fais défiler le sac en laissant chaque page immobile le temps d’une lecture.
+
+La colonne cible distingue **Équipé**, **En sac** et **Non vu**. Seuls les objets reconnus comptent comme acquis. Un objet non vu peut être plus bas, masqué ou trop proche visuellement d’un autre. Les cases déjà parcourues restent en mémoire pour la fenêtre active. **Relire le sac** réinitialise cette liste après une vente ou un transfert. Un changement de fenêtre DOFUS efface cette lecture. La liste **À changer** inclut aussi les objets du sac qui restent à équiper. Les piles et les exemplaires identiques répartis sur plusieurs pages peuvent être sous-comptés.
+
+### Stuffs PvM de Huz
+
+Ouvre **Stuff → Stuff Huz** et choisis obligatoirement un niveau. Les filtres de classe et d’élément sont facultatifs. Tu peux cocher plusieurs classes et combiner des éléments. Au niveau 200, règle le curseur sur Abordable, Confort, Prestige ou Ultime. Clique sur une ligne pour charger la cible et conserver son lien **Voir sur DofusBook**. Les emplacements laissés vides par Huz restent vides. Modifier la cible à la main détache le lien d’origine.
+
+Le catalogue [Huzounet](https://huzounet.fr/equipments) du 17 décembre 2026 contient 1 158 builds PvM. Il fonctionne hors ligne. **Actualiser** interroge uniquement le catalogue public de Huzounet et vérifie les noms, les icônes et les emplacements avant de remplacer la copie locale. En cas d’échec, l’ancienne liste reste disponible. Les liens DofusBook peuvent changer ou devenir privés.
 
 ## Données et limites
 
@@ -82,6 +94,8 @@ dotnet build -c Release -p:PocketSmoke=true -o dist/check
 ```
 
 Pour actualiser les liens, utilise Python 3, lxml et curl. La commande `python tools/index_guides.py` utilise le cache de téléchargement `.cache/`. Renomme ce dossier au préalable pour obtenir des données fraîches. Contrôle la différence Git et relance les tests avant de reconstruire l’application.
+
+Pour reconstruire les builds PvM, exécute `node tools/index_huz.cjs` avec curl disponible. Le script refuse une réponse partielle ou un objet inconnu. Les données du sac utilisent les mêmes empreintes que les objets équipés.
 
 Pour actualiser les lieux, exécute `python tools/places.py`. Pour les objets, installe NumPy et Pillow puis exécute `python tools/index_gear.py`. Le script vérifie l’empreinte de l’archive source et régénère ensemble `equipment.json` et `features.bin`. Les deux fichiers sont versionnés pour permettre la compilation hors connexion une fois les dépendances installées.
 

@@ -62,6 +62,23 @@ namespace DofusPocket
         {
             SendMessage(widget.Handle,0x0312,(IntPtr)(next?0x5042:0x5041),(IntPtr)(virtualKey<<16));
         }
+        // Exercise the embedded WebView with external drops disabled, as in production.
+        static async Task DragFirstRow(WebView2 web)
+        {
+            var json=new JavaScriptSerializer();
+            var pos=json.Deserialize<double[][]>(await web.ExecuteScriptAsync(
+                "Array.from(document.querySelectorAll('.member .identity'),b=>{let r=b.getBoundingClientRect();return [r.left+36,r.top+r.height/2]})"));
+            async Task Mouse(string type,double y,bool down)
+            {
+                var payload=new {type,x=pos[0][0],y,button="left",buttons=down?1:0,clickCount=1};
+                await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(payload));
+            }
+            await Mouse("mousePressed",pos[0][1],true);
+            for(int step=1;step<=5;step++)
+                await Mouse("mouseMoved",pos[0][1]+(pos[1][1]-pos[0][1])*step/5,true);
+            await Mouse("mouseReleased",pos[1][1],false);
+        }
+
         static Task Active(WebView2 web,string id)
         {
             return WindowsSmoke.Wait(web,"document.querySelector('.face[aria-current=true]')?.dataset.member==='"+id+"'");
@@ -88,8 +105,20 @@ namespace DofusPocket
                 Key(widget,false,118);
                 await Active(web,order[3]);
                 Check(Game.GetForegroundWindow().ToInt64().ToString()==order[3],"foreground");
+                using(var outside=new Form {Text="Other app"}) {
+                    outside.Show();
+                    await WindowsSmoke.Wait(web,"!document.querySelector('.face[aria-current=true]')");
+                    Key(widget,true,119);
+                    await Active(web,order[0]);
+                    outside.Activate();
+                    await WindowsSmoke.Wait(web,"!document.querySelector('.face[aria-current=true]')");
+                    Key(widget,false,118);
+                    await Active(web,order[3]);
+                }
                 var before=Read().names;
-                await web.ExecuteScriptAsync("document.querySelector('.member .bump:last-child').click()");
+                widget.Activate();
+                await Task.Delay(200);
+                await DragFirstRow(web);
                 await WindowsSmoke.Wait(web,"document.querySelector('.face').dataset.member==='"+order[1]+"'");
                 var after=Read().names;
                 Check(after.SequenceEqual(new[]{before[1],before[0],before[2],before[3]}),"persisted order");
@@ -111,7 +140,7 @@ namespace DofusPocket
                 }
             }
             await WindowsSmoke.Wait(web,"$('partyStrip').hidden && !$('partyEmpty').hidden");
-            Console.WriteLine("Rotation OK: 4 windows, title parsing, wrap, reverse, reorder, close, reopen, saved hotkey.");
+            Console.WriteLine("Rotation OK: 4 windows, title parsing, global shortcuts, wrap, reverse, pointer drag, close, reopen, saved hotkey.");
         }
     }
 }

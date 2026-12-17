@@ -37,7 +37,10 @@ nav button{flex:1 1 0;gap:5px;font-size:13px}
 .memberInfo small{font-weight:400}
 .bump{background:#23363c;width:29px;height:28px;min-height:28px;padding:0;color:#c5d9da}
 .bump:disabled{opacity:.26}
-.member.dragged{opacity:.4}
+.member,.member .identity{touch-action:none;user-select:none}
+.member .identity,.member .handle{cursor:grab}
+.member.dragged,.member.dragged *{cursor:grabbing}
+.member.dragged{position:relative;z-index:3;opacity:.83;box-shadow:0 4px 15px #041215b0;border-color:var(--mint);background:#205043}
 .member[data-drop=after]{box-shadow:0 3px var(--mint)}
 .member[data-drop=before]{box-shadow:0 -3px var(--mint)}
 #partyEmpty{margin:10px 0 auto;text-align:center;padding:26px 18px}

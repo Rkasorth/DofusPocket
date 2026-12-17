@@ -37,7 +37,7 @@ namespace DofusPocket
         readonly IntPtr hook;
         IntPtr last=IntPtr.Zero;
         DateTime nextScan,retry;
-        bool disposed,registered;
+        bool disposed,registered,binding;
         string previousState,issue="";
 
         internal Rotation(Form owner,string home,Action<object> send)
@@ -105,7 +105,7 @@ namespace DofusPocket
             bool playing=party.Members.Any(c=>c.Handle==foreground);
             if(playing) last=foreground;
             if(!party.Members.Any(c=>c.Handle==last)) last=IntPtr.Zero;
-            bool enabled=playing && settings.enabled && party.Members.Count>1;
+            bool enabled=!binding && settings.enabled && party.Members.Count>0;
             if(!enabled) Release();
             if(enabled && !registered && (issue=="" || DateTime.UtcNow>=retry)) {
                 if(Acquire(settings.previous,settings.next)) issue="";
@@ -118,6 +118,11 @@ namespace DofusPocket
             var packet=new {type="party",windows=party.Members,active,settings.previous,settings.next,settings.enabled,issue};
             var signature=json.Serialize(packet);
             if(signature!=previousState) {previousState=signature;send(packet);}
+        }
+        internal void Binding(bool active)
+        {
+            binding=active;
+            Refresh(false);
         }
         internal void Configure(int previous,int next,bool enabled)
         {
@@ -151,7 +156,13 @@ namespace DofusPocket
             if(delta==0 || chord!=(delta<0?settings.previous:settings.next)) return;
             Scan();
             var current=Game.GetForegroundWindow();
-            var target=party.Step(current,delta);
+            // Outside DOFUS, step from the last active character. With no
+            // history, enter the rotation from the requested end.
+            bool playing=party.Members.Any(c=>c.Handle==current);
+            var origin=playing?current:last;
+            var target=party.Step(origin,delta);
+            if(!playing && target==null)
+                target=delta>0 ? party.Members.FirstOrDefault() : party.Members.LastOrDefault();
             if(target!=null) Focus(target);
             else Refresh(false);
         }

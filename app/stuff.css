@@ -60,3 +60,20 @@ nav button svg{width:16px;height:16px}
 .pen svg{opacity:.75}
 .piece:hover .pen svg{opacity:1;color:var(--mint)}
 @media(max-width:745px){.slot svg{display:none}}
+
+#bagSummary{color:#adc6c8;font-size:12px;gap:7px;padding:0 3px 6px}
+#bagSummary>svg{width:15px;color:var(--mint)}
+#bagInfo{flex:1}
+#clearBag{min-height:24px;font-size:12px;padding:3px 6px;color:var(--mint)}
+.acquired{display:flex;align-items:center;gap:4px;color:#9db4b8;font-size:11px;white-space:nowrap;padding-inline:4px}
+.acquired svg{width:13px;height:13px}
+.acquired.worn{color:var(--mint)}
+.acquired.held{color:#8ddaf7;background:#16333e;border-radius:5px;padding-block:2px}
+#huzSource{margin:-2px 0 8px;gap:10px;font-size:12px;color:var(--gold);font-weight:600}
+#huzSource span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#visitBook{min-height:25px;background:transparent;color:var(--gold);font-size:12px;padding:2px 6px;gap:4px}
+#visitBook:hover{background:#433728}
+#visitBook svg{height:14px;width:14px}
+@media(max-width:720px){.acquired{font-size:10px}.acquired svg{display:none}.bookbar button{padding:5px 8px}.bookbar button svg{display:none}}
+.swap.hasBag{grid-template-columns:clamp(94px,16.5vw,138px) minmax(0,1fr) 22px minmax(0,1fr) auto}
+.swap.hasBag button:nth-of-type(2){color:#8ddaf7}

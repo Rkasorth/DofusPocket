@@ -24,7 +24,7 @@ function toast(text) {
   $('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
-const settings={pinned:true,auto:true,d:null,q:null,a:null,i:null,list:[],goal:Gear.blank(),bookUrl:""};
+const settings={pinned:true,auto:true,d:null,q:null,a:null,i:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -273,7 +273,7 @@ function calibrate(key) {
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
     ({d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
-      a:'uniquement le titre à droite de l’œuf sur la fiche ouverte.',i:'les deux colonnes d’équipement et les six cases du bas, avec une petite marge.'}[key]);
+      a:'uniquement le titre à droite de l’œuf sur la fiche ouverte.',i:'tout l’inventaire, avec les objets équipés à gauche et la grille du sac à droite.'}[key]);
   $('choose').showModal();
   send('pick',key);
 }
@@ -306,7 +306,7 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
-  if(Team.handle(msg)) return;
+  if(Team.handle(msg) || Huz.handle(msg)) return;
   if(msg.type==='picked') {finishPick(msg);return;}
   if(msg.type==='book' || msg.type==='bookError'){Stuff.bookMessage(msg);return;}
   if(msg.type==='error') {toast(msg.text);return;}
@@ -394,7 +394,7 @@ async function start() {
     const data=await (await fetch('guides.json')).json();
     guides=Pocket.catalogue(data).concat(Adventure.eggs);
     places=new Set((await (await fetch('places.json')).json()).map(Pocket.norm));
-    $('about').textContent='DofusPocket 1.2 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
+    $('about').textContent='DofusPocket 1.3 · '+fmt(data.d.length)+' donjons et boss · '+fmt(data.q.length)+' quêtes · '+Adventure.eggs.length+' guides Dofus';
     drawSearch();toggleAuto(settings.auto);
   } catch {
     status('error','Catalogue introuvable · Extrais le ZIP complet');

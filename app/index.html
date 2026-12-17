@@ -11,6 +11,9 @@
 <script defer src="adventure.js"></script>
 <script defer src="inventory.js"></script>
 <script defer src="gear.js"></script>
+<link rel="stylesheet" href="huz.css">
+<script defer src="huz-data.js"></script>
+<script defer src="huz.js"></script>
 <script defer src="stuff.js"></script>
 <script defer src="vendor/tesseract.min.js"></script>
 <script defer src="vision.js"></script>
@@ -20,6 +23,7 @@
 </head>
 <body>
 <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 6 5 5 4-8 4 8 5-5-2.5 11h-13zM6 21h12"/><path d="m12 11-1 2 1 1 1-1z"/></symbol>
   <symbol id="i-hat" viewBox="0 0 24 24"><path d="m3 17 4-11 10-2 4 13M2 17q10-5 20 0v3H2z"/></symbol>
   <symbol id="i-cape" viewBox="0 0 24 24"><path d="M8 4h8l5 16-5-1-4 2-4-2-5 1zM8 4q4 6 8 0m-5 7-2 7"/></symbol>
   <symbol id="i-amulet" viewBox="0 0 24 24"><path d="m3 3 9 9 9-9M8 16l4-4 4 4-4 5z"/></symbol>
@@ -127,13 +131,22 @@
     <div class="row bookbar">
       <input id="bookLink" aria-label="Lien du build DofusBook" placeholder="Colle un lien DofusBook ou d-bk.net…" spellcheck="false" autocomplete="off" maxlength="1100">
       <button id="loadBook" class="primary">Importer</button>
+      <button id="pickHuz"><svg><use href="#i-stuff"/></svg>Stuff Huz</button>
       <button id="manualBook" title="Coller la liste des équipements">Coller des noms</button>
+    </div>
+    <div class="row" id="huzSource" hidden>
+      <span></span><button id="visitBook">Voir sur DofusBook<svg><use href="#i-open"/></svg></button>
     </div>
     <div class="scroll" id="comparison">
       <div class="geargrid gearhead">
         <button class="subtle" data-pick="i" title="Cadrer l'inventaire dans DOFUS"><svg><use href="#i-target"/></svg>Cadrer</button>
         <div><h2>En jeu<span id="liveCount"></span></h2><p id="scanInfo"></p></div>
         <div><div class="row"><h2>DofusBook<span id="goalCount"></span></h2><button id="clearGoal" class="subtle" title="Effacer le build cible" aria-label="Effacer le build cible"><svg><use href="#i-bin"/></svg></button></div><p id="goalInfo"></p></div>
+      </div>
+      <div class="row" id="bagSummary">
+        <svg><use href="#i-bag"/></svg>
+        <span id="bagInfo"></span>
+        <button id="clearBag" class="subtle" title="Oublier les objets vus dans le sac et relancer la lecture">Relire le sac</button>
       </div>
       <div id="equipped"></div>
       <div class="row diffhead"><h2>À changer<span id="delta"></span></h2><span class="help"><svg><use href="#i-copy"/></svg>Clique sur un nom pour le copier</span></div>
@@ -157,9 +170,10 @@
     <label class="row pref">Toujours au premier plan<input type="checkbox" id="onTop"></label>
     <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
     <h3 id="keysHeading">Rotation des fenêtres</h3>
-    <label class="row pref">Raccourcis dans DOFUS<input type="checkbox" id="keysEnabled"></label>
+    <label class="row pref">Raccourcis globaux<input type="checkbox" id="keysEnabled"></label>
     <div class="row pref">Fenêtre suivante<button id="keyNext" title="Changer la touche pour avancer"></button></div>
     <div class="row pref">Fenêtre précédente<button id="keyPrev" title="Changer la touche pour reculer"></button></div>
+    <p>Les touches choisies activent DOFUS depuis toute application tant qu’une fenêtre du jeu est ouverte.</p>
     <p id="keyWarning" hidden></p>
     <button class="subtle" id="defaultKeys">Rétablir F7 et F8</button>
     <h3>Zones de lecture</h3>
@@ -186,6 +200,47 @@
   <div id="boundKey" aria-live="polite"></div>
   <p id="bindError" role="alert"></p>
   <div class="row"><button id="cancelKey">Annuler</button><button id="confirmKey" class="primary" disabled>Enregistrer</button></div>
+</dialog>
+<dialog id="huz" aria-labelledby="huzTitle">
+  <div class="row">
+    <div class="kicker">Huzounet · PvM</div>
+    <button class="subtle" id="closeHuz" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="row huzHeading">
+    <h2 id="huzTitle">Choisir un stuff</h2>
+    <button id="resetHuz" class="subtle">Effacer les filtres</button>
+  </div>
+  <div class="huzFilters">
+    <label>Niveau <em>*</em>
+      <select required id="huzLevel"><option value="">Choisir…</option></select>
+    </label>
+    <div>Classes
+      <button id="huzClasses" aria-expanded="false" aria-controls="classOptions"><span>Toutes les classes</span><svg><use href="#i-down"/></svg></button>
+      <div class="huzOptions scroll" id="classOptions" role="group" aria-label="Classes" hidden></div>
+    </div>
+    <div>Éléments
+      <button id="huzElements" aria-expanded="false" aria-controls="elementOptions"><span>Tous les éléments</span><svg><use href="#i-down"/></svg></button>
+      <div class="huzOptions scroll" id="elementOptions" role="group" aria-label="Éléments" hidden></div>
+    </div>
+  </div>
+  <div id="wealth" hidden>
+    <div class="row">
+      <label for="huzBudget">Budget</label>
+      <strong><svg><use href="#i-crown"/></svg><span id="budgetName"></span></strong>
+    </div>
+    <input type="range" min="0" max="3" step="1" value="0" id="huzBudget">
+    <div id="tiers" class="row"></div>
+  </div>
+  <div class="search" id="huzSearchBar">
+    <svg><use href="#i-search"/></svg>
+    <input id="huzSearch" type="search" placeholder="Chercher un stuff…" aria-label="Nom du stuff" autocomplete="off">
+    <span id="huzTotal" aria-live="polite"></span>
+  </div>
+  <div class="scroll" id="huzResults"></div>
+  <div class="row huzFoot">
+    <span id="huzState" role="status"></span>
+    <button id="huzRefresh" class="subtle">Actualiser</button>
+  </div>
 </dialog>
 <dialog id="pickItem">
   <div class="row"><div class="kicker" id="itemSide"></div><button class="subtle" id="closeItem" aria-label="Fermer"><svg><use href="#i-close"/></svg></button></div>

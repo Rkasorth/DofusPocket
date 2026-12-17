@@ -39,6 +39,7 @@ const Team=(()=>{
     $('boundKey').textContent='En attente d’une touche…';
     $('bindError').textContent='';
     $('confirmKey').disabled=true;
+    send('binding','on');
     $('bindKey').showModal();
     $('boundKey').tabIndex=-1;$('boundKey').focus();
   }
@@ -72,11 +73,74 @@ const Team=(()=>{
     b.append(el('span','slotNumber',i+1));
     return b;
   }
+  // WebView2 may cancel HTML drag/drop when external drops are disabled.
+  // Keep movement inside the widget and track the captured pointer ourselves.
+  function aim(){
+    const {row,y,startY,top}=drag, roster=$('roster');
+    const bounds=roster.getBoundingClientRect();
+    const dy=y-startY+roster.scrollTop-top;
+    row.style.transform='translateY('+dy+'px)';
+    const nodes=Array.from(roster.children);
+    let distance=Infinity,dest=row;
+    for(const elem of nodes){
+      delete elem.dataset.drop;
+      const box=elem.getBoundingClientRect();
+      const d=Math.abs(box.top+box.height/2-(elem===row?dy:0)-y);
+      if(d<distance){distance=d;dest=elem;}
+    }
+    drag.dest=dest;
+    if(row!==dest) dest.dataset.drop=nodes.indexOf(row)<nodes.indexOf(dest)?'after':'before';
+    const speed=y<bounds.top+22?-6:y>bounds.bottom-22?6:0;
+    if(drag.frame) cancelAnimationFrame(drag.frame);
+    if(speed) drag.frame=requestAnimationFrame(()=>{
+      if(!drag) return;
+      const before=roster.scrollTop;
+      roster.scrollTop+=speed;
+      if(roster.scrollTop!==before) aim();
+    });
+  }
+  function finishDrag(commit){
+    if(!drag) return;
+    const {row,pointer,capture,frame,dest}=drag;
+    drag=null;
+    cancelAnimationFrame(frame);
+    if(capture.hasPointerCapture(pointer)) capture.releasePointerCapture(pointer);
+    if(!dest) return;
+    row.style.transform='';row.classList.remove('dragged');
+    delete dest.dataset.drop;
+    // A pointerup inside the name button would also activate that window.
+    const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
+    row.addEventListener('click',block,true);
+    setTimeout(()=>row.removeEventListener('click',block,true),0);
+    if(commit && dest!==row) send('move',row.dataset.member,{target:dest.dataset.member});
+  }
+  function draggable(row){
+    row.onpointerdown=e=>{
+      if(drag||!e.isPrimary||e.button!==0||e.target.closest('.bump')) return;
+      const capture=e.target.closest('.identity')||row;
+      capture.setPointerCapture(e.pointerId);
+      drag={row,capture,pointer:e.pointerId,startY:e.clientY,top:$('roster').scrollTop};
+    };
+    row.onpointermove=e=>{
+      if(drag?.pointer!==e.pointerId || drag.row!==row) return;
+      if(!drag.dest && Math.abs(e.clientY-drag.startY)<5) return;
+      row.classList.add('dragged');
+      drag.y=e.clientY;aim();
+    };
+    row.onpointerup=e=>{
+      if(drag?.pointer!==e.pointerId || drag.row!==row) return;
+      if(drag.dest){drag.y=e.clientY;aim();}
+      finishDrag(true);
+    };
+    row.onlostpointercapture=row.onpointercancel=e=>{
+      if(drag?.pointer===e.pointerId && drag.row===row) finishDrag(false);
+    };
+  }
   function orderRow(w,i){
     const row=el('div','member');
     row.dataset.member=w.id;
     row.setAttribute('role','listitem');
-    row.draggable=true;
+    draggable(row);
     const grip=el('span','handle');grip.innerHTML=icon('grab');
     row.append(grip,el('span','rank',String(i+1).padStart(2,'0')));
     const focus=switchButton(w,i,'identity'),info=el('span','memberInfo');
@@ -90,22 +154,6 @@ const Team=(()=>{
       btn.onclick=()=>send('move',w.id,{target:dest.id});
       row.append(btn);
     }
-    row.ondragstart=e=>{
-      drag=w.id;e.dataTransfer.setData('text/plain',w.id);e.dataTransfer.effectAllowed='move';
-      row.classList.add('dragged');
-    };
-    row.ondragover=e=>{
-      if(!drag || w.id===drag) return;
-      e.preventDefault();e.dataTransfer.dropEffect='move';
-      row.dataset.drop=team.windows.findIndex(x=>x.id===drag)<i?'after':'before';
-    };
-    row.ondragleave=e=>{if(!row.contains(e.relatedTarget)) delete row.dataset.drop;};
-    row.ondrop=e=>{
-      e.preventDefault();delete row.dataset.drop;
-      if(drag && drag!==w.id) send('move',drag,{target:w.id});
-      drag=null;
-    };
-    row.ondragend=()=>{drag=null;row.classList.remove('dragged');for(const el of all('.member[data-drop]')) delete el.dataset.drop;};
     return row;
   }
   function revealActive(){
@@ -117,7 +165,7 @@ const Team=(()=>{
     const list=team.windows,n=list.length;
     const key=JSON.stringify(list);
     if(key!==rowsKey){
-      rowsKey=key;drag=null;
+      rowsKey=key;finishDrag(false);
       $('faces').replaceChildren(...list.map(face));
       $('roster').replaceChildren(...list.map(orderRow));
       $('partySize').textContent=plural(n,'fenêtre');
@@ -171,6 +219,9 @@ const Team=(()=>{
     $('defaultKeys').onclick=()=>configure({previous:118,next:119});
     $('cancelKey').onclick=()=>$('bindKey').close();
     $('confirmKey').onclick=()=>configure({[editing]:choice});
+    $('bindKey').onclose=()=>send('binding','off');
+    window.addEventListener('blur',()=>finishDrag(false));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape') finishDrag(false);});
     document.addEventListener('keydown',capture,true);
     draw();send('party');
   }

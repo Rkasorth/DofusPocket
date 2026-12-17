@@ -216,6 +216,56 @@ const server=require('node:http').createServer((req,res)=>{
     await page.setViewportSize({width:590,height:490});
     assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth && document.getElementById('comparison').scrollWidth<=innerWidth));
     await shot('stuff-small');
+    await $('pickHuz').click();
+    await page.waitForFunction(()=>document.querySelectorAll('#huzLevel option').length===11);
+    assert.equal(await page.locator('.huzResult').count(),0);
+    assert.ok(await $('wealth').isHidden());
+    await $('huzLevel').selectOption('199');
+    assert.ok(await page.locator('.huzResult').count()>0 && await $('wealth').isHidden());
+    await $('huzLevel').selectOption('200');
+    await $('huzClasses').click();
+    await page.locator('#classOptions input[value="12"]').check();
+    await $('huzElements').click();
+    await page.locator('#elementOptions input[value="terre"]').check();
+    await page.locator('#elementOptions input[value="tank"]').check();
+    await $('huzTitle').click();
+    await $('huzBudget').press('End');
+    assert.equal(await $('budgetName').innerText(),'Ultime');
+    assert.equal(await $('wealth').getAttribute('data-tier'),'3');
+    assert.ok(await page.evaluate(()=>document.getElementById('huz').scrollWidth<=document.getElementById('huz').clientWidth));
+    await shot('huz-ultime');
+    await $('huzSearch').fill('pandawa');
+    await page.locator('.huzResult').first().click();
+    assert.equal(await $('goalCount').innerText(),'16 / 16');
+    const url=await $('bookLink').inputValue();
+    assert.match(url,/^https:\/\/d-bk\.net\/fr\/d\/[a-zA-Z0-9_-]+$/);
+    await $('visitBook').click();
+    assert.equal((await bridge('visitBook')).arg,url);
+    await page.reload();
+    await $('tabStuff').click();
+    await $('visitBook').waitFor({state:'visible'});
+    assert.equal(await $('bookLink').inputValue(),url);
+    await $('pickHuz').click();
+    await $('huzRefresh').click();
+    assert.ok(await bridge('refreshHuz'));
+    await page.evaluate(()=>receive({type:'huz',content:null}));
+    assert.match(await $('huzState').innerText(),/conservé/);
+    await $('closeHuz').click();
+    await $('manualBook').click();
+    await $('bookNames').fill('Dofus de la Source\nDofus Émeraude\nGelano');
+    await $('applyNames').click();
+    assert.ok(await $('visitBook').isHidden());
+    await page.evaluate(()=>{
+      const readings=Inventory.slots.map(()=>({id:null,candidates:[]}));
+      readings[3].id=0;
+      Stuff.accept({readings,bag:[34577]});
+      Stuff.accept({readings,bag:[]});
+    });
+    assert.equal(await page.locator('.piece .held').count(),1);
+    assert.match(await page.locator('.piece .held').locator('..').textContent(),/Dofus de la Source/);
+    await $('clearBag').click();
+    assert.equal(await page.locator('.piece .held').count(),0);
+
     await $('tabParty').click();
     await page.setViewportSize({width:424,height:554});
     assert.ok(await $('partyStrip').isHidden() && await $('partyEmpty').isVisible());
@@ -236,10 +286,21 @@ const server=require('node:http').createServer((req,res)=>{
     assert.ok(await rows.first().locator('.bump').first().isDisabled());
     await rows.first().locator('.bump').last().click();
     assert.deepEqual(await bridge('move'),{type:'move',arg:'1',target:'2'});
+    // Native HTML5 drag/drop is disabled in WebView2. Drag with pointer
+    // events from a name button and from the grip, without focusing the game.
+    await page.evaluate(()=>document.addEventListener('dragstart',e=>e.preventDefault()));
+    const focusCount=()=>page.evaluate(()=>sent.filter(x=>x.type==='focus').length);
+    const clicks=await focusCount();
+    await rows.last().locator('.identity').dragTo(rows.first().locator('.identity'));
+    assert.equal(await focusCount(),clicks);
+    assert.deepEqual(await bridge('move'),{type:'move',arg:'4',target:'1'});
+    await rows.first().locator('.handle').dragTo(rows.nth(2));
+    assert.deepEqual(await bridge('move'),{type:'move',arg:'1',target:'3'});
     await rows.last().dragTo(rows.first());
     assert.deepEqual(await bridge('move'),{type:'move',arg:'4',target:'1'});
     await $('keySettings').click();
     await $('keyNext').click();
+    assert.equal((await bridge('binding')).arg,'on');
     await page.keyboard.press('F7');
     assert.ok(await $('confirmKey').isDisabled());
     await page.keyboard.press('Control+q');
@@ -256,6 +317,7 @@ const server=require('node:http').createServer((req,res)=>{
     await $('keyPrev').click();
     await page.keyboard.press('Escape');
     assert.ok(await $('bindKey').isHidden());
+    await page.waitForFunction(()=>sent.filter(x=>x.type==='binding').at(-1).arg==='off');
     await $('keysEnabled').click();
     assert.equal((await bridge('keys')).enabled,false);
     await $('tabParty').click();
@@ -270,7 +332,7 @@ const server=require('node:http').createServer((req,res)=>{
     await party([], '');
     assert.ok(await $('partyStrip').isHidden() && await $('partyEmpty').isVisible());
     assert.deepEqual(errors,[]);
-    console.log('Guides, OCR, ticket, lecture du build, copie, comparaison, rotation et raccourcis validés.');
+    console.log('Guides, OCR, ticket, lecture du build, copie, comparaison, Huz, sac, déplacement, rotation et raccourcis validés.');
   } finally {
     if(browser) await browser.close();
     server.close();

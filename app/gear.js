@@ -62,12 +62,27 @@
       const rest=slots.map((_,k)=>k).filter(k=>!used.has(k)&&slots[k][0]===want[i].kind);
       const j=rest.find(k=>live[k]!=null) ?? rest[0];
       used.add(j);
-      const row={slot:j,from:have[j],to:want[i]};
+      const row={slot:j,from:have[j],to:want[i],targetIndex:i};
       if(live[j]==null) unknown.push(row);
       else changes.push(row);
     }
     return {used,matched,changes,unknown};
   }
-  const api={blank,index,link,fromPage,fromNames,compare};
+  // Consecutive pages can overlap. Count at most the largest simultaneous
+  // number of identical icons and never spend one item on two target slots.
+  function rememberBag(seen,items){
+    const page=new Map();
+    for(const id of items) page.set(id,(page.get(id)||0)+1);
+    for(const [id,n] of page) seen.set(id,Math.max(n,seen.get(id)||0));
+  }
+  function inBag(goal,matched,seen){
+    const counts=new Map(seen),held=new Set();
+    goal.forEach((id,i)=>{
+      if(!id || matched.has(i) || !counts.get(id)) return;
+      held.add(i);counts.set(id,counts.get(id)-1);
+    });
+    return held;
+  }
+  const api={blank,index,link,fromPage,fromNames,compare,rememberBag,inBag};
   if(typeof module==='object') module.exports=api; else root.Gear=api;
 })(globalThis);

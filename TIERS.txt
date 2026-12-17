@@ -45,6 +45,12 @@ https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9
 Les noms et visuels du jeu appartiennent à Ankama. DofusPocket utilise
 un index de comparaison calculé à partir des icônes.
 
+Builds PvM et liens DofusBook de Huz, via le catalogue public Huzounet
+https://huzounet.fr/equipments
+https://huzounet.fr/api/equipments
+Les choix d’équipement et les titres des builds reviennent à leurs auteurs.
+DofusPocket est indépendant de Huzounet.
+
 DofusBook
 https://www.dofusbook.net/
 L’import lit uniquement les cases affichées dans la page d’équipement

@@ -55,7 +55,7 @@ namespace DofusPocket
         readonly System.Windows.Forms.Timer pickerTimer = new System.Windows.Forms.Timer { Interval=200 };
         string pending;
         DateTime until;
-        bool busy, wide;
+        bool busy, wide, refreshingHuz;
         Rectangle compact;
         BookWindow book;
         IntPtr activeWindow;
@@ -162,6 +162,24 @@ namespace DofusPocket
                 Location=compact.Location;
         }
 
+        async Task RefreshHuz()
+        {
+            if(refreshingHuz) return;
+            refreshingHuz=true;
+            const string url="https://huzounet.fr/api/equipments?where%5Bmode%5D%5Bequals%5D=pvm&limit=1500&depth=0&sort=id";
+            string content=null;
+            try {
+                using(var handler=new System.Net.Http.HttpClientHandler { AllowAutoRedirect=false,UseCookies=false })
+                using(var client=new System.Net.Http.HttpClient(handler) {
+                    Timeout=TimeSpan.FromSeconds(35), MaxResponseContentBufferSize=8*1024*1024 }) {
+                    var bytes=await client.GetByteArrayAsync(url);
+                    content=System.Text.Encoding.UTF8.GetString(bytes);
+                }
+            } catch(Exception) { /* The offline catalogue stays available. */ }
+            finally { refreshingHuz=false; }
+            Send(new {type="huz",content});
+        }
+
         void ImportBook(string url)
         {
             if(!BookWindow.Valid(url)) {Send(new {type="bookError"});return;}
@@ -224,7 +242,13 @@ namespace DofusPocket
                         foreground.Start(); break;
                     case "move": rotation?.Move(msg.arg,msg.target); break;
                     case "focus": rotation?.Select(msg.arg); break;
+                    case "binding": rotation?.Binding(msg.arg=="on"); break;
                     case "keys": rotation?.Configure(msg.previous,msg.next,msg.enabled); break;
+                    case "refreshHuz": await RefreshHuz(); break;
+                    case "visitBook":
+                        if(BookWindow.Valid(msg.arg))
+                            Process.Start(new ProcessStartInfo(msg.arg) { UseShellExecute=true });
+                        break;
                     case "book": ImportBook(msg.arg); break;
                     case "bookDone": book?.Finish(); break;
                     case "min": WindowState=FormWindowState.Minimized; break;

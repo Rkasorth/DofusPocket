@@ -65,6 +65,12 @@ namespace DofusPocket
                     }
                     await Wait(web,"document.getElementById('state').textContent.includes('Inventaire non visible')");
                     await CheckBook(widget);
+                    await web.ExecuteScriptAsync("$('pickHuz').click()");
+                    await Wait(web,"$('huzLevel').options.length>=11 && !document.querySelector('.huzResult')");
+                    await web.ExecuteScriptAsync("$('huzLevel').value='200';$('huzLevel').dispatchEvent(new Event('change'));document.querySelector('.huzResult').click()");
+                    await Wait(web,"!$('huzSource').hidden && $('goalCount').textContent==='16 / 16'");
+                    if(!BookWindow.Valid(new JavaScriptSerializer().Deserialize<string>(await web.ExecuteScriptAsync("$('bookLink').value"))))
+                        throw new Exception("Missing Huz DofusBook link.");
                     await web.ExecuteScriptAsync("document.getElementById('tabGuides').click()");
                     await Wait(web,"innerWidth<550 && view==='guides'");
                     if(widget.Size!=size) throw new Exception("Compact size was not restored.");
