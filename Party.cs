@@ -42,6 +42,7 @@ namespace DofusPocket
         public string name {get;}
         public int breed {get;}
         public string label => Classes[breed];
+        public bool ko {get; internal set;}
 
         internal Character(IntPtr handle,string title)
         {
@@ -79,6 +80,7 @@ namespace DofusPocket
             // servers swap z-order. Windows without a character are temporary.
             foreach(var c in next) {
                 var old=Members.Find(x=>x.Handle==c.Handle && string.Equals(x.name,c.name,StringComparison.OrdinalIgnoreCase));
+                c.ko=old!=null && old.ko;
                 c.Key=old!=null && used.Add(old.Key) ? old.Key : null;
             }
             foreach(var c in next.Where(x=>x.Key==null)) {
@@ -94,11 +96,27 @@ namespace DofusPocket
             order.RemoveAll(s=>s.StartsWith("@") && !used.Contains(s));
             Members=next.OrderBy(c=>Position(c.Key)).ToList();
         }
-        internal Character Step(IntPtr current,int delta)
+        internal void SetKo(string id,string name,bool value)
+        {
+            // A late reading must never affect a replacement character.
+            var member=Members.Find(c=>c.id==id && c.name==name && c.name!="");
+            if(member!=null) member.ko=value;
+        }
+        internal void FinishFight()
+        {
+            foreach(var member in Members) member.ko=false;
+        }
+        internal Character Step(IntPtr current,int delta,bool outside=false)
         {
             int pos=Members.FindIndex(c=>c.Handle==current);
-            if(pos<0 || Members.Count<2 || (delta!=1 && delta!=-1)) return null;
-            return Members[(pos+delta+Members.Count)%Members.Count];
+            if((pos<0 && !outside) || (delta!=1 && delta!=-1)) return null;
+            // Only an external shortcut may refocus the sole survivor.
+            if(pos<0) pos=delta>0 ? -1 : 0;
+            for(int n=outside?Members.Count:Members.Count-1;n>0;n--) {
+                pos=(pos+delta+Members.Count)%Members.Count;
+                if(!Members[pos].ko) return Members[pos];
+            }
+            return null;
         }
         internal bool Move(string id,string target)
         {

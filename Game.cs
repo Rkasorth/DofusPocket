@@ -137,6 +137,18 @@ namespace DofusPocket
                 x, game.Top, (int)(.67*game.Height), (int)(.48*game.Height)));
         }
 
+        internal static Rectangle CombatPanel(Rectangle game)
+        {
+            // Chat and the first timeline portraits share this corner.
+            int width=Math.Min(game.Width,(int)(game.Height*.56)), height=(int)(game.Height*.29);
+            return new Rectangle(game.Left,game.Bottom-height,width,height);
+        }
+        internal static Rectangle CombatResult(Rectangle game)
+        {
+            int width=Math.Min(game.Width,(int)(game.Height*.33));
+            return new Rectangle(game.Left+(game.Width-width)/2,game.Top+(int)(game.Height*.05),width,(int)(game.Height*.39));
+        }
+
         internal static Bitmap Copy(IntPtr window, Rectangle area, Rectangle cover)
         {
             if (GetForegroundWindow()!=window || area.Width < 2 || area.Height < 2 ||
@@ -198,6 +210,7 @@ namespace DofusPocket
             screen=shot;
             instruction=(kind=="d" ? "Encadre le nom du donjon" :
                          kind=="a" ? "Encadre le nom du Dofus sur la fiche" :
+                         kind=="c" ? "Encadre les lignes du journal de combat" :
                          kind=="i" ? "Encadre les deux colonnes et les six cases du bas avec une marge" :
                          "Encadre les titres des quêtes") +
                         "   •   Glisse pour sélectionner   •   Échap pour annuler";

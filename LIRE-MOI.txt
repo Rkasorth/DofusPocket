@@ -1,4 +1,4 @@
-DofusPocket 1.4 pour Windows x64
+DofusPocket 1.5 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -25,6 +25,20 @@ Les touches sont réservées dans toutes les applications tant que DOFUS
 est ouvert. Évite les lettres seules. Tu peux désactiver les raccourcis.
 Les raccourcis et l’ordre des pseudos restent sur ce PC, dans le fichier
 %LOCALAPPDATA%\DofusPocket\rotation.json.
+
+Combat
+Garde la détection et les messages de combat activés. Les raccourcis
+sautent les personnages dont la mort apparaît en rouge dans le journal
+de la fenêtre active. Laisse le bilan « Combat terminé » ou le message
+de fin visible un instant pour rétablir l’équipe dans son ordre initial.
+Le widget suppose que tes personnages participent au même combat.
+
+Le clic gauche ouvre toujours la fenêtre. Un clic droit sur le portrait
+ou le bouton KO dans Équipe corrige une lecture manquée. En cas de
+résurrection, tu peux ainsi réintégrer le personnage avant la fin.
+Équipe → Fin du combat réintègre tout le monde. Aucun KO n’est conservé
+au redémarrage. Si le journal est déplacé, cadre le texte dans Réglages
+→ Journal de combat. Tu peux y désactiver la détection des KO.
 
 Guides
 Le nom du donjon est recherché en haut à gauche. Les titres de quêtes

@@ -18,6 +18,7 @@
 <script defer src="stuff.js"></script>
 <script defer src="vendor/tesseract.min.js"></script>
 <script defer src="vision.js"></script>
+<script defer src="combat.js"></script>
 <link rel="stylesheet" href="party.css">
 <script defer src="party.js"></script>
 <script defer src="ui.js"></script>
@@ -168,8 +169,8 @@
     </div>
   </section>
   <section id="party" hidden>
-    <div class="row"><h2>Ordre des fenêtres</h2><span id="partySize"></span></div>
-    <p id="partyTip">Glisse un personnage ou utilise les flèches pour changer sa place.</p>
+    <div class="row"><h2>Ordre des fenêtres</h2><span id="partySize"></span><button id="finishFight" hidden>Fin du combat</button></div>
+    <p id="partyTip">Glisse les lignes pour modifier l’ordre. Le bouton KO exclut ou réintègre un personnage dans la rotation.</p>
     <div id="roster" class="scroll" role="list" aria-label="Personnages en rotation"></div>
     <div id="partyEmpty" class="tip">
       <svg><use href="#i-team"/></svg>
@@ -185,6 +186,8 @@
     <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
     <h3 id="keysHeading">Rotation des fenêtres</h3>
     <label class="row pref">Raccourcis globaux<input type="checkbox" id="keysEnabled"></label>
+    <label class="row pref">Détecter les KO en combat<input type="checkbox" id="detectKo"></label>
+    <p>Laisse le journal de combat visible. Un clic droit sur un portrait corrige le statut KO. Le clic gauche ouvre toujours la fenêtre.</p>
     <div class="row pref">Fenêtre suivante<button id="keyNext" title="Changer la touche pour avancer"></button></div>
     <div class="row pref">Fenêtre précédente<button id="keyPrev" title="Changer la touche pour reculer"></button></div>
     <p>Les touches choisies activent DOFUS depuis toute application tant qu’une fenêtre du jeu est ouverte.</p>
@@ -196,6 +199,7 @@
     <div class="row pref">Quêtes<button data-pick="q" id="setQ"></button></div>
     <div class="row pref">Fiche Dofus<button data-pick="a" id="setA"></button></div>
     <div class="row pref">Inventaire<button data-pick="i" id="setI"></button></div>
+    <div class="row pref">Journal de combat<button data-pick="c" id="setC"></button></div>
     <button id="reset" class="subtle">Rétablir les zones par défaut</button>
     <details><summary>Dernier texte lu</summary><pre id="readback">Aucune lecture.</pre></details>
     <p id="about"></p>

@@ -44,6 +44,7 @@ namespace DofusPocket
         public RegionBox q { get; set; }
         public RegionBox a { get; set; }
         public RegionBox i { get; set; }
+        public RegionBox c { get; set; }
     }
 
     internal sealed class Widget : Form
@@ -55,7 +56,7 @@ namespace DofusPocket
         readonly System.Windows.Forms.Timer pickerTimer = new System.Windows.Forms.Timer { Interval=200 };
         string pending;
         DateTime until;
-        bool busy, wide, refreshingHuz;
+        bool busy, combatBusy, wide, refreshingHuz;
         Rectangle compact;
         BookWindow book;
         IntPtr activeWindow;
@@ -242,6 +243,8 @@ namespace DofusPocket
                         foreground.Start(); break;
                     case "move": rotation?.Move(msg.arg,msg.target); break;
                     case "focus": rotation?.Select(msg.arg); break;
+                    case "ko": rotation?.SetKo(msg.arg,msg.target,msg.enabled); break;
+                    case "finishFight": rotation?.FinishFight(); break;
                     case "binding": rotation?.Binding(msg.arg=="on"); break;
                     case "keys": rotation?.Configure(msg.previous,msg.next,msg.enabled); break;
                     case "refreshHuz": await RefreshHuz(); break;
@@ -266,15 +269,43 @@ namespace DofusPocket
                         }
                         break;
                     case "pick":
-                        if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a") return;
+                        if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a" && msg.arg!="c") return;
                         pending=msg.arg; until=DateTime.UtcNow.AddSeconds(30);
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;
                     case "scan": await CaptureGame(msg); break;
+                    case "combatScan": await CaptureCombat(msg); break;
                 }
             } catch (Exception) {
                 if(!IsDisposed) Send(new {type="error",text="Action indisponible. Vérifie la fenêtre du jeu ou ton navigateur."});
             }
+        }
+
+        // A short combat message may scroll off while a guide is still being read.
+        // Capture independently of the current tab, only on the active game.
+        async Task CaptureCombat(Command cmd)
+        {
+            var seq=cmd.seq;
+            var idle=new {type="combatFrame",seq};
+            if(!watching || combatBusy || pending!=null || WindowState==FormWindowState.Minimized ||
+               !Game.Active(out var handle,out var area)) {
+                Send(idle);return;
+            }
+            combatBusy=true;
+            try {
+                var mask=TopMost?Bounds:Rectangle.Empty;
+                var game=handle.ToInt64().ToString();
+                using(var panel=Game.Copy(handle,Game.CombatPanel(area),mask))
+                using(var custom=cmd.c!=null && cmd.c.Valid() ? Game.Copy(handle,cmd.c.At(area),mask) : null)
+                using(var result=cmd.enabled ? Game.Copy(handle,Game.CombatResult(area),mask) : null) {
+                    var packet=await Task.Run(()=>new {type="combatFrame",seq,game,
+                        panel=Game.Encode(panel),log=custom==null?null:Game.Encode(custom),
+                        result=result==null?null:Game.Encode(result)});
+                    if(watching && pending==null && Game.GetForegroundWindow()==handle) Send(packet);
+                    else Send(idle);
+                }
+            } catch(Exception) { Send(idle); }
+            finally { combatBusy=false; }
         }
 
         async Task CaptureGame(Command cmd)

@@ -31,6 +31,16 @@ Le numéro de version du widget apparaît en bas à gauche, juste avant le point
 - Le titre Windows renseigne le pseudo et la classe. Dans le titre « Mon-Perso - Eniripsa - 3..8.4.9 - release », le pseudo reste « Mon-Perso ». Seuls les tirets entourés d’espaces séparent les champs. Une fenêtre sans personnage identifié reste accessible avec une icône générique. Deux personnages de même nom sur des serveurs différents peuvent échanger leur position après reconnexion.
 - Le fichier local `%LOCALAPPDATA%\DofusPocket\rotation.json` conserve l’ordre des pseudos et les raccourcis. Pour réinitialiser uniquement la rotation, ferme le widget et supprime ce fichier. L’application demande à Windows d’activer la fenêtre choisie sans transmettre de touche au jeu.
 
+### Personnages KO en combat
+
+La version 1.5 ignore les personnages KO dans les deux sens de la rotation, même quand tu rappelles DOFUS depuis une autre application. Avec un seul survivant, le raccourci peut le ramener au premier plan. Si tout le monde est KO, la fenêtre active reste en place. L’ordre enregistré ne change pas.
+
+1. Laisse la détection automatique active et les messages de combat visibles. Le widget cherche les lignes rouges de mort dans le journal de la fenêtre active. Il compare le pseudo lu aux titres des fenêtres ouvertes. Deux personnages de la même classe restent distincts. En cas d’homonymie, choisis le bon portrait à la main.
+2. Un badge **KO** apparaît sur le portrait grisé. Un clic gauche ouvre toujours la fenêtre. Un clic droit sur le portrait ou le bouton **KO** dans **Équipe** corrige le statut. Une réanimation en cours de combat nécessite cette correction si tu veux réintégrer le personnage immédiatement.
+3. Le bilan **Combat terminé** ou le message correspondant dans le journal après la disparition de la timeline rétablit la rotation. L’application traite les comptes comme une équipe dans le même combat. Les KO ne sont pas enregistrés sur disque.
+
+La timeline aide à repérer le combat en cours. Un portrait absent ne suffit pas à identifier un personnage. Une ligne masquée, trop petite, recolorée ou déjà sortie du journal peut passer inaperçue. Si le journal est déplacé, utilise **Réglages → Journal de combat**. Si le bilan et le message de fin ont été manqués, clique sur **Équipe → Fin du combat**. Pour revenir à la rotation classique, décoche **Détecter les KO en combat** dans les réglages.
+
 ## Ticket de courses
 
 Dans **Courses**, colle des lignes comme celles-ci et clique sur **Créer ma liste**.

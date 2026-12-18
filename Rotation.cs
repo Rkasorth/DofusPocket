@@ -49,8 +49,7 @@ namespace DofusPocket
             if(settings==null || !Valid(settings.previous) || !Valid(settings.next) || settings.previous==settings.next)
                 settings=new RotationSettings();
             party=new Party(settings.names);
-            // A foreground-change notification releases the shortcuts as soon
-            // as the user leaves the game. The widget timer is also a fallback.
+            // Keep the active portrait in sync even after leaving the game.
             onForeground=(h,e,w,o,c,t,s)=>{
                 if(disposed || owner.IsDisposed || !owner.IsHandleCreated) return;
                 try {owner.BeginInvoke((Action)(()=>Refresh(false)));} catch(InvalidOperationException) {}
@@ -149,6 +148,17 @@ namespace DofusPocket
         {
             Scan();Focus(party.Members.Find(c=>c.id==id));
         }
+        internal void SetKo(string id,string name,bool value)
+        {
+            Scan();
+            party.SetKo(id,name,value);
+            Refresh(false);
+        }
+        internal void FinishFight()
+        {
+            party.FinishFight();
+            Refresh(false);
+        }
         internal void HotKey(int id,int chord)
         {
             if(disposed || !registered || !settings.enabled) return;
@@ -160,9 +170,7 @@ namespace DofusPocket
             // history, enter the rotation from the requested end.
             bool playing=party.Members.Any(c=>c.Handle==current);
             var origin=playing?current:last;
-            var target=party.Step(origin,delta);
-            if(!playing && target==null)
-                target=delta>0 ? party.Members.FirstOrDefault() : party.Members.LastOrDefault();
+            var target=party.Step(origin,delta,!playing);
             if(target!=null) Focus(target);
             else Refresh(false);
         }

@@ -328,9 +328,31 @@ const server=require('node:http').createServer((req,res)=>{
     await page.waitForFunction(()=>[...document.querySelectorAll('.face img')].filter(i=>i.naturalWidth>0).length===4);
     assert.match(await $('activeName').textContent(),/Mon-PersoEniripsa/);
     await shot('rotation');
+    await page.evaluate(()=>{toggleAuto(true);window.sent=[];});
+    await page.waitForFunction(()=>sent.some(x=>x.type==='combatScan'));
+    await page.evaluate(async()=>{
+      const seq=sent.find(x=>x.type==='combatScan').seq;
+      await receive({type:'combatFrame',seq,game:'1',
+        panel:sample(['Trois : -281 PV (mort).'],680,220,17,'#434762','#ff889a')});
+    });
+    await page.waitForFunction(()=>sent.some(x=>x.type==='ko'));
+    assert.deepEqual(await bridge('ko'),{type:'ko',arg:'3',target:'Trois',enabled:true});
+    const knockedOut=members.map(w=>({...w,ko:w.id==='3'}));
+    await party(knockedOut);
+    assert.equal(await faces.nth(2).innerText(),'KO');
+    assert.equal(await rows.nth(2).locator('.koToggle').getAttribute('aria-pressed'),'true');
+    await shot('combat');
+    // A KO does not block direct selection or corrections.
     await faces.nth(2).click();
     assert.equal((await bridge('focus')).arg,'3');
+    await faces.nth(2).click({button:'right'});
+    assert.deepEqual(await bridge('ko'),{type:'ko',arg:'3',target:'Trois',enabled:false});
+    await $('finishFight').click();
+    assert.equal((await bridge('finishFight')).type,'finishFight');
     await party(members,'3');
+    assert.ok(await $('finishFight').isHidden());
+    await rows.first().locator('.koToggle').click();
+    assert.deepEqual(await bridge('ko'),{type:'ko',arg:'1',target:'Mon-Perso',enabled:true});
     assert.equal(await page.locator('.face[aria-current=true]').getAttribute('data-member'),'3');
     assert.ok(await rows.first().locator('.bump').first().isDisabled());
     await rows.first().locator('.bump').last().click();
@@ -348,6 +370,9 @@ const server=require('node:http').createServer((req,res)=>{
     await rows.last().dragTo(rows.first());
     assert.deepEqual(await bridge('move'),{type:'move',arg:'4',target:'1'});
     await $('keySettings').click();
+    assert.ok(await $('detectKo').isChecked());
+    await $('detectKo').click();
+    assert.equal(await page.evaluate(()=>settings.detectKo),false);
     await $('keyNext').click();
     assert.equal((await bridge('binding')).arg,'on');
     await page.keyboard.press('F7');

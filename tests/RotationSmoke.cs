@@ -37,6 +37,24 @@ namespace DofusPocket
             p.Update(new[]{d,c,b,a});
             Check(p.Step((IntPtr)1,-1)==d && p.Step((IntPtr)4,1)==a,"wrap");
             Check(p.Step(IntPtr.Zero,1)==null && !p.Move("1","100000"),"foreign handle");
+            p.SetKo(b.id,b.name,true);
+            p.SetKo(c.id,c.name,true);
+            Check(p.Step(a.Handle,1)==d && p.Step(d.Handle,-1)==a && p.Step(c.Handle,1)==d,"skip KO");
+            p.SetKo(a.id,a.name,true);
+            Check(p.Step(d.Handle,1)==null && p.Step(d.Handle,-1,true)==d,"only survivor");
+            Check(p.Step(IntPtr.Zero,1,true)==d && p.Step(IntPtr.Zero,-1,true)==d,"outside without history");
+            p.SetKo(d.id,d.name,true);
+            Check(p.Step(c.Handle,1)==null && p.Step(c.Handle,-1,true)==null,"team wiped");
+            p.FinishFight();
+            Check(p.Step(a.Handle,1)==b && p.Step(b.Handle,-1)==a,"all back in order");
+            var change=new Party(null);
+            change.Update(new[]{b});
+            change.SetKo(b.id,b.name,true);
+            change.Update(new[]{new Character(b.Handle,b.name+" - Cra - 3.8")});
+            Check(change.Members.Single().ko,"rescan lost KO");
+            change.Update(new[]{new Character(b.Handle,"Replacement - Cra - 3.8")});
+            change.SetKo(b.id,b.name,true);
+            Check(!change.Members.Single().ko,"stale KO");
             p.Update(new[]{a,c,d});
             Check(p.Step(a.Handle,1)==c && p.Move(d.id,a.id),"skipping absent member");
             var again=new Party(p.Remembered);
@@ -105,10 +123,24 @@ namespace DofusPocket
                 Key(widget,false,118);
                 await Active(web,order[3]);
                 Check(Game.GetForegroundWindow().ToInt64().ToString()==order[3],"foreground");
+                await web.ExecuteScriptAsync("document.querySelector('.koToggle').click()");
+                await WindowsSmoke.Wait(web,"document.querySelector('.face').classList.contains('ko')");
+                Key(widget,true,119);
+                await Active(web,order[1]);
+                Key(widget,false,118);
+                await Active(web,order[3]);
+                await web.ExecuteScriptAsync("document.querySelector('.face.ko').click()");
+                await Active(web,order[0]);
+                Key(widget,false,118);
+                await Active(web,order[3]);
                 using(var outside=new Form {Text="Other app"}) {
                     outside.Show();
                     await WindowsSmoke.Wait(web,"!document.querySelector('.face[aria-current=true]')");
                     Key(widget,true,119);
+                    await Active(web,order[1]);
+                    await web.ExecuteScriptAsync("$('finishFight').click()");
+                    await WindowsSmoke.Wait(web,"!document.querySelector('.face.ko')");
+                    Key(widget,false,118);
                     await Active(web,order[0]);
                     outside.Activate();
                     await WindowsSmoke.Wait(web,"!document.querySelector('.face[aria-current=true]')");
@@ -140,7 +172,7 @@ namespace DofusPocket
                 }
             }
             await WindowsSmoke.Wait(web,"$('partyStrip').hidden && !$('partyEmpty').hidden");
-            Console.WriteLine("Rotation OK: 4 windows, title parsing, global shortcuts, wrap, reverse, pointer drag, close, reopen, saved hotkey.");
+            Console.WriteLine("Rotation OK: 4 windows, KO skip, manual focus, fight end, global shortcuts, wrap, reverse, pointer drag, close, reopen, saved hotkey.");
         }
     }
 }

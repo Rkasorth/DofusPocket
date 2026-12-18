@@ -1,4 +1,4 @@
-/* A single, lazy French OCR worker. Never passes a screenshot to a remote endpoint. */
+/* Local French OCR. Each reader starts its worker on first use. */
 (function(){
   'use strict';
   let engine;
@@ -58,5 +58,21 @@
     const old=engine; engine=null;
     if(old) old.then(worker=>worker.terminate()).catch(()=>{});
   }
-  window.Vision={recognize,stop};
+  // Combat messages can disappear during a slow guide scan or a window
+  // switch. Keep their single-line reads independent of guide cancellations.
+  function lines(){
+    let task;
+    return {
+      async read(image){
+        task ||= load();
+        const result=await (await task).recognize(image,{tessedit_pageseg_mode:'7'});
+        return result.data.text.trim();
+      },
+      stop(){
+        if(task) task.then(worker=>worker.terminate()).catch(()=>{});
+        task=null;
+      }
+    };
+  }
+  window.Vision={recognize,stop,lines};
 })();

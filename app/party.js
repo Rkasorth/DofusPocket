@@ -50,6 +50,11 @@ const Team=(()=>{
   }
   const nick=(w,i)=>w.name||'DOFUS '+(i+1);
   const describe=(w,i)=>nick(w,i)+(w.label?' · '+w.label:'');
+  const koLabel=w=>w.ko?'Réintégrer '+w.name:'Marquer '+w.name+' KO';
+  function toggleKo(w){
+    Combat.manual(w);
+    send('ko',w.id,{target:w.name,enabled:!w.ko});
+  }
   function symbol(w){
     const node=el('span','classIcon');
     if(w.breed){
@@ -63,14 +68,19 @@ const Team=(()=>{
   function switchButton(w,i,style){
     const btn=el('button',style);
     btn.dataset.member=w.id;
-    accessible(btn,'Activer '+describe(w,i));
+    btn.classList.toggle('ko',!!w.ko);
+    accessible(btn,'Activer '+describe(w,i)+(w.ko?' · KO':''));
+    if(w.name){
+      btn.title+='\nClic droit pour '+koLabel(w).replace(/^./,s=>s.toLowerCase());
+      btn.oncontextmenu=e=>{e.preventDefault();toggleKo(w);};
+    }
     btn.append(symbol(w));
     btn.onclick=()=>send('focus',w.id);
     return btn;
   }
   function face(w,i){
     const b=switchButton(w,i,'face');
-    b.append(el('span','slotNumber',i+1));
+    b.append(el('span','slotNumber',w.ko?'KO':i+1));
     return b;
   }
   // WebView2 may cancel HTML drag/drop when external drops are disabled.
@@ -116,7 +126,7 @@ const Team=(()=>{
   }
   function draggable(row){
     row.onpointerdown=e=>{
-      if(drag||!e.isPrimary||e.button!==0||e.target.closest('.bump')) return;
+      if(drag||!e.isPrimary||e.button!==0||e.target.closest('.bump,.koToggle')) return;
       const capture=e.target.closest('.identity')||row;
       capture.setPointerCapture(e.pointerId);
       drag={row,capture,pointer:e.pointerId,startY:e.clientY,top:$('roster').scrollTop};
@@ -146,6 +156,13 @@ const Team=(()=>{
     const focus=switchButton(w,i,'identity'),info=el('span','memberInfo');
     info.append(el('b','',nick(w,i)),el('small','',w.label||(w.name?'Classe inconnue':'En attente du personnage')));
     focus.append(info);row.append(focus);
+    if(w.name){
+      const ko=el('button','koToggle','KO');
+      ko.setAttribute('aria-pressed',String(!!w.ko));
+      accessible(ko,koLabel(w));
+      ko.onclick=()=>toggleKo(w);
+      row.append(ko);
+    }
     for(const dir of [-1,1]){
       const dest=team.windows[i+dir],btn=el('button','bump');
       btn.innerHTML=icon(dir<0?'up':'down');
@@ -169,6 +186,8 @@ const Team=(()=>{
       $('faces').replaceChildren(...list.map(face));
       $('roster').replaceChildren(...list.map(orderRow));
       $('partySize').textContent=plural(n,'fenêtre');
+      $('partySize').hidden=list.some(w=>w.ko);
+      $('finishFight').hidden=!$('partySize').hidden;
       $('partyStrip').hidden=$('roster').hidden=$('partyTip').hidden=!n;
       $('partyEmpty').hidden=!!n;
       $('partyStrip').classList.toggle('many',n>5);
@@ -181,7 +200,7 @@ const Team=(()=>{
     box.replaceChildren();
     if(selected>=0){
       const w=list[selected];
-      box.append(el('b','',nick(w,selected)),el('span','',w.label||'DOFUS'));
+      box.append(el('b','',nick(w,selected)),el('span','',(w.label||'DOFUS')+(w.ko?' · KO':'')));
       revealActive();
     } else box.append(el('span','',plural(n,'fenêtre')));
     const prev=keyLabel(team.previous),next=keyLabel(team.next);
@@ -197,7 +216,7 @@ const Team=(()=>{
   function handle(msg){
     if(msg.type==='party'){
       if(msg.issue && msg.issue!==team.issue) toast(msg.issue);
-      team=msg;draw();return true;
+      team=msg;Combat.update(team.windows);draw();return true;
     }
     if(msg.type==='keysSaved'){
       $('bindKey').close();toast('Raccourcis enregistrés.');return true;
@@ -208,6 +227,7 @@ const Team=(()=>{
     return false;
   }
   function init(){
+    $('finishFight').onclick=()=>Combat.finish();
     new ResizeObserver(revealActive).observe($('faces'));
     $('faces').onwheel=e=>{
       const strip=$('faces');

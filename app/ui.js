@@ -24,7 +24,7 @@ function toast(text) {
   $('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
-const settings={pinned:true,auto:true,d:null,q:null,a:null,i:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
+const settings={pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -221,7 +221,8 @@ function status(state,text) {
 }
 function drawSettings() {
   $('detect').checked=settings.auto;
-  const titles={d:'En haut à gauche',q:'Suivi + journal',a:'Aventure / Guide',i:'Automatique'};
+  $('detectKo').checked=settings.detectKo;
+  const titles={d:'En haut à gauche',q:'Suivi + journal',a:'Aventure / Guide',i:'Automatique',c:'En bas à gauche'};
   for(const [key,label] of Object.entries(titles)) {
     $('set'+key.toUpperCase()).innerHTML=icon('target')+(settings[key]?'Personnalisée':label);
   }
@@ -251,6 +252,7 @@ function scan() {
 function toggleAuto(auto) {
   settings.auto=auto;
   send('watch',auto?'on':'off');
+  Combat.restart();
   cancelScan();
   $('toggle').innerHTML=icon(auto?'pause':'play');
   accessible($('toggle'),auto?'Mettre en pause':'Reprendre la détection');
@@ -266,13 +268,20 @@ function toggleAuto(auto) {
 }
 $('toggle').onclick=()=>{toggleAuto(!settings.auto);save();};
 $('detect').onchange=e=>{toggleAuto(e.target.checked);save();};
+$('detectKo').onchange=e=>{
+  settings.detectKo=e.target.checked;save();
+  if(!settings.detectKo) Combat.finish();
+  Combat.restart();
+};
 
 function calibrate(key) {
   if(!host) {toast('Disponible dans l’application Windows.'); return;}
   picking=true;
+  Combat.restart();
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
     ({d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
+      c:'les lignes du journal de combat, du début des pseudos à la fin des messages.',
       a:'uniquement le titre à droite de l’œuf sur la fiche ouverte.',i:'tout l’inventaire, avec les objets équipés à gauche et la grille du sac à droite.'}[key]);
   $('choose').showModal();
   send('pick',key);
@@ -289,13 +298,13 @@ function finishPick(msg) {
     save();
     toast(settings.auto?'Zone enregistrée. Reviens dans le jeu.':'Zone enregistrée. Détection en pause.');
   } else if (msg.reason==='timeout') toast('DOFUS n’a pas été activé dans les 30 secondes.');
-  drawSettings();drawLive();later(350);
+  drawSettings();drawLive();later(350);Combat.restart();
 }
 for(const btn of all('[data-pick]')) btn.onclick=()=>calibrate(btn.dataset.pick);
 $('cancelPick').onclick=()=>{send('cancel');finishPick({});};
 $('choose').oncancel=()=>{send('cancel');finishPick({});};
 $('reset').onclick=()=>{
-  settings.d=settings.q=settings.a=settings.i=null; save();drawSettings();
+  settings.d=settings.q=settings.a=settings.i=settings.c=null;save();drawSettings();Combat.restart();
   cancelScan();later(120);toast('Cadrage par défaut rétabli.');
 };
 function switchGame(next) {
@@ -306,6 +315,7 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
+  if(msg.type==='combatFrame'){Combat.frame(msg);return;}
   if(Team.handle(msg) || Huz.handle(msg)) return;
   if(msg.type==='picked') {finishPick(msg);return;}
   if(msg.type==='book' || msg.type==='bookError'){Stuff.bookMessage(msg);return;}
