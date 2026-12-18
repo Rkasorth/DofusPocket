@@ -7,7 +7,10 @@ const Combat=(()=>{
   function victim(text,windows){
     // The colour crop starts after the timestamp. Check the whole victim,
     // including compound names, before interpreting the damage or skull.
-    const line=norm(text.replace(/^\s*\[?\d{1,2}:\d{2}\]?\s*/,''));
+    // At small font sizes Tesseract often reads the skull as @ or ®.
+    // Only correct a damaged suffix immediately following that symbol.
+    const line=norm(text.replace(/^\s*\[?\d{1,2}:\d{2}\]?\s*/,'')
+      .replace(/[☠@®©]\s*mo(?:nt|r|rt|rl|t|n)\s*[).!]*$/i,' mort'));
     const match=line.match(/^(.+?) (?:est morte?|\d[\da-z ]{0,24}?pv\b.{0,70}?\bmorte?)$/);
     if(!match) return;
     const hits=windows.filter(w=>w.name && nameKey(w.name)===nameKey(match[1]));

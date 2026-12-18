@@ -5,7 +5,8 @@ const party=['Mon-Perso','Solo','Péridot','Sous-Mon-Perso'].map((name,i)=>({nam
 
 test('Death notices match the whole nickname including accents and hyphens',()=>{
   for(const message of ['[20:01] Mon-Perso : -281 PV (☠ mort).','Mon-Perso -281 € PV (@ mort)',
-    'Mon-Perso : -614 PV (428 + 186) (® mort).','☠ Mon-Perso est morte !','Mon Perso est mort !']){
+    'Mon-Perso : -614 PV (428 + 186) (® mort).','Mon-Perso : -181 PV (@ mont).',
+    'Mon-Perso -25 PV (® mor).','☠ Mon-Perso est morte !','Mon Perso est mort !']){
     assert.equal(Combat.victim(message,party),party[0]);
   }
   assert.equal(Combat.victim('Peridot : -10 PV (mort).',party),party[2]);
@@ -15,7 +16,7 @@ test('Death notices match the whole nickname including accents and hyphens',()=>
 test('Similar names, chat, ordinary damage and ambiguous characters never remove a window',()=>{
   for(const message of ['Mon-Perso : -281 PV.','Mon-Perso lance Mort silencieuse.',
     'Pas-Mon-Perso : -1 PV (mort).','Un autre Mon-Perso est mort !','Solo : Je suis mort !',
-    'Mon-Perso : état Mort (infini)','Mon-Perso est mortel','Solo est mort ce tour']){
+    'Mon-Perso : état Mort (infini)','Mon-Perso : -181 PV (mont).','Mon-Perso est mortel','Solo est mort ce tour']){
     assert.equal(Combat.victim(message,party),undefined);
   }
   assert.equal(Combat.victim('Solo est mort !',[...party,{name:'Solo',id:'5'}]),undefined);
