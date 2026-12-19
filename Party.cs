@@ -37,6 +37,7 @@ namespace DofusPocket
             return 0;
         }
         internal readonly IntPtr Handle;
+        internal readonly uint ProcessId;
         internal string Key;
         public string id => Handle.ToInt64().ToString(CultureInfo.InvariantCulture);
         public string name {get;}
@@ -44,9 +45,10 @@ namespace DofusPocket
         public string label => Classes[breed];
         public bool ko {get; internal set;}
 
-        internal Character(IntPtr handle,string title)
+        internal Character(IntPtr handle,string title,uint processId=0)
         {
             Handle=handle;
+            ProcessId=processId;
             name="";
             var parts=Separator.Split((title??"").Trim());
             int start=parts.Length>0 && ClientTitle.IsMatch(parts[0]) ? 1 : 0;
@@ -79,7 +81,7 @@ namespace DofusPocket
             // Keep the two entries stable even when equal nicknames on different
             // servers swap z-order. Windows without a character are temporary.
             foreach(var c in next) {
-                var old=Members.Find(x=>x.Handle==c.Handle && string.Equals(x.name,c.name,StringComparison.OrdinalIgnoreCase));
+                var old=Members.Find(x=>x.Handle==c.Handle && x.ProcessId==c.ProcessId && string.Equals(x.name,c.name,StringComparison.OrdinalIgnoreCase));
                 c.ko=old!=null && old.ko;
                 c.Key=old!=null && used.Add(old.Key) ? old.Key : null;
             }

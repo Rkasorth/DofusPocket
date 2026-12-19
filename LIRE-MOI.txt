@@ -1,4 +1,4 @@
-DofusPocket 1.5 pour Windows x64
+DofusPocket 1.6 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -25,6 +25,12 @@ Les touches sont réservées dans toutes les applications tant que DOFUS
 est ouvert. Évite les lettres seules. Tu peux désactiver les raccourcis.
 Les raccourcis et l’ordre des pseudos restent sur ce PC, dans le fichier
 %LOCALAPPDATA%\DofusPocket\rotation.json.
+
+Pour quitter tous les comptes, ouvre Équipe → Fermer tous les DOFUS.
+Vérifie la liste et clique sur Tout fermer. Les fenêtres réduites et les
+personnages KO sont inclus. Échap annule. DofusPocket et le launcher
+restent ouverts. Si le jeu demande une confirmation, valide-la dans la
+fenêtre concernée. Le widget ne force pas l’arrêt du jeu.
 
 Combat
 Garde la détection et les messages de combat activés. Les raccourcis

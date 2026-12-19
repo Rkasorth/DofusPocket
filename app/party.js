@@ -2,6 +2,17 @@
 const Team=(()=>{
   let team={windows:[],active:'',previous:118,next:119,enabled:true};
   let editing,choice,drag,rowsKey='';
+  let closingVersion;
+  function askCloseGames(){
+    const list=team.windows;
+    if(!list.length) return;
+    closingVersion=team.rosterVersion;
+    $('closeGamesTitle').textContent=list.length===1?'Fermer la fenêtre DOFUS ?':
+      'Fermer les '+list.length+' fenêtres DOFUS ?';
+    $('closeGamesNames').textContent=list.map(nick).join(' · ');
+    $('confirmCloseLabel').textContent=list.length===1?'Fermer DOFUS':'Tout fermer';
+    $('closeGamesDialog').showModal();
+  }
   const special={8:'Retour',9:'Tab',13:'Entrée',32:'Espace',33:'Page ↑',34:'Page ↓',35:'Fin',36:'Début',
     37:'←',38:'↑',39:'→',40:'↓',45:'Insér.',46:'Suppr.',106:'Pavé *',107:'Pavé +',109:'Pavé −',110:'Pavé .',111:'Pavé /'};
   function keyLabel(chord){
@@ -180,6 +191,10 @@ const Team=(()=>{
   }
   function draw(){
     const list=team.windows,n=list.length;
+    if($('closeGamesDialog').open && closingVersion!==team.rosterVersion){
+      $('closeGamesDialog').close();
+      toast('La liste des fenêtres a changé. Fermeture annulée.');
+    }
     const key=JSON.stringify(list);
     if(key!==rowsKey){
       rowsKey=key;finishDrag(false);
@@ -190,6 +205,8 @@ const Team=(()=>{
       $('finishFight').hidden=!$('partySize').hidden;
       $('partyStrip').hidden=$('roster').hidden=$('partyTip').hidden=!n;
       $('partyEmpty').hidden=!!n;
+      $('closeGames').hidden=!n;
+      $('closeGamesLabel').textContent=n===1?'Fermer DOFUS':'Fermer tous les DOFUS';
       $('partyStrip').classList.toggle('many',n>5);
     }
     for(const elem of all('.face,.member')){
@@ -207,6 +224,7 @@ const Team=(()=>{
     $('keyPrev').textContent=prev;$('keyNext').textContent=next;
     $('prevHint').textContent=team.enabled?prev:'Désactivé';
     $('nextHint').textContent=team.enabled?next:'Désactivé';
+    $('keySettings').title=team.enabled?'Modifier les raccourcis · Précédent '+prev+' · Suivant '+next:'Raccourcis désactivés';
     $('keysEnabled').checked=team.enabled;
     $('defaultKeys').disabled=team.previous===118 && team.next===119;
     for(const id of ['partyWarning','keyWarning']){
@@ -218,6 +236,11 @@ const Team=(()=>{
       if(msg.issue && msg.issue!==team.issue) toast(msg.issue);
       team=msg;Combat.update(team.windows);draw();return true;
     }
+    if(msg.type==='closeGamesResult'){
+      toast(msg.failed?'Demande de fermeture impossible pour '+plural(msg.failed,'fenêtre')+'.':
+        'Fermeture demandée pour '+plural(msg.requested,'fenêtre')+' DOFUS.');
+      return true;
+    }
     if(msg.type==='keysSaved'){
       $('bindKey').close();toast('Raccourcis enregistrés.');return true;
     }
@@ -227,6 +250,13 @@ const Team=(()=>{
     return false;
   }
   function init(){
+    $('closeGames').onclick=askCloseGames;
+    $('cancelCloseGames').onclick=()=>$('closeGamesDialog').close();
+    $('confirmCloseGames').onclick=()=>{
+      if(!$('closeGamesDialog').open || closingVersion!==team.rosterVersion) return;
+      $('closeGamesDialog').close();
+      send('closeGames',null,{seq:closingVersion});
+    };
     $('finishFight').onclick=()=>Combat.finish();
     new ResizeObserver(revealActive).observe($('faces'));
     $('faces').onwheel=e=>{

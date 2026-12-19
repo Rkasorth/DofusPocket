@@ -318,10 +318,11 @@ const server=require('node:http').createServer((req,res)=>{
     await $('tabParty').click();
     await page.setViewportSize({width:424,height:554});
     assert.ok(await $('partyStrip').isHidden() && await $('partyEmpty').isVisible());
+    assert.ok(await $('closeGames').isHidden());
     const people=[['Mon-Perso',7,'Eniripsa'],['Deux',9,'Crâ'],['Trois',12,'Pandawa'],['Quatre',21,'Bellaphone']];
     const members=people.map(([name,breed,label],i)=>({name,breed,label,id:String(i+1)}));
-    const party=(windows,active='1',next=119)=>page.evaluate(msg=>receive(msg),
-      {type:'party',active,windows,previous:118,next,enabled:true,issue:''});
+    const party=(windows,active='1',next=119,rosterVersion=4)=>page.evaluate(msg=>receive(msg),
+      {type:'party',active,windows,rosterVersion,previous:118,next,enabled:true,issue:''});
     await party(members);
     const faces=page.locator('.face'),rows=page.locator('.member');
     assert.equal(await faces.count(),4);
@@ -342,6 +343,28 @@ const server=require('node:http').createServer((req,res)=>{
     assert.equal(await faces.nth(2).innerText(),'KO');
     assert.equal(await rows.nth(2).locator('.koToggle').getAttribute('aria-pressed'),'true');
     await shot('combat');
+    await $('closeGames').click();
+    assert.equal(await $('closeGamesTitle').textContent(),'Fermer les 4 fenêtres DOFUS ?');
+    assert.equal(await $('closeGamesNames').textContent(),'Mon-Perso · Deux · Trois · Quatre');
+    assert.ok(await $('cancelCloseGames').evaluate(b=>b===document.activeElement));
+    await shot('close-games');
+    await page.keyboard.press('Escape');
+    assert.ok(await $('closeGamesDialog').isHidden());
+    await $('closeGames').click();
+    await $('cancelCloseGames').click();
+    await $('closeGames').click();
+    await party(members.slice(0,1),'1',119,5);
+    assert.ok(await $('closeGamesDialog').isHidden());
+    assert.equal(await bridge('closeGames'),undefined);
+    assert.equal(await $('closeGamesLabel').innerText(),'Fermer DOFUS');
+    await party(knockedOut,'1',119,6);
+    await $('closeGames').click();
+    await party(knockedOut,'3',119,6);
+    await $('confirmCloseGames').click();
+    assert.deepEqual(await bridge('closeGames'),{type:'closeGames',arg:null,seq:6});
+    await page.evaluate(()=>receive({type:'closeGamesResult',requested:3,failed:1}));
+    assert.match(await $('toast').innerText(),/impossible pour 1 fenêtre/);
+    assert.equal(await bridge('close'),undefined);
     // A KO does not block direct selection or corrections.
     await faces.nth(2).click();
     assert.equal((await bridge('focus')).arg,'3');
@@ -398,6 +421,9 @@ const server=require('node:http').createServer((req,res)=>{
     const large=Array.from({length:12},(_,i)=>({...members[i%4],id:String(i+1)}));
     await party(large,'12');
     await page.setViewportSize({width:400,height:410});
+    await $('closeGames').click();
+    assert.ok(await $('closeGamesDialog').evaluate(d=>d.clientHeight<=innerHeight && d.scrollWidth===d.clientWidth));
+    await $('cancelCloseGames').click();
     await page.waitForFunction(()=>{
       const box=document.getElementById('faces').getBoundingClientRect();
       const active=document.querySelector('.face[aria-current=true]').getBoundingClientRect();

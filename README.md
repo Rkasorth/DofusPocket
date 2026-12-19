@@ -31,6 +31,12 @@ Le numéro de version du widget apparaît en bas à gauche, juste avant le point
 - Le titre Windows renseigne le pseudo et la classe. Dans le titre « Mon-Perso - Eniripsa - 3..8.4.9 - release », le pseudo reste « Mon-Perso ». Seuls les tirets entourés d’espaces séparent les champs. Une fenêtre sans personnage identifié reste accessible avec une icône générique. Deux personnages de même nom sur des serveurs différents peuvent échanger leur position après reconnexion.
 - Le fichier local `%LOCALAPPDATA%\DofusPocket\rotation.json` conserve l’ordre des pseudos et les raccourcis. Pour réinitialiser uniquement la rotation, ferme le widget et supprime ce fichier. L’application demande à Windows d’activer la fenêtre choisie sans transmettre de touche au jeu.
 
+### Fermer toutes les fenêtres DOFUS
+
+Dans **Équipe**, clique sur **Fermer tous les DOFUS**. La confirmation affiche le nombre de fenêtres et les personnages concernés, y compris ceux qui sont KO ou dont la fenêtre est réduite. **Tout fermer** envoie la demande de fermeture à toutes les fenêtres en même temps. **Annuler** ou **Échap** laisse le jeu ouvert. Si la liste change avant la confirmation, la demande est annulée.
+
+DofusPocket et le launcher restent ouverts. Tu retrouves ton ordre et tes raccourcis à la prochaine connexion. Si DOFUS demande une confirmation dans une fenêtre, termine la fermeture dans celle-ci. Le widget ne force pas l’arrêt du jeu.
+
 ### Personnages KO en combat
 
 La version 1.5 ignore les personnages KO dans les deux sens de la rotation, même quand tu rappelles DOFUS depuis une autre application. Avec un seul survivant, le raccourci peut le ramener au premier plan. Si tout le monde est KO, la fenêtre active reste en place. L’ordre enregistré ne change pas.

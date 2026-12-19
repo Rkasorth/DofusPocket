@@ -45,6 +45,7 @@
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="m13 3 8 8-3 1-5 4-1 5-9-9 5-1 4-5zM8 16l-5 5"/></symbol>
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M6 5.8a9 9 0 1 0 12 0"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v4l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-4l-1-2 2-3 2 .2z"/><circle cx="12" cy="12" r="3.5"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-2-6-2-10-1v14c4-1 8-1 10 1 2-2 6-2 10-1V5c-4-1-8-1-10 1v14"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 9h16l1 10q0 2-2 2H5q-2 0-2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
@@ -177,7 +178,10 @@
       <b>En attente de DOFUS</b>
       <p>Ouvre tes fenêtres de jeu. Chaque personnage apparaît ici dès que son nom est visible dans le titre.</p>
     </div>
-    <button id="keySettings" title="Modifier les raccourcis"><span>Précédent <kbd id="prevHint"></kbd></span><span>Suivant <kbd id="nextHint"></kbd></span><svg><use href="#i-gear"/></svg></button>
+    <div id="partyActions">
+      <button id="keySettings" title="Modifier les raccourcis"><span>Préc. <kbd id="prevHint"></kbd></span><span>Suiv. <kbd id="nextHint"></kbd></span><svg><use href="#i-gear"/></svg></button>
+      <button id="closeGames" aria-haspopup="dialog" hidden><svg><use href="#i-power"/></svg><span id="closeGamesLabel">Fermer tous les DOFUS</span></button>
+    </div>
     <p id="partyWarning" hidden></p>
   </section>
   <section id="config" hidden class="scroll">
@@ -211,6 +215,16 @@
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
+<dialog id="closeGamesDialog" aria-labelledby="closeGamesTitle" aria-describedby="closeGamesNames closeGamesNote">
+  <div class="kicker"><svg><use href="#i-power"/></svg>Fin de session</div>
+  <h2 id="closeGamesTitle"></h2>
+  <p id="closeGamesNames" class="scroll"></p>
+  <p id="closeGamesNote">Les personnages seront déconnectés, même en combat. DofusPocket et le launcher resteront ouverts.</p>
+  <div class="row">
+    <button id="cancelCloseGames" autofocus>Annuler</button>
+    <button id="confirmCloseGames"><svg><use href="#i-power"/></svg><span id="confirmCloseLabel">Tout fermer</span></button>
+  </div>
+</dialog>
 <dialog id="bindKey" aria-labelledby="bindTitle">
   <div class="kicker"><svg><use href="#i-team"/></svg>Raccourci clavier</div>
   <h2 id="bindTitle"></h2>

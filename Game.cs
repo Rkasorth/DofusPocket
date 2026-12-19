@@ -50,6 +50,8 @@ namespace DofusPocket
         static extern int GetWindowText(IntPtr window,StringBuilder value,int length);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
         [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window,int command);
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+        static extern bool PostMessage(IntPtr window,uint message,IntPtr wParam,IntPtr lParam);
 
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
@@ -87,13 +89,24 @@ namespace DofusPocket
             EnumWindows((hwnd,state)=>{
                 if(!IsWindowVisible(hwnd) || GetWindow(hwnd,4)!=IntPtr.Zero) return true; // GW_OWNER
                 if(!IsIconic(hwnd) && (!GetClientRect(hwnd,out var r) || r.Right<400 || r.Bottom<260)) return true;
-                if(!Client(hwnd)) return true;
+                if(!Client(hwnd) || GetWindowThreadProcessId(hwnd,out var pid)==0) return true;
                 var title=new StringBuilder(512);
                 GetWindowText(hwnd,title,title.Capacity);
-                found.Add(new Character(hwnd,title.ToString()));
+                found.Add(new Character(hwnd,title.ToString(),pid));
                 return true;
             },IntPtr.Zero);
             return found;
+        }
+
+        internal static bool RequestClose(Character member)
+        {
+            // Post to each game independently. A slow client or an in-game
+            // confirmation must not block other windows or freeze the widget.
+            const uint WM_CLOSE=0x0010;
+            var window=member.Handle;
+            return Client(window) && IsWindowVisible(window) && GetWindow(window,4)==IntPtr.Zero &&
+                GetWindowThreadProcessId(window,out var pid)!=0 && pid==member.ProcessId &&
+                PostMessage(window,WM_CLOSE,IntPtr.Zero,IntPtr.Zero);
         }
 
         internal static bool Focus(IntPtr window)

@@ -169,10 +169,27 @@ namespace DofusPocket
                     Key(widget,true,120);
                     await Active(web,expected);
                     Check(Game.GetForegroundWindow()!=reopened.Handle,"new key");
+                    // Use only our own test forms. A matching caption on a
+                    // non-game window must not make it a closing target.
+                    using(var other=new Form {Text="DOFUS - Launcher"}) {
+                        other.Show();
+                        a.WindowState=FormWindowState.Minimized;
+                        await web.ExecuteScriptAsync("document.querySelector('.koToggle').click()");
+                        await WindowsSmoke.Wait(web,"!!document.querySelector('.face.ko')");
+                        await web.ExecuteScriptAsync("$('closeGames').click();$('cancelCloseGames').click();send('closeGames',null,{seq:-1})");
+                        await WindowsSmoke.Wait(web,"$('toast').textContent.includes('Aucune fermeture')");
+                        Check(Handles.Count==4 && other.Visible,"cancelled or stale close");
+                        await web.ExecuteScriptAsync("$('closeGames').click()");
+                        await WindowsSmoke.Wait(web,"$('closeGamesDialog').open && $('closeGamesTitle').textContent.includes('4 fenêtres')");
+                        await web.ExecuteScriptAsync("$('confirmCloseGames').click()");
+                        await WindowsSmoke.Wait(web,"$('closeGames').hidden && $('partyEmpty').offsetHeight>0");
+                        Check(Handles.Count==0 && other.Visible && !widget.IsDisposed,"close only all game clients");
+                        Check(Read().names.SequenceEqual(after),"closing lost saved order");
+                    }
                 }
             }
             await WindowsSmoke.Wait(web,"$('partyStrip').hidden && !$('partyEmpty').hidden");
-            Console.WriteLine("Rotation OK: 4 windows, KO skip, manual focus, fight end, global shortcuts, wrap, reverse, pointer drag, close, reopen, saved hotkey.");
+            Console.WriteLine("Rotation OK: 4 windows, KO skip, manual focus, fight end, global shortcuts, wrap, reverse, pointer drag, close, reopen, saved hotkey, close all.");
         }
     }
 }

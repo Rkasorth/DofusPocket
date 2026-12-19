@@ -243,6 +243,7 @@ namespace DofusPocket
                         foreground.Start(); break;
                     case "move": rotation?.Move(msg.arg,msg.target); break;
                     case "focus": rotation?.Select(msg.arg); break;
+                    case "closeGames": rotation?.CloseGames(msg.seq); break;
                     case "ko": rotation?.SetKo(msg.arg,msg.target,msg.enabled); break;
                     case "finishFight": rotation?.FinishFight(); break;
                     case "binding": rotation?.Binding(msg.arg=="on"); break;

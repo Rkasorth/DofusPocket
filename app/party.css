@@ -53,7 +53,15 @@ nav button{flex:1 1 0;gap:5px;font-size:13px}
 .member[data-drop=before]{box-shadow:0 -3px var(--mint)}
 #partyEmpty{margin:10px 0 auto;text-align:center;padding:26px 18px}
 #partyEmpty svg{display:block;width:32px;height:32px;color:var(--mint);margin:0 auto 12px}
-#keySettings{display:flex;justify-content:space-between;gap:6px;background:#18282d;padding:10px 12px;color:var(--soft);font-size:12px;font-weight:500;margin-top:8px;min-height:42px}
+#partyActions{display:flex;gap:8px;flex:none;margin-top:8px}
+#keySettings{display:flex;flex:1;min-width:0;justify-content:space-between;gap:5px;background:#18282d;padding:9px;color:var(--soft);font-size:12px;font-weight:500;min-height:42px}
+#closeGames{font-size:12px;gap:6px;color:#ffb7a9;background:#322429;border:1px solid #5c393b}
+#closeGames:hover{background:#502e33;border-color:#a85553;color:#ffded8}
+#closeGames svg{width:16px;height:16px}
+#closeGamesDialog .kicker{color:#ffb7a9}
+#closeGamesNames{max-height:22vh;overflow-wrap:anywhere;background:#0f1e22;padding:10px;border-radius:8px;color:var(--bright);font-weight:600}
+#confirmCloseGames{background:#ffad9e;color:#421917}
+#confirmCloseGames:hover{background:#ffc5b9}
 #keySettings span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #keySettings svg{width:16px;height:16px}
 kbd{font:600 12px 'Segoe UI',sans-serif;color:var(--bright);padding:2px 6px;background:#2a3f45;border:1px solid #425c65;border-radius:5px;margin-left:4px}

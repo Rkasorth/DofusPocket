@@ -36,6 +36,7 @@ namespace DofusPocket
         readonly WinEvent onForeground;
         readonly IntPtr hook;
         IntPtr last=IntPtr.Zero;
+        int rosterVersion;
         DateTime nextScan,retry;
         bool disposed,registered,binding;
         string previousState,issue="";
@@ -92,6 +93,11 @@ namespace DofusPocket
         {
             nextScan=DateTime.UtcNow.AddMilliseconds(650);
             var members=Game.Windows();
+            // Confirmation applies to the same clients even if focus, KO
+            // status or order changes while the dialog is open.
+            if(members.Count!=party.Members.Count || members.Any(c=>!party.Members.Any(
+                x=>x.Handle==c.Handle && x.ProcessId==c.ProcessId && x.name==c.name && x.breed==c.breed)))
+                rosterVersion++;
             // Ignore z-order. Switching a window must never reshuffle the team.
             party.Update(members.OrderBy(c=>c.Handle.ToInt64()));
             if(!party.Remembered.SequenceEqual(settings.names??Array.Empty<string>())) Save();
@@ -114,7 +120,7 @@ namespace DofusPocket
                 }
             }
             var active=playing || foreground==handle ? last.ToInt64().ToString() : "";
-            var packet=new {type="party",windows=party.Members,active,settings.previous,settings.next,settings.enabled,issue};
+            var packet=new {type="party",windows=party.Members,rosterVersion,active,settings.previous,settings.next,settings.enabled,issue};
             var signature=json.Serialize(packet);
             if(signature!=previousState) {previousState=signature;send(packet);}
         }
@@ -147,6 +153,16 @@ namespace DofusPocket
         internal void Select(string id)
         {
             Scan();Focus(party.Members.Find(c=>c.id==id));
+        }
+        internal void CloseGames(int confirmedVersion)
+        {
+            Refresh(true);
+            if(confirmedVersion!=rosterVersion || party.Members.Count==0) {
+                Error("La liste des fenêtres a changé. Aucune fermeture demandée.");
+                return;
+            }
+            int requested=party.Members.Count(Game.RequestClose);
+            send(new {type="closeGamesResult",requested,failed=party.Members.Count-requested});
         }
         internal void SetKo(string id,string name,bool value)
         {
