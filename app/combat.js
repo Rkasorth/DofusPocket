@@ -81,7 +81,7 @@ const Combat=(()=>{
 
   // Locate the white centered title on the pale lavender results header.
   function header({data,width,height}){
-    const x0=Math.floor(width*.2), x1=width-x0, w=x1-x0;
+    const x0=Math.floor(Math.max(width*.2,width*.5-height*.135)), x1=width-x0, w=x1-x0;
     let top=-1,first,last;
     for(let y=0;y<height;y++){
       let light=0,white=0;
@@ -94,7 +94,7 @@ const Combat=(()=>{
         if(top<0){top=y;first=last=null;}
         if(white>w*.04){first??=y;last=y;}
       }else{
-        if(top>=0 && first!=null && last-first>4 && y-top>height*.035 && y-top<height*.15){
+        if(top>=0 && first!=null && last-first>4 && y-top>height*.017 && y-top<height*.15){
           const margin=Math.floor((y-top)*.13);
           return {x:x0,right:x1,top:top+margin,bottom:y-margin-1};
         }
@@ -138,25 +138,28 @@ const Combat=(()=>{
     return line;
   }
 
-  async function inspect(msg,windows,guard=()=>true){
+  async function inspect(msg,windows,guard=()=>true,readKo=true,details=false){
     const panel=await pixels(msg.panel),fighting=timeline(panel);
     const log=msg.log?await pixels(msg.log):panel;
     const {red,gold}=bands(log,!!msg.log);
     if(msg.result){
       const result=await pixels(msg.result),row=header(result);
-      if(row && endText(await readLine(result,row,true))) return {ended:true};
+      if(row && endText(await readLine(result,row,true))){
+        const report=details?await BattleReport.parse(result,row,windows,reader).catch(()=>({})):null;
+        return {ended:true,report};
+      }
     }
     // Work backwards: a previous fight's damage often remains visible
     // during placement. A more recent "Combat terminé" supersedes it.
     const events=[];
-    for(const row of red.slice(-12).reverse()){
+    for(const row of readKo?red.slice(-12).reverse():[]){
       if(!guard()) return;
       const member=victim(await readLine(log,row),windows)||victim(await readLine(log,row,false,136),windows);
       if(member) events.push({member,y:row.top});
     }
     const dead=new Set();
     let end=-1;
-    if(events.length || (msg.result && !fighting)){
+    if(events.length || ((msg.checkEnd || msg.result) && !fighting)){
       const first=events.at(-1)?.y??-1;
       for(const row of gold.slice(-18).reverse()){
         if(!guard()) return;
@@ -171,13 +174,13 @@ const Combat=(()=>{
 
   let members=[],seq=0,timer,watchdog,roster='';
   const exempt=new Set(),previousFight=new Set();
-  const running=()=>host && settings.auto && settings.detectKo && !picking &&
-    (members.filter(w=>w.name).length>=2 || members.some(w=>w.ko));
+  const koEnabled=()=>settings.detectKo && (members.filter(w=>w.name).length>=2 || members.some(w=>w.ko));
+  const running=()=>host && settings.auto && !picking && members.some(w=>w.name);
   function schedule(delay){
     clearTimeout(timer);
     if(running()) timer=setTimeout(()=>{
       const ticket=++seq;
-      send('combatScan',null,{seq:ticket,c:settings.c,enabled:members.some(w=>w.ko)||exempt.size>0});
+      send('combatScan',null,{seq:ticket,c:settings.c,enabled:Session.timing()||members.some(w=>w.ko)||exempt.size>0});
       watchdog=setTimeout(()=>{if(seq===ticket){reader.stop();restart();}},12000);
     },delay);
   }
@@ -213,10 +216,15 @@ const Combat=(()=>{
     const current=()=>msg.seq===seq && running();
     if(!current()) return;
     try{
-      if(!msg.panel || !members.some(w=>w.id===msg.game && w.name)) return;
-      const result=await inspect(msg,members,current);
+      const player=msg.panel && members.find(w=>w.id===msg.game && w.name);
+      const at=Date.now();
+      Session.focus(player?.name,at);
+      if(!player) return;
+      const result=await inspect(msg,members,current,koEnabled(),Session.timing());
       if(!current() || !result) return;
-      if(result.ended){finish();return;}
+      Session.observe(result,player.name,at);
+      if(result.ended){if(members.some(w=>w.ko)||exempt.size) finish();return;}
+      if(!koEnabled()) return;
       if(result.afterEnd || (result.fighting && !result.dead.length)) previousFight.clear();
       for(const w of result.dead){
         if(!w.ko && !exempt.has(key(w)) && !previousFight.has(key(w)))

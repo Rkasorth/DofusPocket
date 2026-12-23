@@ -1,4 +1,4 @@
-DofusPocket 1.7 pour Windows x64
+DofusPocket 1.8 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -6,6 +6,21 @@ DofusPocket 1.7 pour Windows x64
    La lecture démarre quand tu reviens dans le jeu. L’épingle en haut
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
+
+Stats et records
+Clique sur Stats en haut. En combat, le bouton affiche le chrono.
+Garde la barre des combattants visible et laisse le bilan de fin ouvert
+quelques secondes dans la vue Personnage. Le temps lu sur ce bilan
+remplace le chrono, qui peut inclure le placement. Les XP et les kamas
+sont estimés pour les personnages reconnus sur les lignes du bilan.
+Un changement de personnage conserve le même combat.
+
+Seules les victoires comptent pour les records de combat par donjon
+et par salle identifiée. Le crayon permet de confirmer le résultat,
+de préciser le lieu ou de modifier le temps. Tu peux aussi démarrer
+le chrono manuellement. Termine le combat avant de fermer le widget.
+Nouvelle session archive la session en cours. Le profil local garde
+30 sessions et conserve les records plus anciens.
 
 Équipe
 Même depuis ton navigateur ou une autre application, utilise F8 pour
@@ -72,7 +87,19 @@ Ne place pas le compagnon par-dessus les titres à lire.
 La loupe recherche un donjon, un boss, un Dofus ou une quête même sans lancer le jeu.
 Les liens s’ouvrent dans ton navigateur par défaut uniquement après un clic.
 
+Clique sur Quêtes à côté d’un donjon détecté ou recherché pour voir
+les quêtes liées. Les filtres utilisent les personnages cochés dans
+Avancée. Vérifie les prérequis et les événements dans les guides.
+
 Courses
+Dans Guides ou Avancée, clique sur le panier à côté de la quête.
+Vérifie les ressources, choisis le nombre de personnages et valide.
+L’option de stock compte les sacs et banques enregistrés pour tous tes
+personnages. La liste reprend les objets connus et les quantités lues.
+Quand il manque une rubrique « À prévoir », le panier peut consulter
+la page publique de la quête sur Dofus pour les Noobs.
+Clique sur un nom de ressource pour le copier seul dans le presse-papiers.
+
 Colle par exemple ces deux lignes, puis clique sur Créer ma liste.
 
 - 1 x Tige de Bambouto.

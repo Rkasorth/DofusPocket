@@ -15,6 +15,7 @@ https://api.dofusdb.fr/dungeons
 Dofus pour les Noobs
 https://www.dofuspourlesnoobs.com/donjons.html
 https://www.dofuspourlesnoobs.com/sitemap.xml
+Liens entre donjons et quêtes et quantités de la rubrique « À prévoir ».
 Les pages et les illustrations des guides restent sur le site de leurs auteurs.
 
 Microsoft WebView2 SDK
@@ -43,7 +44,7 @@ https://www.dofuspourlesnoobs.com/les-dofus.html
 https://api.dofusdu.de/dofus3/v1/fr/items/equipment/all
 https://api.dofusdu.de/dofus3/v1/fr/items/resources/all
 https://api.dofusdu.de/dofus3/v1/fr/items/consumables/all
-Quêtes, traductions françaises, succès et critères des objectifs
+Quêtes, traductions françaises, succès, objectifs, recettes et cartes des donjons
 https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9
 Les noms et visuels du jeu appartiennent à Ankama. DofusPocket utilise
 un index de comparaison calculé à partir des icônes.

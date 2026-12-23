@@ -38,11 +38,16 @@ const Vault=(()=>{
     return body;
   }
   function update(action,redraw=true){
+    const before=data;
     try{
       if(locked) throw Error('Sauvegarde illisible. Écriture suspendue pour préserver tes données.');
       data=A.transact(data,action,localStorage);
     }catch(e){error(e.name==='QuotaExceededError'?'Espace de stockage insuffisant.':e.message);return false;}
     send('saveAccounts',JSON.stringify(data));
+    let completed=0;
+    for(const [k,p] of people()) for(const [q,v] of Object.entries(p.quests))
+      if(v===2 && before.people[k]?.quests[q]!==2) completed++;
+    Session.changes(completed,Number(data.moves[0]?.now!==before.moves[0]?.now));
     if(redraw) draw();
     return true;
   }
@@ -168,6 +173,7 @@ const Vault=(()=>{
         if(group.length>1) title.append(el('small','','Une des '+group.length+' quêtes de classe ou variantes'));
         const select=group.length>1?choose(group.map(q=>[q,journal.quests[q]]),group[0],'Quête à renseigner'):null;
         if(select) title.append(select);else title.append(el('span','',journal.quests[group[0]]));
+        title.append(Errands.cart(()=>select?+select.value:group[0],journal.quests[group[0]]));
         for(const [key,p] of profiles){
           const state=Math.max(...group.map(q=>p.quests[q]||0)),cell=tr.insertCell();
           const btn=button(['—','•','✓'][state],()=>{

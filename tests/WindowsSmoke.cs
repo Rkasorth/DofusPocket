@@ -82,7 +82,28 @@ namespace DofusPocket
                     await web.ExecuteScriptAsync("document.getElementById('tabGuides').click()");
                     await Wait(web,"innerWidth<550 && view==='guides'");
                     if(widget.Size!=size) throw new Exception("Compact size was not restored.");
-                    Console.WriteLine("Windows widget, OCR, focus, equipment worker and isolated import OK.");
+                    await Wait(web,"!!Vault.journal && Vault.catalog.size>1000");
+                    await web.ExecuteScriptAsync("$('linkedQuests').click()");
+                    await Wait(web,"$('errandBox').open && $('errandBody').textContent.includes('Revenons à nos bouftons')");
+                    await web.ExecuteScriptAsync("$('closeErrand').click();$('query').value='regrets eternailes';drawSearch()");
+                    await Wait(web,"!!document.querySelector('#results .cart')");
+                    await web.ExecuteScriptAsync("document.querySelector('#results .cart').click()");
+                    await Wait(web,"$('errandBox').open && $('errandBody').textContent.includes('Tige de Bambouto')");
+                    await web.ExecuteScriptAsync("document.querySelector('#errandActions .primary').click()");
+                    await Wait(web,"view==='list' && document.querySelector('#rows .copyItem')?.textContent==='Tige de Bambouto'");
+                    await web.ExecuteScriptAsync("$('sessionLink').click()");
+                    await Wait(web,"view==='stats' && innerWidth>=575");
+                    await web.ExecuteScriptAsync(@"(()=>{
+                        const now=Date.now();
+                        Session.observe({fighting:true},'Premier',now-57000);
+                        Session.observe({fighting:true},'Second',now-56000);
+                        Session.observe({ended:true,report:{ms:57000,outcome:'win'}},'Premier',now);
+                        document.querySelector('[data-stat=records]').click();
+                    })()");
+                    await Wait(web,"$('sessionLog').textContent.includes('00:57') && $('sessionLog').textContent.includes('Cour du Bouftou Royal')");
+                    await web.ExecuteScriptAsync("$('tabGuides').click();$('clear').click()");
+                    await Wait(web,"innerWidth<550 && view==='guides'");
+                    Console.WriteLine("Windows widget, OCR, focus, equipment, shopping, timer, records and isolated import OK.");
                     await RotationSmoke.Run(widget,web,profile);
                     result=0;
                 } catch(Exception ex) {

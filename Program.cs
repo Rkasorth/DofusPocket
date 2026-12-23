@@ -181,6 +181,29 @@ namespace DofusPocket
             Send(new {type="huz",content});
         }
 
+        async Task ReadRequirements(Command cmd)
+        {
+            // Only the selected public guide path leaves the widget.
+            var seq=cmd.seq;
+            string section=null;
+            if(cmd.arg!=null && Regex.IsMatch(cmd.arg,@"\A[a-z0-9_-]{1,230}\.html\z")) {
+                try {
+                    using(var handler=new System.Net.Http.HttpClientHandler { AllowAutoRedirect=false,UseCookies=false })
+                    using(var client=new System.Net.Http.HttpClient(handler) {
+                        Timeout=TimeSpan.FromSeconds(9),MaxResponseContentBufferSize=3*1024*1024 }) {
+                        var bytes=await client.GetByteArrayAsync("https://www.dofuspourlesnoobs.com/"+cmd.arg);
+                        var text=System.Text.Encoding.UTF8.GetString(bytes);
+                        var marker=Regex.Match(text,@"(?:[àa]|&agrave;)\s+pr(?:é|&eacute;)voir\s*:?",RegexOptions.IgnoreCase);
+                        if(marker.Success) {
+                            int length=Math.Min(50000,text.Length-marker.Index);
+                            section=System.Net.WebUtility.HtmlDecode(text.Substring(marker.Index,length));
+                        }
+                    }
+                } catch(Exception) { /* Keep the bundled objectives available offline. */ }
+            }
+            Send(new {type="requirements",seq,section});
+        }
+
         void ImportBook(string url)
         {
             if(!BookWindow.Valid(url)) {Send(new {type="bookError"});return;}
@@ -273,6 +296,7 @@ namespace DofusPocket
                     case "binding": rotation?.Binding(msg.arg=="on"); break;
                     case "keys": rotation?.Configure(msg.previous,msg.next,msg.enabled); break;
                     case "refreshHuz": await RefreshHuz(); break;
+                    case "requirements": await ReadRequirements(msg); break;
                     case "visitHuz":
                         Process.Start(new ProcessStartInfo("https://huzounet.fr/equipments") { UseShellExecute=true });
                         break;
@@ -325,7 +349,7 @@ namespace DofusPocket
                 using(var result=cmd.enabled ? Game.Copy(handle,Game.CombatResult(area),mask) : null) {
                     var packet=await Task.Run(()=>new {type="combatFrame",seq,game,
                         panel=Game.Encode(panel),log=custom==null?null:Game.Encode(custom),
-                        result=result==null?null:Game.Encode(result)});
+                        checkEnd=cmd.enabled,result=Game.MayShowResult(result)?Game.Encode(result):null});
                     if(watching && pending==null && Game.GetForegroundWindow()==handle) Send(packet);
                     else Send(idle);
                 }

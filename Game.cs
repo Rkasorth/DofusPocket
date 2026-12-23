@@ -158,8 +158,26 @@ namespace DofusPocket
         }
         internal static Rectangle CombatResult(Rectangle game)
         {
-            int width=Math.Min(game.Width,(int)(game.Height*.33));
-            return new Rectangle(game.Left+(game.Width-width)/2,game.Top+(int)(game.Height*.05),width,(int)(game.Height*.39));
+            int width=Math.Min(game.Width,(int)(game.Height*1.02));
+            return new Rectangle(game.Left+(game.Width-width)/2,game.Top+(int)(game.Height*.05),width,(int)(game.Height*.75));
+        }
+
+        // Skip encoding the large results region on ordinary fight frames.
+        // The WebView still checks the complete title and reads it with OCR.
+        internal static bool MayShowResult(Bitmap image)
+        {
+            if(image==null) return false;
+            int span=Math.Min(image.Width/4,image.Height/8);
+            int step=Math.Max(1,image.Height/160);
+            for(int y=0;y<image.Height;y+=step) {
+                int pale=0;
+                for(int i=-5;i<=5;i++) {
+                    var c=image.GetPixel(image.Width/2+span*i/5,y);
+                    if(c.B>215 && c.R>135 && Math.Abs(c.R-c.G)<32 && c.B>=c.R-5) pale++;
+                }
+                if(pale>=4) return true;
+            }
+            return false;
         }
 
         internal static Bitmap Copy(IntPtr window, Rectangle area, Rectangle cover)

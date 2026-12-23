@@ -8,6 +8,22 @@ Extrais le ZIP complet et lance **DofusPocket.exe**. Laisse le dossier `app`, le
 
 La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). L’exécutable est non signé. L’application ne requiert ni droits administrateur ni compte.
 
+## Stats et records de combat
+
+Clique sur **Stats** en haut. Pendant un combat, le bouton affiche le chrono, quel que soit l’onglet ouvert. Le temps sur DOFUS correspond au temps observé avec un personnage au premier plan et la détection active. Le compteur de quêtes indique les nouvelles validations enregistrées dans Avancée, y compris les quêtes anciennes découvertes pendant un scan. Les transferts comptés sont ceux que tu enregistres dans Banque.
+
+- **Combats** regroupe tes fenêtres dans un seul combat. La détection utilise la barre des combattants en bas à gauche. Laisse le bilan « Combat terminé » visible quelques secondes sur la vue Personnage. Sa durée remplace le chrono du widget qui peut inclure le placement. Les gains en XP et en kamas sont des estimations pour les personnages reconnus parmi tes fenêtres ouvertes. Une ligne manquée peut réduire le total.
+- **Records par donjon** conserve le combat victorieux le plus rapide par donjon et par salle reconnue. Une victoire peut être lue sur le bilan ou indiquée à la main. Un résultat incertain reste **À confirmer**. Clique sur le crayon pour corriger le résultat, le lieu ou la durée. Pour une interface déplacée, utilise **Démarrer** puis **Terminer**. **Ignorer** annule le chrono.
+- **Historique** conserve les 30 dernières sessions sur ce PC et les meilleurs temps au-delà. Une session commence à l’ouverture du widget ou avec **Nouvelle session**. Les combats en cours sont temporaires. Termine-les avant de quitter. Les statistiques restent dans le profil WebView2, séparément de la sauvegarde des inventaires.
+
+## Quêtes par donjon et courses
+
+Dans **Guides**, ouvre **Quêtes** à côté du donjon détecté ou d’un résultat de recherche. Les filtres **En cours** et **À terminer** utilisent les personnages cochés dans **Avancée**. Le catalogue de la v1.8 relie 342 quêtes à 135 entrées de donjons ou boss. Il indique les objectifs de victoire, les âmes à rapporter, les étapes sur place et les liens signalés dans les guides. Certains objectifs sont facultatifs ou événementiels. Les variantes Aventure ont leurs propres fiches.
+
+Le bouton panier d’une quête ouvre un aperçu depuis **Guides**, la liste du donjon ou **Avancée**. Décoche les ressources inutiles, choisis le nombre de personnages et ajoute la sélection. L’option de stock compte les quantités enregistrées dans les sacs et les banques de tous les personnages, même déconnectés. Vérifie les relevés en cas de banque partagée. Le bouton **Équipe** utilise le nombre de personnages cochés dans Avancée.
+
+L’application inclut 685 listes hors ligne. Quand la rubrique « À prévoir » manque dans l’index, le bouton panier peut consulter la page publique de la quête sur Dofus pour les Noobs. La requête utilise le chemin du guide, sans les noms des personnages ni leur inventaire. Seuls les objets du catalogue avec des quantités reconnues sont proposés. Vérifie les étapes déjà faites, les choix et les objets de quête dans le guide. Tu peux toujours coller une liste à la main.
+
 ## Avancée et Banque
 
 **Personnages** mémorise les pseudos des fenêtres DOFUS, y compris après leur fermeture. Tu peux aussi entrer un pseudo à la main. Coche les personnages à comparer dans Avancée. La recherche Banque inclut tous les personnages mémorisés. Deux personnages homonymes sur des serveurs différents ont la même fiche, car le titre de la fenêtre ne contient pas le serveur. La lecture directe est bloquée si deux fenêtres ouvertes portent le même nom.
@@ -76,7 +92,7 @@ Dans **Courses**, colle des lignes comme celles-ci et clique sur **Créer ma lis
 - 1 x Tête de mort.
 ```
 
-La colonne numérique indique ton stock. La case complète la quantité demandée. Décocher restaure le stock partiel précédent. Le bouton **Ajouter** additionne les doublons et conserve les quantités déjà saisies. **Copier les manquants** ne reprend que ce qui reste à trouver. Une ligne avec un simple nom vaut une unité. Vérifie la liste avant de faire les achats.
+Clique sur le nom d’une ressource pour copier son nom seul dans le presse-papiers. La colonne numérique indique ton stock. La case complète la quantité demandée. Décocher restaure le stock partiel précédent. Le bouton **Ajouter** additionne les doublons et conserve les quantités déjà saisies. **Copier les manquants** ne reprend que ce qui reste à trouver. Une ligne avec un simple nom vaut une unité. Vérifie la liste avant de faire les achats.
 
 ## Comparer deux équipements
 
@@ -135,6 +151,8 @@ dotnet build -c Release -p:PocketSmoke=true -o dist/check
 ```
 
 Pour actualiser les liens, utilise Python 3, lxml et curl. La commande `python tools/index_guides.py` utilise le cache de téléchargement `.cache/`. Renomme ce dossier au préalable pour obtenir des données fraîches. Contrôle la différence Git et relance les tests avant de reconstruire l’application.
+
+Après la génération des collections, `python tools/index_errands.py --download-guides` prépare l’index des donjons et des courses avec les objectifs, recettes et cartes DOFUS 3.8.4.9 et les rubriques des guides principaux. Sans cette option, seules les pages déjà en cache sont utilisées. Les fichiers HTML restent dans le cache local.
 
 Pour reconstruire les builds PvM, exécute `node tools/index_huz.cjs` avec curl disponible. Le script refuse une réponse partielle ou un objet inconnu. Les données du sac utilisent les mêmes empreintes que les objets équipés.
 

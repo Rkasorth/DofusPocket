@@ -26,6 +26,11 @@
 <script defer src="collection-scan.js"></script>
 <script defer src="collections.js"></script>
 <script defer src="recorder.js"></script>
+<link rel="stylesheet" href="session.css">
+<script defer src="ledger.js"></script>
+<script defer src="battle-report.js"></script>
+<script defer src="session.js"></script>
+<script defer src="errands.js"></script>
 <script defer src="ui.js"></script>
 </head>
 <body>
@@ -69,6 +74,9 @@
 </svg>
 <header>
   <div class="wordmark"><img src="compass.svg" alt="">Dofus<span>Pocket</span></div>
+  <button id="sessionLink" aria-label="Statistiques de session et chrono" title="Statistiques, chrono et records">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6M12 2v4m6 2 2-2m-8 8 3-4"/></svg><span id="miniTime">Stats</span>
+  </button>
   <button id="pin" title="Toujours au premier plan" aria-label="Toujours au premier plan"><svg><use href="#i-pin"/></svg></button>
   <button id="settings" title="Réglages" aria-label="Réglages"><svg><use href="#i-gear"/></svg></button>
   <button id="minimize" title="Réduire" aria-label="Réduire"><svg><use href="#i-min"/></svg></button>
@@ -98,7 +106,8 @@
       <article class="dungeon">
         <div class="kicker"><svg><use href="#i-d"/></svg>Donjon</div>
         <h1 id="dungeonTitle">En attente du jeu</h1>
-        <button id="dungeonLink" class="primary" hidden>Ouvrir le guide<svg><use href="#i-open"/></svg></button>
+        <div class="dungeonLinks"><button id="dungeonLink" class="primary" hidden>Ouvrir le guide<svg><use href="#i-open"/></svg></button>
+          <button id="linkedQuests" hidden>Quêtes</button></div>
         <button data-pick="d" id="pickD"><svg><use href="#i-target"/></svg>Cadrer le nom</button>
       </article>
       <div class="row sectionhead">
@@ -176,6 +185,23 @@
       <div id="differences"></div>
     </div>
   </section>
+  <section id="stats" class="vault" hidden>
+    <div class="vbar"><h2>Ma session</h2><small id="sessionSince"></small><button id="newSession">Nouvelle session</button></div>
+    <div class="sessionScroll scroll">
+      <article class="chrono-card">
+        <div class="chrono-top"><div><div class="kicker">Temps de combat</div><b id="chrono">00:00.0</b></div>
+          <div class="play-col"><small>Temps sur DOFUS</small><b id="activeTime">00:00</b></div></div>
+        <div class="vbar"><div class="grow"><b id="chronoPlace"></b><small id="timerOrigin"></small></div>
+          <button id="chronoCancel" hidden>Ignorer</button><button id="chronoAction" class="primary">Démarrer</button></div>
+      </article>
+      <div id="metrics"></div>
+      <p id="statNote"></p>
+      <div id="playTimes"></div>
+      <div class="vbar logTabs"><button data-stat="fights">Combats</button><button data-stat="records">Records par donjon</button>
+        <button data-stat="history">Historique</button></div>
+      <div id="sessionLog"></div>
+    </div>
+  </section>
   <section id="progress" class="vault" hidden>
     <div class="vbar"><h2>Avancée</h2><button id="rosterProgress">Personnages</button>
       <button id="scanQuests" class="primary">Scanner les quêtes</button></div>
@@ -242,6 +268,11 @@
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
+<dialog id="errandBox" class="vault" aria-labelledby="errandName">
+  <div class="vbar"><h2 id="errandName"></h2><button id="closeErrand" aria-label="Fermer">✕</button></div>
+  <div id="errandBody" class="vbody"></div>
+  <div id="errandActions" class="vbar"></div>
+</dialog>
 <dialog id="vaultBox" class="vault" aria-labelledby="vaultHeading">
   <div class="vbar"><h2 id="vaultHeading"></h2><button id="closeVault" aria-label="Fermer">✕</button></div>
   <div id="vaultContent" class="vbody"></div><p id="vaultError" role="alert" hidden></p>
