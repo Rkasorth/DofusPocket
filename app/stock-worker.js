@@ -16,7 +16,7 @@ function shelves(frame,paired,db){
   if(paired) return CollectionScan.bank(frame);
   const equipped=Inventory.scan(frame,db);
   if(!equipped) return null;
-  const bag=Bag.locate(frame,equipped.area);
+  const bag=Bag.locate(frame,equipped.area,true);
   return {bag:bag||[],worn:equipped.area.boxes,readings:equipped.readings};
 }
 function read(frame,paired,db){
@@ -25,6 +25,7 @@ function read(frame,paired,db){
   const result=[];
   for(const place of ['bank','bag','worn']){
     for(const [i,box] of (grid[place]||[]).entries()){
+      if(!CollectionScan.complete(frame,box)) continue;
       if(place==='worn'){
         const m=grid.readings[i];
         if(m.candidates.length && m.candidates[0].error<.85)

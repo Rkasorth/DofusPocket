@@ -101,6 +101,12 @@ namespace DofusPocket
                         document.querySelector('[data-stat=records]').click();
                     })()");
                     await Wait(web,"$('sessionLog').textContent.includes('00:57') && $('sessionLog').textContent.includes('Cour du Bouftou Royal')");
+                    await web.ExecuteScriptAsync("$('tabProgress').click()");
+                    await Wait(web,"Array.from(document.querySelectorAll('.egg-card')).some(b=>b.textContent.includes('Dofus des Veilleurs') && b.querySelector('img')?.naturalWidth>0)");
+                    await web.ExecuteScriptAsync("$('huntsView').click()");
+                    await Wait(web,"document.querySelectorAll('.hunt-row').length===306");
+                    await web.ExecuteScriptAsync("document.querySelector('.hunt-row input').click()");
+                    await Wait(web,"$('huntOcre').textContent==='1 / 286' && $('huntTotal').textContent==='1'");
                     await web.ExecuteScriptAsync("$('tabGuides').click();$('clear').click()");
                     await Wait(web,"innerWidth<550 && view==='guides'");
                     Console.WriteLine("Windows widget, OCR, focus, equipment, shopping, timer, records and isolated import OK.");

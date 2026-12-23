@@ -5,6 +5,36 @@ const Errands=require('../app/errands.js');
 const place={path:'cour-du-bouftou-royal.html',room:'2'};
 const fighting={fighting:true};
 
+test('French chat credits quest and achievement rewards exactly once per character, separately from combat',()=>{
+  const {parse}=require('../app/rewards');
+  const lines=['[11:24] (Info) Quête terminée : [Bien débuter]',
+    "[11:24] Vous avez gagné 12 045 points d’expérience.",
+    'Vous avez gagné 1 000 kamas.', 'Succès déverrouillé : [Voyage]',
+    'Vous avez gagné 10 000 points', "d'expérience.",'Vous avez gagné 30 kamas.'];
+  const credits=parse(lines);
+  assert.equal(credits.length,2);
+  assert.equal(credits[0].type,'quest');
+  assert.equal(credits[1].type,'achievement');
+  assert.deepEqual(parse(['Vous avez gagné 32 kamas.','Combat terminé']),[]);
+  assert.deepEqual(parse(['Quête terminée : X','Vous avez gagné 1 200 XP.','Combat terminé']),[]);
+  assert.deepEqual(parse(['Quête terminée : X','Votre guilde a gagné 20 XP.','Moi : Vous avez gagné 100 kamas.','Vous avez gagné 12 12 XP.']),[]);
+  const t=Ledger.create(null,1000);
+  t.start(1200,place);t.finish(4000,{outcome:'win',xp:1500,kamas:20});
+  assert.equal(t.credit('A',parse(lines.slice(0,2)),6000),true);
+  assert.equal(t.credit('A',credits,7000),true);
+  assert.equal(t.credit('A',credits,9000),false);
+  assert.equal(t.credit('B',credits,12000),true);
+  const sum=Ledger.total(t.db.current);
+  assert.equal(sum.xp,45590);assert.equal(sum.kamas,2080);
+  assert.equal(sum.count,1);assert.equal(t.db.current.rewards.length,4);
+  assert.ok(!JSON.stringify(t.db).includes('Bien débuter'));
+  t.db.current.rewards[0].ignored=true;
+  assert.equal(Ledger.total(t.db.current).kamas,1080);
+  const restored=Ledger.create(JSON.stringify(t.db),14000);
+  assert.equal(restored.credit('A',credits,15000),false);
+  assert.equal(Ledger.total(restored.db.current).xp,0);
+});
+
 test('One timer follows multiple windows and uses the duration of the result panel',()=>{
   const t=Ledger.create(null,0);
   t.observe(fighting,'Un',place,1000);

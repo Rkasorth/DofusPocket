@@ -133,7 +133,7 @@ const Combat=(()=>{
     ctx.putImageData(img,14,14);
     const line=await reader.read(canvas);
     // Keep only a few reads in memory, never the pixels.
-    if(cache.size>=32) cache.delete(cache.keys().next().value);
+    if(cache.size>=128) cache.delete(cache.keys().next().value);
     cache.set(hash,line);
     return line;
   }
@@ -142,11 +142,28 @@ const Combat=(()=>{
     const panel=await pixels(msg.panel),fighting=timeline(panel);
     const log=msg.log?await pixels(msg.log):panel;
     const {red,gold}=bands(log,!!msg.log);
+    // A fight summary is authoritative for battle XP. Only consider new
+    // quest/achievement messages below the most recent combat boundary.
+    const rewards=[];
+    if(!fighting && gold.length){
+      const lines=[];
+      for(const row of gold.slice(-16).reverse()){
+        if(!guard()) return;
+        let line=await readLine(log,row);
+        if(endText(line)) break;
+        if(ChatRewards.needsRetry(line)){
+          const alt=await readLine(log,row,false,136);
+          if(norm(alt).includes('vous avez gagne') && !ChatRewards.needsRetry(alt)) line=alt;
+        }
+        lines.unshift(line);
+      }
+      rewards.push(...ChatRewards.parse(lines));
+    }
     if(msg.result){
       const result=await pixels(msg.result),row=header(result);
       if(row && endText(await readLine(result,row,true))){
         const report=details?await BattleReport.parse(result,row,windows,reader).catch(()=>({})):null;
-        return {ended:true,report};
+        return {ended:true,report,rewards};
       }
     }
     // Work backwards: a previous fight's damage often remains visible
@@ -167,9 +184,9 @@ const Combat=(()=>{
         if(endText(await readLine(log,row))){end=row.top;break;}
       }
       for(const event of events) if(event.y>end) dead.add(event.member);
-      if(end>=0 && !fighting && !dead.size) return {ended:true};
+      if(end>=0 && !fighting && !dead.size) return {ended:true,rewards};
     }
-    return {dead:[...dead],fighting,afterEnd:end>=0};
+    return {dead:[...dead],fighting,afterEnd:end>=0,rewards};
   }
 
   let members=[],seq=0,timer,watchdog,roster='';

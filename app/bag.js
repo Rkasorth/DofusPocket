@@ -3,11 +3,11 @@
 (function(root){
   'use strict';
   const inv=typeof module==='object'?require('./inventory.js'):root.Inventory;
-  function locate(frame,area){
+  function locate(frame,area,clipped=false){
     if(!area) return null;
     const {width:w,height:h,data}=frame,{x,y,t}=area;
     const left=x+7.58*t,top=y-7.2*t;
-    if(left+4.48*t>w || top+1.5*t>h) return null;
+    if(left+(clipped?2.95:4.48)*t>w || top+1.5*t>h) return null;
     // Sum border contrast down columns or along rows. Fit a single pitch
     // to each axis, allowing for fractional scaling and partial scrolling.
     const lum=i=>(data[i]+2*data[i+1]+data[i+2])*.25;
@@ -53,7 +53,7 @@
     const rows=axis(false,top,Math.min(9,Math.floor((h-top-.43*t)/(1.03*t))+1),left-.4*t,left+4.5*t);
     if(!rows) return null;
     return rows.flatMap(cy=>cols.map(cx=>[cx,cy,.91*t])).filter(([cx,cy,r])=>
-      cx+r/2<=w && cy-r/2>=0 && cy+r/2<=h);
+      cx-r/2>=0 && cx+r/2<=w && cy-r/2>=0 && cy+r/2<=h);
   }
 
   // Compare a sparse set of colours first so we only need the full matcher

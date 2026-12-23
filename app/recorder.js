@@ -75,34 +75,14 @@ const Recorder=(()=>{
     });
   }
   function addPage(s,rows,canvas){
-    const page=new Map();
     for(const row of rows){
       const [cx,cy,size]=row.box;
       const thumb=el('canvas');thumb.width=thumb.height=56;
       const ctx=thumb.getContext('2d');
       ctx.drawImage(canvas,cx-size/2,cy-size/2,size,size,0,0,56,56);
       row.image=thumb.toDataURL();
-      const key=row.place+'-'+row.item;
-      if(row.place==='worn' && page.has(key)){
-        page.get(key).n++;continue;
-      }
-      let unique=key;
-      if(page.has(key)){
-        // Distinct stacks with a guessed common icon require manual resolution.
-        page.get(key).confident=row.confident=false;
-        let suffix=2;
-        while(page.has(unique)) unique=key+'-'+suffix++;
-      }
-      page.set(unique,row);
     }
-    for(const [key,row] of page){
-      const old=s.rows.get(key);
-      if(!old) s.rows.set(key,row);
-      else if(old.n!==row.n){
-        if(row.n>old.n) s.rows.set(key,row);
-        s.rows.get(key).confident=false;
-      }
-    }
+    Accounts.observeStock(s.rows,rows,id=>V.catalog.get(id)?.kind==='gear');
   }
   async function processImage(s,blob){
     s.status.textContent='Lecture en cours…';s.stop.disabled=true;
@@ -155,12 +135,16 @@ const Recorder=(()=>{
     },'primary');
     const body=V.modal('Vérifier · '+s.name,V.button('Annuler',V.close),save);
     const counter=el('p','vnote');
-    const refresh=()=>counter.textContent=rows.filter(r=>r.use).length+' / '+rows.length+' sélectionnées';
+    const refresh=()=>{
+      const n=rows.filter(r=>r.use).length;
+      counter.textContent=s.quests?n+' / '+rows.length+' sélectionnées':
+        plural(rows.length,'ligne')+' lue'+(rows.length>1?'s':'')+' · '+n+' cochée'+(n>1?'s':'');
+    };
     const all=V.button('Tout cocher',()=>{for(const r of rows) r.use=r.check.checked=true;refresh();});
     const clear=V.button('Tout décocher',()=>{for(const r of rows) r.use=r.check.checked=false;refresh();});
     const top=el('div','vbar');top.append(counter,all,clear);body.append(top);
     body.append(el('p','',s.quests?'Ces quêtes seront enregistrées comme '+(s.mode==='done'?'terminées.':'en cours.'):
-      'Vérifie les noms et les quantités. Les icônes ambiguës sont décochées. Clique sur un nom pour le corriger.'));
+      'Les cases coupées ou masquées sont ignorées. Vérifie les lignes décochées en cliquant sur le nom ou la quantité. Une même ressource est comptée une fois par emplacement, avec la plus grande quantité lue.'));
     if(!s.quests){
       const warning=el('label','vline vwarn');
       warning.append(replace,'Remplacer tout le contenu des emplacements cochés, y compris les objets hors écran. À utiliser après un scan complet.');

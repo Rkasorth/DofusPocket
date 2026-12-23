@@ -15,6 +15,8 @@
 #metrics div{display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 13px;min-width:0}
 #metrics b{font-size:clamp(14px,2.3vw,20px);overflow-wrap:anywhere}
 #metrics div:nth-child(2) b,#sessionLog .win{color:var(--mint)}
+#sessionLog .coins{color:var(--gold)}
+.logTabs button{white-space:normal;min-width:0}
 #metrics div:nth-child(3) b,#sessionLog .loss{color:var(--coral)}
 #metrics div:nth-child(4) b,#sessionLog .unknown{color:var(--yellow)}
 #statNote{font-size:12px}

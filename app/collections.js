@@ -4,7 +4,7 @@ const Vault=(()=>{
   const tones={none:'Aucun début relevé',some:'Une partie de l’équipe',all:'Tous ont commencé',done:'Tous ont terminé'};
   const kinds={gear:'Équipement',resource:'Ressource',consumable:'Consommable'};
   const names=['Non relevée','En cours','Terminée'];
-  let data=A.blank(),windows=[],active='',catalog=new Map(),journal,selected='',failed='',locked=false;
+  let data=A.blank(),windows=[],active='',catalog=new Map(),journal,selected='',failed='',locked=false,relics={};
   const people=()=>Object.entries(data.people);
   const partyMembers=()=>people().filter(([,p])=>p.include);
   const button=(text,action,cls='')=>{
@@ -67,7 +67,7 @@ const Vault=(()=>{
     if(!journal||!data.people[k]) return;
     const ids=CollectionScan.questMatches(journal.quests,tracked.map(t=>t.name).join('\n'))
       .filter(q=>!data.people[k].quests[q]);
-    if(ids.length) update(next=>A.learn(next.people[k],ids,1),view==='progress');
+    if(ids.length) update(next=>A.learn(next.people[k],ids,1),view==='progress' && selected!=='hunts');
   }
   function personPicker(current=connected(active)){
     return choose(people().map(([k,p])=>[k,p.name]),current,'Personnage');
@@ -104,11 +104,28 @@ const Vault=(()=>{
     body.append(box);
   }
 
+  function artwork(path){
+    const art=el('span','relic-art');
+    const group=path==='six-sur-six.html';
+    if(group) art.classList.add('gathered');
+    const paths=group?Adventure.eggs.filter(e=>['Dofus Ocre','Dofus Turquoise','Dofus Ivoire','Dofus Ébène',
+      'Dofus Émeraude','Dofus Pourpre'].includes(e.name)).map(e=>e.path):[path];
+    for(const key of paths) if(relics[key]){
+      const image=el('img');image.alt='';image.src=relics[key];art.append(image);
+    }
+    return art;
+  }
   function progress(previousOrder){
     const body=$('questBody'),profiles=partyMembers(),query=Pocket.norm($('questQuery').value);
     body.replaceChildren();
-    $('eggsView').setAttribute('aria-pressed',selected!=='journal');
+    const hunting=selected==='hunts';
+    $('eggsView').setAttribute('aria-pressed',selected!=='journal'&&!hunting);
     $('journalView').setAttribute('aria-pressed',selected==='journal');
+    $('huntsView').setAttribute('aria-pressed',hunting);
+    $('huntPanel').hidden=!hunting;
+    $('scanQuests').hidden=hunting;
+    $('questQuery').placeholder=hunting?'Archi, monstre ou zone…':'Rechercher…';
+    if(hunting) return Hunts.draw(body,query);
     if(!journal) return empty(body,failed||'Chargement…');
     if(!selected){
       const legend=el('div','legend');
@@ -116,13 +133,12 @@ const Vault=(()=>{
       body.append(legend);
       if(!profiles.length) empty(body,'Ajoute ou sélectionne les personnages de l’équipe pour les comparer.');
       const grid=el('div','egg-grid');
-      Adventure.eggs.forEach(({name,path},i)=>{
-        if(!Pocket.norm(name).includes(query)) return;
+      Adventure.eggs.forEach(({name,path})=>{
+        if(!query.split(' ').every(word=>Pocket.norm(name).includes(word))) return;
         const values=profiles.map(([,p])=>A.progress(p,path,journal.rules[path]));
         const {tone,started,done}=A.team(values);
         const tile=button('',()=>switchPage(path),'egg-card '+tone);
-        const gem=el('span','gem');
-        gem.style.setProperty('--hue',[39,213,267,196,26,88,3,49,186,141,6,102,347,59,296,326,177,42,80,201,235,188,44,275,210,5,30,151,261,121,93,48][i]);
+        const gem=artwork(path);
         const line=el('span','egg-caption');
         line.append(el('b','',name),el('small','tone',profiles.length?
           done+' / '+profiles.length+' terminés'+(tone==='some'?' · '+(started-done)+' en cours':''):'Aucun suivi'));
@@ -135,7 +151,9 @@ const Vault=(()=>{
     const egg=Adventure.eggs.find(e=>e.path===selected),rule=journal.rules[selected];
     const line=el('div','vbar');
     if(egg){
-      line.append(button('‹ Dofus',()=>switchPage('')),el('h2','',egg.name),button('Voir le guide ↗',()=>openGuide(egg)));
+      line.append(button('‹ Dofus',()=>switchPage('')),artwork(egg.path),el('h2','',egg.name));
+      if(egg.name==='Dofus Ocre') line.append(button('Archimonstres',()=>switchPage('hunts')));
+      line.append(button('Voir le guide ↗',()=>openGuide(egg)));
       body.append(line);
       if(rule.extra.length || !rule.steps.length) body.append(el('p','vnote',rule.extra.length?
         'À confirmer après les quêtes · '+rule.extra.join(' · '):'Obtention à indiquer manuellement pour chaque personnage.'));
@@ -205,18 +223,20 @@ const Vault=(()=>{
     return choose(Object.entries(A.places).filter(([k])=>includeWorn||k!=='worn'),selected,'Emplacement');
   }
   function edit(item,position){
-    const person=personPicker(position?.person),place=locations(position?.place,true),n=quantity(position?.n??1);
+    const person=personPicker(position?.person),place=locations(position?.place,true),n=quantity(position?.n??1,position?0:1);
     person.disabled=place.disabled=!!position;
+    const stock=()=>data.people[person.value][place.value][item]||0;
     const apply=button('Enregistrer',()=>{
       if(!n.checkValidity() || n.value==='') return error('Indique une quantité entière.');
-      if(update(next=>A.change(next.people[person.value],place.value,item,+n.value))) close();
+      if(update(next=>A.change(next.people[person.value],place.value,item,+n.value+(position?0:stock())))) close();
     },'primary');
     const body=modal(catalog.get(+item)?.name||'Objet #'+item,button('Annuler',close),apply);
-    body.append(label('Personnage',person),label('Emplacement',place),label('Quantité totale',n),
-      el('p','','La quantité saisie remplace celle de cet emplacement. Mets 0 pour supprimer la ligne.'));
-    if(!position){
-      const sync=()=>n.value=data.people[person.value][place.value][item]||1;
-      person.onchange=place.onchange=sync;sync();
+    const info=el('p','vnote');
+    body.append(label('Personnage',person),label('Emplacement',place),label(position?'Quantité totale':'Quantité à ajouter',n),info);
+    if(position) info.textContent='La quantité remplace celle de cet emplacement. Mets 0 pour supprimer la ligne.';
+    else{
+      const sync=()=>info.textContent=A.places[place.value]+' · '+fmt(stock())+' en stock → '+fmt(stock()+(+n.value||0))+' après ajout';
+      person.onchange=place.onchange=n.oninput=sync;sync();
     }
   }
   function lookup(parent,accept,initial=''){
@@ -276,7 +296,7 @@ const Vault=(()=>{
         const card=el('div','stock-card'),line=el('div','vline');
         const add=button(row.name,()=>edit(row.id),'item-title');
         add.title='Ajouter à un autre emplacement';
-        line.append(add,el('small','',kinds[row.kind]||''),el('b','stock-count',fmt(row.total)));card.append(line);
+        line.append(add,el('small','',kinds[row.kind]||''),el('b','stock-count',fmt(row.total)),button('+ Ajouter',()=>edit(row.id),'mini'));card.append(line);
         for(const loc of row.locations){
           const entry=el('div','vline');
           const owner=el('span','grow',loc.name);owner.title='Dernière mise à jour · '+stamp(loc.when);
@@ -315,6 +335,11 @@ const Vault=(()=>{
     $('addStock').onclick=()=>ready(()=>lookup(modal('Ajouter un objet'),edit,$('stockQuery').value));
     $('eggsView').onclick=()=>switchPage('');
     $('journalView').onclick=()=>switchPage('journal');
+    $('huntsView').onclick=()=>switchPage('hunts');
+    Hunts.init(()=>{if(selected==='hunts') progress();});
+    fetch('relics.json').then(r=>r.json()).then(images=>{
+      relics=images;if(view==='progress'&&selected!=='hunts') progress();
+    }).catch(()=>toast('Images des Dofus indisponibles. Vérifie le dossier app.'));
     $('questQuery').oninput=()=>{progress();$('questBody').scrollTo(0,0);};
     for(const key of ['whose','whereStock','whatStock','stockQuery']) $(key).oninput=()=>{bank();$('stockBody').scrollTop=0;};
     $('clearStock').onclick=()=>{

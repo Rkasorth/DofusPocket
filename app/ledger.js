@@ -17,13 +17,16 @@
     if(!m || m[1] && +m[2]>59) return 0;
     return ((+m[1]||0)*3600+60*m[2]+ +m[3])*1000;
   }
-  const fresh=now=>({start:now,last:now,play:0,players:{},fights:[],quests:0,transfers:0});
+  const fresh=now=>({start:now,last:now,play:0,players:{},fights:[],rewards:[],quests:0,transfers:0});
+  const rewards=s=>(s.rewards||[]).filter(r=>!r.ignored);
+  const hasKamas=s=>[...s.fights,...rewards(s)].some(f=>f.kamas!=null);
   function total(session){
     const fights=session.fights;
-    const sum=field=>fights.reduce((n,f)=>n+(f[field]||0),0);
+    const gains=[...fights,...rewards(session)];
+    const sum=field=>gains.reduce((n,f)=>n+(f[field]||0),0);
     const wins=fights.filter(f=>f.outcome==='win').length,losses=fights.filter(f=>f.outcome==='loss').length;
     return {wins,losses,unknown:fights.length-wins-losses,count:fights.length,battle:sum('ms'),
-      xp:sum('xp'),kamas:sum('kamas'),reports:fights.filter(f=>f.xp!=null).length,
+      xp:sum('xp'),kamas:sum('kamas'),reports:gains.filter(f=>f.xp!=null).length,
       dungeons:new Set(fights.map(f=>f.path).filter(Boolean)).size};
   }
   const group=f=>f.path+'|'+f.room;
@@ -42,12 +45,32 @@
     let pending=null,live=null,missing=0,pulse=null,lastEnd=0,ignored=false;
     function next(now){
       const s=db.current;
-      if(s && (s.play>=10000||s.fights.length||s.quests||s.transfers)) db.history.unshift(s);
+      if(s && (s.play>=10000||s.fights.length||s.quests||s.transfers||s.rewards?.length)) db.history.unshift(s);
       if(db.history.length>30) db.older=scores(db.history.splice(30),db.older);
       db.current=fresh(now);
       pulse=pending=live=null;missing=lastEnd=0;ignored=false;
     }
     next(now);
+    function credit(name,entries,at){
+      let changed=false;
+      for(const entry of entries||[]){
+        const same=r=>r.key===entry.key && r.name.toLowerCase()===name.toLowerCase() &&
+          (entry.type==='achievement'||new Date(r.at).toDateString()===new Date(at).toDateString());
+        let row=db.current.rewards.find(same);
+        if(!row){
+          if(db.history.some(s=>s.rewards?.some(same))) continue;
+          row={name,at,type:entry.type,key:entry.key};
+          db.current.rewards.push(row);
+        }
+        for(const key of ['xp','kamas']){
+          if(row[key]==null && Number.isSafeInteger(entry[key]) && entry[key]>0){
+            row[key]=entry[key];changed=true;
+          }
+        }
+      }
+      if(changed) db.current.last=at;
+      return changed;
+    }
     function focus(name,now){
       const s=db.current;
       if(name){
@@ -121,8 +144,8 @@
       }
     }
     const records=()=>scores([db.current,...db.history],db.older);
-    return {db,next,start,finish,cancel,focus,observe,records,get live(){return live;}};
+    return {db,next,start,finish,cancel,focus,observe,credit,records,get live(){return live;}};
   }
-  const api={create,total,clock,room,duration,key,group};
+  const api={create,total,clock,room,duration,key,group,rewards,hasKamas};
   if(typeof module==='object') module.exports=api;else root.Ledger=api;
 })(globalThis);

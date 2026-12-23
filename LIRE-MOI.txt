@@ -1,4 +1,4 @@
-DofusPocket 1.8 pour Windows x64
+DofusPocket 1.9 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -14,6 +14,13 @@ quelques secondes dans la vue Personnage. Le temps lu sur ce bilan
 remplace le chrono, qui peut inclure le placement. Les XP et les kamas
 sont estimés pour les personnages reconnus sur les lignes du bilan.
 Un changement de personnage conserve le même combat.
+
+Stats → Quêtes et succès affiche les gains du chat compris dans les
+totaux. Laisse la validation et les montants visibles ensemble dans
+les messages système jaunes de la fenêtre active. Si le chat a bougé,
+utilise Réglages → Journal de combat. Le crayon permet de corriger
+ou d’ignorer un gain. Deux validations d’une quête répétable le même
+jour peuvent être comptées une seule fois.
 
 Seules les victoires comptent pour les records de combat par donjon
 et par salle identifiée. Le crayon permet de confirmer le résultat,
@@ -174,15 +181,25 @@ le jaune tous les personnages en route et le vert une série terminée
 par tous. Clique sur une case pour corriger une quête. Tu peux confirmer
 l’obtention d’un Dofus si elle dépend d’un objectif hors journal.
 
+Avancée → Archimonstres suit les captures communes de l’équipe.
+Recherche un nom ou une zone, choisis une étape et coche les captures.
+Utilise + et − ou saisis la quantité. Décocher remet la quantité à zéro.
+Les doublons et les archimonstres de Vulkania sont comptés séparément.
+
 Dans Banque, cherche un objet avec Ctrl + F parmi les sacs, les banques
 et les équipements de tous tes personnages. Vérifie les quantités, les
-icônes proches et les exemplaires multiples. Un scan partiel conserve
+icônes proches et les exemplaires multiples. Les cases dont un bord
+est coupé ou masqué sont ignorées. Une case entière au nom incertain
+reste proposée à vérifier. Le sac et la banque sont additionnés.
+Chaque pile compte une fois par emplacement et par personnage.
++ Ajouter augmente le stock. Le crayon corrige le total d’un emplacement.
+Un scan partiel conserve
 les autres lignes. N’utilise le remplacement qu’après un scan complet.
 Pour un échange, déplace d’abord les objets dans le jeu puis enregistre
 le mouvement avec Déplacer. Le widget met à jour les deux stocks.
 Deux pseudos identiques sur plusieurs serveurs partagent la même fiche.
 
-Les inventaires et les quêtes restent dans ton profil Windows. Ferme
+Les inventaires, les quêtes et les captures restent sur ce PC. Ferme
 le widget avant une mise à jour et conserve le dossier suivant.
 %LOCALAPPDATA%\DofusPocket
 Il contient accounts.json et la copie précédente accounts.bak.

@@ -73,7 +73,7 @@ test('Stock global, recherches et changement de jour, de fenêtre et de version'
   assert.throws(()=>A.transact(data,next=>{next.people={};},{setItem(){throw Error('disk');}}));
   assert.ok(data.people[A.id('Deux')]);
 });
-test('Déplacer sans perte, bloquer découvert, doublon et quantité fractionnaire',()=>{
+test('Déplacer sans perte, bloquer un découvert, dédupliquer les scans et refuser les fractions',()=>{
   const data=A.blank(),p=A.remember(data,'A'),q=A.remember(data,'B');
   A.change(p,'bag',4,20);A.change(q,'bank',4,6);
   const from={person:A.id('A'),place:'bag'},to={person:A.id('B'),place:'bank'};
@@ -85,7 +85,60 @@ test('Déplacer sans perte, bloquer découvert, doublon et quantité fractionnai
   assert.equal(p.bag[4],13);assert.equal(q.bank[4],13);
   A.move(data,from,{...from,place:'bank'},4,13);
   assert.equal(p.bag[4],undefined);assert.equal(p.bank[4],13);
-  assert.throws(()=>A.applyStock(q,Array(2).fill({place:'bank',item:4,n:2})));
+  A.applyStock(q,Array(2).fill({place:'bank',item:4,n:2}));
+  assert.equal(q.bank[4],2);
+});
+test('Deux emplacements, pages répétées et icônes ambiguës traitées séparément',()=>{
+  const p=A.remember(A.blank(),'Un'),seen=new Map(),gear=item=>item===5;
+  const page=[{item:4,place:'bank',n:17},{item:4,place:'bag',n:20},
+    {item:5,place:'bag',n:1},{item:5,place:'bag',n:1}].map(r=>({...r,confident:true}));
+  A.observeStock(seen,page,gear);
+  A.observeStock(seen,page,gear);
+  A.observeStock(seen,[page[1],page[2]],gear);
+  A.applyStock(p,[...seen.values()]);
+  assert.equal(p.bag[5],2);
+  assert.equal(p.bag[4],20);
+  assert.equal(p.bank[4],17);
+  assert.equal(A.stock({people:{p}},new Map(),{query:'4'})[0].total,37);
+  const unclear=[{item:7,n:1,place:'bank',confident:false},{item:7,n:1,place:'bank',confident:false}];
+  for(let i=0;i<2;i++) A.observeStock(seen,unclear,gear);
+  assert.equal(seen.size,5);
+  A.applyStock(p,[{item:4,n:2,place:'bank'}]);
+  assert.equal(p.bank[4],2);
+});
+test('Une case couverte par une infobulle sombre ou coupée sort du scan, ses voisines restent lisibles',()=>{
+  const width=150,height=72,data=new Uint8ClampedArray(4*width*height),frame={data,width,height};
+  const box=(x,y,w,h,v)=>{
+    for(let i=y;i<y+h;i++) for(let j=x;j<x+w;j++) data.fill(v,4*(i*width+j),4*(i*width+j)+3);
+  };
+  box(0,0,width,height,52);
+  for(const start of [6,76]){
+    box(start,4,60,60,162);box(start+1,5,58,58,110);
+  }
+  assert.ok(scan.complete(frame,[36,34,60]));
+  assert.ok(!scan.complete(frame,[36,25,60]));
+  box(55,25,21,41,38);box(58,46,7,3,250);
+  assert.ok(!scan.complete(frame,[36,34,60]));
+  assert.ok(scan.complete(frame,[106,34,60]));
+});
+test('Les visuels, les Veilleurs et les captures de la moisson fonctionnent sur un ancien profil',()=>{
+  const art=require('../app/relics.json'),archis=require('../app/archis.json');
+  for(const {path} of eggs){
+    if(path==='six-sur-six.html') continue;
+    assert.ok(art[path].startsWith('data:image/png;base64,iVBOR'));
+  }
+  const rule=rules['dofus-des-veilleurs.html'];
+  assert.equal(rule.steps.length,15);
+  const old=A.blank();delete old.captures;
+  const db=A.read(JSON.stringify(old));
+  assert.deepEqual(db.captures,{});
+  assert.equal(new Set(archis.map(row=>row[0])).size,306);
+  assert.equal(archis.filter(row=>row[3]).length,286);
+  for(const [,name,base,stage,zones] of archis) assert.ok(name&&base&&zones.length&&(!stage||stage>=4&&stage<=18));
+  const id=archis[0][0];
+  A.capture(db,id,3);assert.equal(A.read(JSON.stringify(db)).captures[id],3);
+  for(const n of [-1,1.4,NaN]) assert.throws(()=>A.capture(db,id,n));
+  A.capture(db,id,0);assert.deepEqual(db.captures,{});
 });
 test('Ressources et consommables : identifiants uniques et index des icônes valide',()=>{
   const rows=require('../app/supplies.json');

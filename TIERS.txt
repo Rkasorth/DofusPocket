@@ -44,8 +44,11 @@ https://www.dofuspourlesnoobs.com/les-dofus.html
 https://api.dofusdu.de/dofus3/v1/fr/items/equipment/all
 https://api.dofusdu.de/dofus3/v1/fr/items/resources/all
 https://api.dofusdu.de/dofus3/v1/fr/items/consumables/all
-Quêtes, traductions françaises, succès, objectifs, recettes et cartes des donjons
+Quêtes, traductions françaises, succès, objectifs, recettes, monstres et cartes des donjons
 https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9
+Icônes originales des Dofus © Ankama, archive items_images_64.tar.gz.
+Les liens entre les archimonstres et les étapes proviennent des objectifs
+de L’éternelle moisson. Les noms des zones proviennent de DofusDB.
 Les noms et visuels du jeu appartiennent à Ankama. DofusPocket utilise
 un index de comparaison calculé à partir des icônes.
 

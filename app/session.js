@@ -36,11 +36,11 @@ const Session=(()=>{
     const metrics=$('metrics');metrics.replaceChildren();
     const stats=[['Combats',tot.count],['Victoires',tot.wins],['Défaites',tot.losses],['À confirmer',tot.unknown],
       ['En combat',Ledger.duration(tot.battle)],['Temps moyen',tot.count?Ledger.duration(tot.battle/tot.count):'—'],
-      ['XP lue',tot.reports?fmt(tot.xp):'—'],['Kamas lus',s.fights.some(f=>f.kamas!=null)?fmt(tot.kamas):'—']];
+      ['XP lue',tot.reports?fmt(tot.xp):'—'],['Kamas lus',Ledger.hasKamas(s)?fmt(tot.kamas):'—']];
     for(const [caption,value] of stats){
       const box=el('div');box.append(el('small','',caption),el('b','',value));metrics.append(box);
     }
-    $('statNote').textContent='Gains estimés des personnages reconnus sur les bilans · '+
+    $('statNote').textContent='Gains estimés des combats et du chat · '+
       plural(s.quests,'quête')+' validée'+(s.quests>1?'s':'')+' dans Avancée · '+plural(s.transfers,'transfert');
     const players=$('playTimes');players.replaceChildren();
     for(const p of Object.values(s.players)){
@@ -63,7 +63,21 @@ const Session=(()=>{
       }
       box.append(line);
     }
-    if(tab==='records'){
+    function rewardLines(s){
+      for(const r of Ledger.rewards(s).slice().reverse()){
+        const line=el('div','vline'),txt=el('div','grow');
+        txt.append(el('b','',r.type==='quest'?'Quête terminée':'Succès'),el('small','',r.name+' · '+date(r.at)));
+        const edit=Vault.button('',()=>correctReward(r),'mini');
+        edit.innerHTML=icon('edit');accessible(edit,'Corriger les gains');
+        line.append(txt,el('b','win',r.xp!=null?fmt(r.xp)+' XP':'—'),el('b','coins',r.kamas!=null?fmt(r.kamas)+' kamas':'—'),edit);
+        box.append(line);
+      }
+    }
+    if(tab==='rewards'){
+      addNote('Ces gains sont inclus dans les totaux. Garde la validation et les montants visibles ensemble dans le chat du personnage actif.');
+      if(!Ledger.rewards(current()).length) addNote('Aucune récompense de quête ou de succès lue pour cette session.');
+      rewardLines(current());
+    }else if(tab==='records'){
       addNote('Meilleur temps par donjon et par salle identifiée. Seules les victoires avec un donjon renseigné comptent.');
       const records=Object.values(best).sort((a,b)=>title(a).localeCompare(title(b),'fr',{numeric:true}));
       if(!records.length) addNote('Aucun record pour le moment. Tu peux préciser le donjon depuis le journal des combats.');
@@ -82,12 +96,28 @@ const Session=(()=>{
         box.append(Vault.button('‹ Historique · '+date(s.start),()=>{chosen=null;drawLog();},'mini'));
         const sum=Ledger.total(s);
         addNote([Ledger.duration(s.play)+' sur DOFUS',plural(sum.wins,'victoire'),plural(sum.losses,'défaite'),
-          sum.unknown+' à confirmer',sum.reports?fmt(sum.xp)+' XP':'',s.fights.some(f=>f.kamas!=null)?fmt(sum.kamas)+' kamas':'',
+          sum.unknown+' à confirmer',sum.reports?fmt(sum.xp)+' XP':'',Ledger.hasKamas(s)?fmt(sum.kamas)+' kamas':'',
           plural(s.quests,'quête'),plural(s.transfers,'transfert')].filter(Boolean).join(' · '));
+        rewardLines(s);
       }
       if(!s.fights.length) addNote('Aucun combat enregistré. Le chrono se lance à la détection de la timeline. Tu peux aussi le démarrer à la main.');
       for(const f of [...s.fights].reverse()) fightLine(f,s);
     }
+  }
+  function correctReward(r){
+    const xp=Vault.quantity(r.xp||0),kamas=Vault.quantity(r.kamas||0);
+    xp.max=kamas.max=9999999999;
+    const save=Vault.button('Enregistrer',()=>{
+      if([xp,kamas].some(field=>!field.value || !field.checkValidity())) return Vault.error('Indique deux nombres entiers positifs ou nuls.');
+      r.xp=+xp.value;r.kamas=+kamas.value;
+      saveState();Vault.close();draw();
+    },'primary');
+    const remove=Vault.button('Ignorer',()=>{
+      if(!remove.dataset.sure){remove.dataset.sure='1';remove.textContent='Confirmer';return;}
+      r.ignored=true;saveState();Vault.close();draw();
+    },'danger');
+    const body=Vault.modal('Gains du chat · '+r.name,remove,Vault.button('Annuler',Vault.close),save);
+    body.append(Vault.label('XP',xp),Vault.label('Kamas',kamas));
   }
   function correct(f,session){
     const dungeon=Vault.choose([['','Hors donjon ou inconnu'],...guides.filter(g=>g.kind==='d').map(g=>[g.path,g.name])],f.path,'Donjon');
@@ -123,12 +153,13 @@ const Session=(()=>{
     if(view==='stats' && name) draw();
   }
   function observe(frame,name,now){
+    const credited=tracker.credit(name,frame.rewards,now);
     const before=tracker.live,f=tracker.observe(frame,name,place,now);
+    if(credited || f) saveState();
     if(f){
-      saveState();
       if(tracker.records()[Ledger.group(f)]===f) toast('Nouveau record · '+title(f)+' · '+Ledger.duration(f.ms));
     }
-    if(before!==tracker.live) draw();
+    if(credited || before!==tracker.live) draw();
   }
   function changes(quests,transfers){
     if(!quests&&!transfers) return;

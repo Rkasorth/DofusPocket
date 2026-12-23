@@ -140,14 +140,40 @@
       const pitch=w*.392;
       if(grids.some(g=>Math.abs(g.x-x)<pitch && Math.abs(g.y-y)<pitch)) continue;
       const t=pitch/1.03,cy=y+1.08*pitch;
-      if(frame.height<cy+8.24*pitch) continue;
-      const boxes=bag.locate(frame,{x:x+.49*pitch-7.58*t,y:cy+7.2*t,t});
-      if(boxes?.length===45 && Math.abs(boxes[0][1]-cy)<.35*pitch) grids.push({x,y,pitch,boxes});
+      const boxes=bag.locate(frame,{x:x+.49*pitch-7.58*t,y:cy+7.2*t,t},true);
+      if(boxes?.length>=6 && Math.abs(boxes[0][1]-cy)<.58*pitch) grids.push({x,y,pitch,boxes});
     }
     if(grids.length!==2) return null;
     const [left,right]=grids.sort((a,b)=>a.x-b.x);
     if(Math.abs(left.pitch-right.pitch)>left.pitch*.07 || right.x-left.x<5*left.pitch) return null;
     return {bank:left.boxes,bag:right.boxes};
+  }
+
+  // The grid fit can extrapolate a row hidden under a header or tooltip.
+  // Check each of the four borders independently, including near both corners.
+  function complete({data,width,height},[cx,cy,size]){
+    const half=size/2;
+    if(size<27 || cx-half<0 || cy-half<0 || cx+half>width || cy+half>height) return false;
+    const radius=Math.max(2,Math.round(size*.063));
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      let hits=0,run=0;
+      for(let i=-10;i<=10;i++){
+        let lo=255,hi=0;
+        for(let k=-radius;k<=radius;k++){
+          const x=Math.floor(cx+(half+k)*dx+i*dy*size*.042);
+          const y=Math.floor(cy+(half+k)*dy+i*dx*size*.042);
+          if(x<0 || y<0 || x>=width || y>=height) continue;
+          const p=4*(x+width*y),v=(data[p]+2*data[p+1]+data[p+2])*.25;
+          hi=Math.max(hi,v);lo=Math.min(lo,v);
+        }
+        // The translucent black tooltip dims both the outline and the
+        // interior, even where its own white text preserves contrast.
+        if(hi>=85 && hi-lo>=30){hits++;run=0;}
+        else if(++run>=3) return false;
+      }
+      if(hits<18) return false;
+    }
+    return true;
   }
 
   // Ten rows of 7-bit glyphs for a white stack count. Match each digit with
@@ -190,9 +216,13 @@
       worst=Math.max(best,worst);
       n=n*10+digit;
     }
-    return {n:n||1,unsure:worst>=13 || n===1};
+    // A clean, empty digit area means a single item. Treat a partly
+    // recognised or truncated count as unknown, never as a single unit.
+    let ink=0;
+    if(!n) for(let y=8;y<=19;y++) for(let x=4;x<=11;x++) ink+=white(x,y);
+    return {n:n||1,unsure:worst>=13 || n===1 || ink>=14 || n>=100000};
   }
 
-  const api={quantity,journal,questMatches,readJournal,bank};
+  const api={quantity,complete,journal,questMatches,readJournal,bank};
   if(node) module.exports=api;else root.CollectionScan=api;
 })(globalThis);

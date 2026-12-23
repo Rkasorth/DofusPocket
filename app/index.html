@@ -18,11 +18,13 @@
 <script defer src="stuff.js"></script>
 <script defer src="vendor/tesseract.min.js"></script>
 <script defer src="vision.js"></script>
+<script defer src="rewards.js"></script>
 <script defer src="combat.js"></script>
 <link rel="stylesheet" href="party.css">
 <script defer src="party.js"></script>
 <link rel="stylesheet" href="collections.css">
 <script defer src="accounts.js"></script>
+<script defer src="hunts.js"></script>
 <script defer src="collection-scan.js"></script>
 <script defer src="collections.js"></script>
 <script defer src="recorder.js"></script>
@@ -197,7 +199,7 @@
       <div id="metrics"></div>
       <p id="statNote"></p>
       <div id="playTimes"></div>
-      <div class="vbar logTabs"><button data-stat="fights">Combats</button><button data-stat="records">Records par donjon</button>
+      <div class="vbar logTabs"><button data-stat="fights">Combats</button><button data-stat="rewards">Quêtes et succès</button><button data-stat="records">Records par donjon</button>
         <button data-stat="history">Historique</button></div>
       <div id="sessionLog"></div>
     </div>
@@ -206,7 +208,20 @@
     <div class="vbar"><h2>Avancée</h2><button id="rosterProgress">Personnages</button>
       <button id="scanQuests" class="primary">Scanner les quêtes</button></div>
     <div class="vbar"><button id="eggsView">Dofus</button><button id="journalView">Toutes les quêtes</button>
+      <button id="huntsView">Archimonstres</button>
       <input id="questQuery" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l’avancée"></div>
+    <div id="huntPanel" hidden>
+      <div class="hunt-summary">
+        <div><b id="huntOcre"></b><small>Archimonstres de l’Ocre</small><progress id="huntBar"></progress></div>
+        <div><b id="huntIsland"></b><small>Vulkania</small></div>
+        <div><b id="huntTotal"></b><small>Captures de l’équipe</small></div>
+        <div><b id="huntExtras"></b><small>Doublons</small></div>
+      </div>
+      <div class="vbar"><select id="huntStep" aria-label="Étape de la moisson"></select>
+        <select id="huntStatus" aria-label="État de capture"><option value="">Tous les états</option>
+          <option value="missing">À capturer</option><option value="done">Capturés</option><option value="extra">Doublons</option></select>
+        <small id="huntCount"></small></div>
+    </div>
     <div id="questBody" class="vbody"></div>
   </section>
   <section id="bank" class="vault" hidden>

@@ -4,7 +4,13 @@
   const core=typeof module==='object'?require('./core.js'):root.Pocket;
   const key='DofusPocket.accounts.v1';
   const places={bag:'Sac',bank:'Banque',worn:'Équipé'};
-  const blank=()=>({schema:1,revision:0,people:{},moves:[]});
+  const blank=()=>({schema:1,revision:0,people:{},moves:[],captures:{}});
+  function capture(data,item,n){
+    if(!Number.isSafeInteger(+item)||+item<=0 || !Number.isInteger(n)||n<0||n>core.MAX)
+      throw Error('Nombre de captures invalide.');
+    if(n) data.captures[item]=n;
+    else delete data.captures[item];
+  }
   const id=name=>'p-'+name.trim().normalize('NFC').toLowerCase();
   function remember(data,name,breed=0){
     name=name.trim();
@@ -18,6 +24,9 @@
     const data=JSON.parse(raw);
     if(data.schema!==1 || !Number.isSafeInteger(data.revision) || !Array.isArray(data.moves) ||
         !data.people || Array.isArray(data.people) || typeof data.people!=='object') throw Error('Format de sauvegarde inconnu.');
+    data.captures ??= {};
+    if(typeof data.captures!=='object' || Array.isArray(data.captures)) throw Error('Captures illisibles.');
+    for(const [k,n] of Object.entries(data.captures)) capture(data,k,n);
     for(const [k,p] of Object.entries(data.people)){
       if(id(p.name)!==k || !p.dates || !p.quests || !p.eggs) throw Error('Personnage illisible.');
       for(const place in places) for(const [item,n] of Object.entries(p[place])){
@@ -87,19 +96,41 @@
     }
     return Array.from(rows.values()).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   }
-  // A scan is an observation, never an increment. Re-reading a page is idempotent.
+  // Count separate physical pieces of gear on one screen, but keep one
+  // observation per resource stack and per container across overlapping pages.
+  function observeStock(seen,rows,isGear){
+    const page=new Map();
+    for(const row of rows){
+      let key=row.place+'/'+row.item;
+      if(!row.confident){
+        // Keep distinct visible slots when the same artwork has several
+        // names. A guessed ID is not proof they are the same stack.
+        const base=key+'/check/'+row.n;
+        let index=1;
+        while(page.has(base+'/'+index)) index++;
+        key=base+'/'+index;
+      }
+      const old=page.get(key);
+      if(old && (row.place==='worn'||isGear(row.item))) old.n+=row.n;
+      else if(!old || row.n>old.n) page.set(key,{...row});
+    }
+    for(const [key,row] of page){
+      const old=seen.get(key);
+      if(!old || row.n>old.n) seen.set(key,row);
+    }
+  }
+  // Snapshots replace the previous quantity. Never add it to a past scan.
   function applyStock(p,rows,replace=false){
     const totals=new Map();
     for(const {place,item,n} of rows){
       if(!Number.isInteger(n)||n<1) throw Error('Vérifie les quantités proposées.');
       const k=place+'/'+item;
-      if(totals.has(k)) throw Error('Même objet deux fois au même endroit. Regroupe les quantités.');
-      totals.set(k,{place,item,n});
+      if(!totals.has(k) || totals.get(k).n<n) totals.set(k,{place,item,n});
     }
     if(replace) for(const place of new Set(rows.map(r=>r.place))) p[place]={};
     for(const {place,item,n} of totals.values()) change(p,place,item,n);
   }
-  const api={key,places,blank,id,remember,read,transact,learn,progress,team,change,move,stock,applyStock};
+  const api={key,places,blank,id,remember,read,transact,learn,progress,team,change,move,stock,observeStock,applyStock,capture};
   if(typeof module==='object') module.exports=api;
   else root.Accounts=api;
 })(globalThis);

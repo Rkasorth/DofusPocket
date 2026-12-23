@@ -39,10 +39,27 @@
 .egg-card:hover{border-color:var(--mint)}
 .egg-caption b{display:block;margin-bottom:5px;font-size:14px}
 .egg-card .tone{color:var(--tone)}
-.gem{display:block;position:relative;width:30px;height:39px;flex:none;transform:rotate(10deg);border-radius:50% 50% 47% 47%/64% 64% 36% 36%;
- background:radial-gradient(ellipse at 33% 23%,#ffffffee 1%,transparent 20%),radial-gradient(ellipse at 58% 69%,hsl(var(--hue) 98% 76%),hsl(var(--hue) 71% 40%) 53%,#081b20);
- box-shadow:0 0 14px hsl(var(--hue) 85% 53%/.17),inset 1px 1px 3px #fff7,inset -2px -4px 6px #08192385}
-.gem:after{content:'';position:absolute;top:16px;left:11px;width:8px;height:8px;border:2px solid #fff9;transform:rotate(45deg);border-radius:2px}
+.relic-art{display:grid;place-items:center;flex:none;width:48px;height:48px;filter:drop-shadow(0 3px 5px #071412ab)}
+.relic-art img{width:100%;height:100%;object-fit:contain}
+.relic-art.gathered{grid-template-columns:repeat(3,1fr);gap:0;align-content:center;width:48px}
+.gathered img{width:21px;height:22px;margin:0 -3px}
+#huntPanel{display:grid;gap:10px}
+#huntPanel[hidden]{display:none}
+.hunt-summary{display:grid;grid-template-columns:1.3fr .85fr 1.25fr .8fr;gap:10px}
+.hunt-summary>div{padding:11px 13px;border-radius:12px;background:linear-gradient(115deg,#1f383b,#15282c);border:1px solid #30494c}
+.hunt-summary b{font-size:20px;color:var(--mint);font-variant-numeric:tabular-nums}
+.hunt-summary>div:first-child b{color:var(--gold)}
+#huntBar{width:100%;height:5px;display:block;accent-color:var(--gold);margin-top:6px}
+#huntCount{min-width:86px;text-align:right}
+.vault .hunt-row{padding:10px 9px;gap:9px}
+.hunt-row label{font-size:14px;cursor:pointer;font-weight:600}
+.hunt-row small{margin-top:3px}
+.hunt-row.caught{background:#18312f}
+.hunt-row.caught label{color:var(--mint)}
+.hunt-tag{font-size:12px;color:var(--gold);background:#393428;padding:3px 7px;border-radius:7px}
+.hunt-row .mini{font-size:17px;width:30px;padding:0}
+.vault .hunt-row .quantity{width:63px;text-align:center;padding:6px 2px}
+@media(max-width:660px){.hunt-summary{gap:4px}.hunt-summary>div{padding:7px}.vault .hunt-row{gap:5px}}
 .quest-matrix{width:100%;font-size:13px;text-align:center;border-spacing:0;isolation:isolate}
 .quest-matrix :is(th,td){padding:6px;border-bottom:1px solid var(--line);background:#142329}
 .quest-matrix tr:nth-child(even) td{background:#192a30}
