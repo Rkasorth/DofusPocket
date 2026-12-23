@@ -60,14 +60,14 @@
   // on a short list. Shared icons cannot identify a unique item.
   const points=[15,18,20,26,33,40,43,49,53,58,63,68,74,77,79,82,87,92,97,100,103,106,110,117,123,125,128];
   const indices=new WeakMap();
-  function identify(db,cell){
+  function identify(db,cell,details=false){
     if(cell.power<170) return null;
     if(!indices.has(db)){
       const icons=new Map();
       for(const item of db.all) if(item.idx>=0){
         const old=icons.get(item.idx);
-        if(old) old.shared ||= old.item.name!==item.name;
-        else icons.set(item.idx,{item,shared:false});
+        if(old && old.item.name!==item.name) old.variants.push(item.id);
+        else if(!old) icons.set(item.idx,{item,variants:[]});
       }
       indices.set(db,{icons,all:Array.from(icons.values(),x=>x.item)});
     }
@@ -87,8 +87,14 @@
     }
     const cutoff=scores.slice().sort()[39];
     const shortlist=all.filter((_,i)=>scores[i]<=cutoff);
-    const [best,other]=inv.rank({colors,groups:{bag:shortlist}},'bag',cell);
-    if(!best || icons.get(best.item.idx).shared || best.error>.32 || other && best.error>=other.error*.59) return null;
+    const matches=inv.rank({colors,groups:{bag:shortlist}},'bag',cell);
+    const [best,other]=matches;
+    if(!best) return null;
+    const variants=icons.get(best.item.idx).variants;
+    if(details) return {item:best.item.id,
+      confident:!variants.length && best.error<.42 && (!other || best.error<other.error*.75),
+      options:[best.item.id,...variants.slice(0,10),...matches.slice(1,5).map(m=>m.item.id)]};
+    if(variants.length || best.error>.32 || other && best.error>=other.error*.59) return null;
     return best.item.id;
   }
   function scan(frame,area,db){

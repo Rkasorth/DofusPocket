@@ -63,9 +63,9 @@
   function lines(){
     let task;
     return {
-      async read(image){
+      async read(image,psm='7'){
         task ||= load();
-        const result=await (await task).recognize(image,{tessedit_pageseg_mode:'7'});
+        const result=await (await task).recognize(image,{tessedit_pageseg_mode:psm});
         return result.data.text.trim();
       },
       stop(){

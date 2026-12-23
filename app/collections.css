@@ -1,0 +1,85 @@
+@media(max-width:625px){
+  nav{margin:0 9px;gap:1px;padding:3px}
+  nav button{font-size:12px;gap:1px;padding:4px 1px;position:relative;flex-direction:column}
+  nav button svg{width:15px;height:15px}
+  #badge{position:absolute;top:0;right:0;font-size:9px;line-height:14px;min-width:14px;background:#334a4b}
+  #tabList[aria-pressed=true] #badge{background:#c6ffe6}
+}
+@media(max-width:380px){nav button{font-size:10px}#badge{display:none}}
+.vault{gap:11px;--coral:#ff9987;--yellow:#f6ce71}
+.vault :is(input,select,button){font:600 13px/1.35 "Segoe UI",sans-serif;min-width:0}
+.vault :is(input,select){padding:8px 10px}
+.vault select{color:inherit;border:1px solid #395057;background:#142429;border-radius:8px;max-width:100%}
+.vault select:focus{outline:1px solid var(--mint)}
+.vault input[type=checkbox]{accent-color:var(--mint);width:17px;height:17px;flex:none;cursor:pointer}
+.vault h2{margin:0 auto 0 0;letter-spacing:-.45px}
+.vbar,.vline,.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vbar input,.vbar select,.vault .grow,.vbar p{flex:1;min-width:0}
+.vault .vbar input[type=search]{flex:1 1 170px}
+.vbar button[aria-pressed=true]{background:#234740;color:var(--mint);box-shadow:inset 0 0 0 1px #40735f}
+.vbody{flex:1;min-height:0;overflow:auto;scrollbar-color:#40575a transparent;scrollbar-width:thin;padding-right:5px}
+.vault .vline{flex-wrap:nowrap;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.vault small,.quiet{display:block;font-weight:450;font-size:12px;color:var(--soft)}
+.vault .vnote{margin:8px 0 12px;color:var(--mint);font-size:13px}
+.vault .vempty{text-align:center;padding:23px 8px;border:1px dashed #365155;border-radius:12px;margin:10px 0}
+.vempty button{margin-top:9px}
+.vault .vmore{margin:10px auto;display:flex}
+.vault .portrait{height:32px;width:32px;border-radius:8px}
+.vault .mini{min-height:26px;padding:4px 8px;font-size:12px;background:#263e43;color:#c8dfde}
+.vault .mini svg{width:14px;height:14px}
+.vault .mini:hover{background:#38555c}
+.legend{gap:7px 15px;font-size:12px;margin:1px 0 13px}
+.none{--tone:#93a5ab}.some{--tone:var(--coral)}.all{--tone:var(--yellow)}.done{--tone:var(--mint)}
+.tone{display:flex;align-items:center;gap:6px}
+.tone:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tone)}
+.egg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:9px;padding-bottom:8px}
+.vault .egg-card{display:flex;justify-content:flex-start;text-align:left;gap:13px;border-radius:13px;min-height:78px;
+  padding:12px 14px;background:linear-gradient(110deg,#1c3135,#152328);border:1px solid var(--line);transition:border-color .16s}
+.egg-card:not(.none){border-color:color-mix(in srgb,var(--tone) 54%,#14272b);background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 13%,#14272b),#172429)}
+.egg-card:hover{border-color:var(--mint)}
+.egg-caption b{display:block;margin-bottom:5px;font-size:14px}
+.egg-card .tone{color:var(--tone)}
+.gem{display:block;position:relative;width:30px;height:39px;flex:none;transform:rotate(10deg);border-radius:50% 50% 47% 47%/64% 64% 36% 36%;
+ background:radial-gradient(ellipse at 33% 23%,#ffffffee 1%,transparent 20%),radial-gradient(ellipse at 58% 69%,hsl(var(--hue) 98% 76%),hsl(var(--hue) 71% 40%) 53%,#081b20);
+ box-shadow:0 0 14px hsl(var(--hue) 85% 53%/.17),inset 1px 1px 3px #fff7,inset -2px -4px 6px #08192385}
+.gem:after{content:'';position:absolute;top:16px;left:11px;width:8px;height:8px;border:2px solid #fff9;transform:rotate(45deg);border-radius:2px}
+.quest-matrix{width:100%;font-size:13px;text-align:center;border-spacing:0;isolation:isolate}
+.quest-matrix :is(th,td){padding:6px;border-bottom:1px solid var(--line);background:#142329}
+.quest-matrix tr:nth-child(even) td{background:#192a30}
+.quest-matrix th{position:sticky;z-index:2;top:0;background:#20373b;min-width:112px;max-width:148px;overflow-wrap:anywhere}
+.quest-matrix tr>:first-child{position:sticky;left:0;z-index:1;min-width:175px;max-width:220px;text-align:left;padding-left:12px}
+.quest-matrix tr>th:first-child{z-index:3}
+.quest-matrix th small{margin:3px 0}
+.quest-matrix select{padding:4px;font-size:12px;max-width:120px}
+.quest-matrix td select{max-width:155px}
+.vault .quest-state{width:75%;font-size:16px;min-height:27px;padding:2px}
+.vault .state0{color:var(--soft)}.vault .state1{color:var(--yellow)}.vault .state2{color:var(--mint)}
+.vault button.state2{background:#24483e}.vault button.state1{background:#453d27}
+.vault .quest-state:hover{outline:1px solid currentColor}
+.vault .stock-card{border-radius:12px;border:1px solid var(--line);background:#15262b;padding:0 12px;margin-bottom:9px}
+.stock-card .vline:last-child{border:none}
+.stock-card .vline:first-child{border-color:#3b4e51}
+.vault .item-title{text-align:left;flex:1;justify-content:start;padding:0;background:none;color:var(--bright);font-size:14px}
+.vault .item-title:hover{color:var(--mint)}
+.stock-count{color:var(--mint);font-size:17px;min-width:62px;text-align:right}
+.loc-amount{font-variant-numeric:tabular-nums;text-align:right;min-width:60px}
+.location{padding:3px 8px;border-radius:7px;background:#304259;color:#b9dafe;font-size:12px}
+.location.bank{background:#403823;color:#ffdb96}.location.worn{background:#27473f;color:var(--mint)}
+#vaultBox[open]{display:flex;flex-direction:column;max-width:570px;max-height:90vh}
+#vaultBox .vbody{flex:auto;overflow-wrap:anywhere}
+#vaultBox .vbar{justify-content:flex-end}
+#vaultBox .vbar:last-child:empty{display:none}
+.vfield{display:flex;flex-direction:column;gap:5px;margin:9px 0;color:var(--soft);font-size:13px}
+.vfield :is(input,select){color:var(--bright)}
+.vault .lookup,.lookups button{width:100%;margin:3px 0}
+.lookups button{text-align:left;justify-content:flex-start}
+.scan-thumb{width:51px;height:51px;border-radius:6px}
+.vault .quantity{width:91px}.vfield .quantity{width:100%}
+.vault input[type=file]{width:100%}
+.vault input[type=file]::file-selector-button{color:var(--mint);background:#254340;padding:7px;border:0;border-radius:6px}
+.vault .uncertain,.vault .vwarn{color:var(--yellow)}
+#vaultError{color:var(--coral);margin:0}
+.correct{margin:6px 0}.correct button{margin:2px}
+.vault .egg-card small.tone{display:flex;gap:5px}
+.vault .vline input[type=checkbox]{padding:0}
+.vault .egg-card small{font-size:11.5px}

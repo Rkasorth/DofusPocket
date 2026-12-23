@@ -1,0 +1,196 @@
+'use strict';
+// Explicit scan sessions. No frame or thumbnail is written to the saved profile.
+const Recorder=(()=>{
+  let current=null,seq=0;
+  const V=Vault;
+  const instructions={
+    done:'Ouvre Quêtes puis sélectionne « Terminées » en vert. Laisse les trois onglets et les niveaux visibles.',
+    started:'Ouvre Quêtes puis sélectionne « En cours ». Les quêtes déjà terminées seront conservées.',
+    bank:'Ouvre la banque à gauche et le sac à droite. Affiche les deux grilles entières, sans infobulle.',
+    bag:'Ouvre l’inventaire complet, avec le personnage équipé à gauche et le sac à droite.'
+  };
+  function open(quests){
+    const person=V.personPicker();
+    const mode=V.choose(quests?[['done','Terminées'],['started','En cours']]:
+      [['bank','Banque + sac'],['bag','Sac + équipement porté']],'','Lecture');
+    const files=el('input');files.type='file';files.multiple=true;files.accept='image/png,image/jpeg,image/webp';
+    const note=el('p','vnote');
+    const live=V.button('Démarrer le scan',()=>start(), 'primary');
+    live.disabled=!host;
+    const body=V.modal(quests?'Scanner les quêtes':'Scanner les inventaires',V.button('Annuler',V.close),live);
+    mode.onchange=()=>note.textContent=instructions[mode.value];mode.onchange();
+    body.append(V.label('Personnage',person),V.label('Lecture',mode),note,
+      el('p','','Passe sur la fenêtre de ce personnage. Fais défiler lentement, avec des pauses de 3 secondes par page. Reviens ici pour vérifier avant d’enregistrer.'),
+      V.label('Ou lire une ou plusieurs captures locales',files));
+    files.onchange=()=>{if(files.files.length) start(Array.from(files.files));};
+    function start(images){
+      const session=current={person:person.value,name:V.data.people[person.value].name,mode:mode.value,
+        quests,reader:Vision.lines(),files:!!images,rows:new Map(),pages:0};
+      const stop=V.button('Vérifier',()=>review(session),'primary');stop.disabled=true;
+      const status=el('p','vnote'),total=el('h2');
+      Object.assign(session,{stop,status,total});
+      const body=V.modal(session.name+' · '+mode.selectedOptions[0].text,V.button('Annuler',V.close),stop);
+      body.append(total,status,el('p','',instructions[session.mode]));
+      picking=true;cancelScan();Combat.restart();
+      if(images){
+        (async()=>{
+          for(const image of images){
+            if(current!==session) return;
+            await processImage(session,image);
+          }
+          if(current===session && session.rows.size) review(session);
+        })();
+      }else{
+        send('pin','off');
+        status.textContent='Passe sur la fenêtre de '+session.name+'. Reviens ici avec Alt + Tab à la fin du défilement.';
+        request(session);
+      }
+    }
+  }
+  function request(s){
+    if(s!==current) return;
+    s.seq=--seq;
+    send('scan','collection',{seq:s.seq,target:s.name});
+    s.timer=setTimeout(()=>request(s),8000);
+  }
+  async function frame(msg){
+    const s=current;
+    if(!s || s.files || msg.seq!==s.seq) return;
+    clearTimeout(s.timer);s.seq=null;
+    if(msg.inv && V.connected(msg.game)===s.person){
+      try{
+        const raw=atob(msg.inv),bytes=new Uint8Array(raw.length);
+        for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+        await processImage(s,new Blob([bytes],{type:bytes[0]===255?'image/jpeg':'image/png'}));
+      }catch{s.status.textContent='Image illisible. Essaie à nouveau.';}
+    }else if(!s.rows.size) s.status.textContent='En attente de la fenêtre de '+s.name+' au premier plan…';
+    if(current===s) s.timer=setTimeout(()=>request(s),730);
+  }
+  function items(s,frame){
+    s.worker ||= new Worker('stock-worker.js');
+    return new Promise((resolve,reject)=>{
+      s.worker.onmessage=e=>e.data.error?reject():resolve(e.data.rows);
+      s.worker.onerror=reject;
+      s.worker.postMessage({frame,paired:s.mode==='bank'},[frame.data.buffer]);
+    });
+  }
+  function addPage(s,rows,canvas){
+    const page=new Map();
+    for(const row of rows){
+      const [cx,cy,size]=row.box;
+      const thumb=el('canvas');thumb.width=thumb.height=56;
+      const ctx=thumb.getContext('2d');
+      ctx.drawImage(canvas,cx-size/2,cy-size/2,size,size,0,0,56,56);
+      row.image=thumb.toDataURL();
+      const key=row.place+'-'+row.item;
+      if(row.place==='worn' && page.has(key)){
+        page.get(key).n++;continue;
+      }
+      let unique=key;
+      if(page.has(key)){
+        // Distinct stacks with a guessed common icon require manual resolution.
+        page.get(key).confident=row.confident=false;
+        let suffix=2;
+        while(page.has(unique)) unique=key+'-'+suffix++;
+      }
+      page.set(unique,row);
+    }
+    for(const [key,row] of page){
+      const old=s.rows.get(key);
+      if(!old) s.rows.set(key,row);
+      else if(old.n!==row.n){
+        if(row.n>old.n) s.rows.set(key,row);
+        s.rows.get(key).confident=false;
+      }
+    }
+  }
+  async function processImage(s,blob){
+    s.status.textContent='Lecture en cours…';s.stop.disabled=true;
+    try{
+      const image=await createImageBitmap(blob);
+      if(current!==s || image.width*image.height>36000000){image.close();throw Error();}
+      const canvas=el('canvas');canvas.width=image.width;canvas.height=image.height;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(image,0,0);image.close();
+      const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
+      if(s.quests){
+        const result=await CollectionScan.readJournal(frame,s.mode==='done',s.reader,V.journal.quests);
+        if(!result) {s.status.textContent='Onglet sélectionné non reconnu. '+instructions[s.mode];return;}
+        for(const item of result.ids) s.rows.set(item,{item,confident:true});
+        s.status.textContent=result.ids.length+' / '+result.count+' titres reconnus sur cette page.';
+      }else{
+        const rows=await items(s,frame);
+        if(!rows?.length){s.status.textContent='Aucun objet reconnu. '+instructions[s.mode];return;}
+        addPage(s,rows,canvas);
+        s.status.textContent='Lecture effectuée. Tu peux faire défiler la suite.';
+      }
+      s.total.textContent=plural(s.rows.size,s.quests?'quête':'ligne')+' à vérifier';
+      s.pages++;
+    }catch{s.status.textContent='Lecture impossible. Vérifie ta capture ou le dossier app.';}
+    finally{s.stop.disabled=!s.rows.size;}
+  }
+  function cancel(){
+    const previous=current;
+    if(!previous) return;
+    current=null;clearTimeout(previous.timer);
+    previous.reader.stop();previous.worker?.terminate();
+    picking=false;later(400);Combat.restart();
+    if(!previous.files) send('pin',settings.pinned?'on':'off');
+  }
+  function review(s){
+    cancel();
+    const rows=Array.from(s.rows.values());
+    for(const row of rows) row.use=row.confident;
+    const replace=el('input');replace.type='checkbox';
+    const save=V.button('Enregistrer',()=>{
+      const accepted=rows.filter(r=>r.use);
+      if(!accepted.length) return V.error('Sélectionne au moins une ligne.');
+      if(V.update(next=>{
+        const p=next.people[s.person];
+        if(s.quests) Accounts.learn(p,accepted.map(row=>row.item),s.mode==='done'?2:1);
+        else Accounts.applyStock(p,accepted,replace.checked);
+      })){
+        V.close();toast('Enregistré pour '+s.name+' · '+plural(accepted.length,'ligne'));
+      }
+    },'primary');
+    const body=V.modal('Vérifier · '+s.name,V.button('Annuler',V.close),save);
+    const counter=el('p','vnote');
+    const refresh=()=>counter.textContent=rows.filter(r=>r.use).length+' / '+rows.length+' sélectionnées';
+    const all=V.button('Tout cocher',()=>{for(const r of rows) r.use=r.check.checked=true;refresh();});
+    const clear=V.button('Tout décocher',()=>{for(const r of rows) r.use=r.check.checked=false;refresh();});
+    const top=el('div','vbar');top.append(counter,all,clear);body.append(top);
+    body.append(el('p','',s.quests?'Ces quêtes seront enregistrées comme '+(s.mode==='done'?'terminées.':'en cours.'):
+      'Vérifie les noms et les quantités. Les icônes ambiguës sont décochées. Clique sur un nom pour le corriger.'));
+    if(!s.quests){
+      const warning=el('label','vline vwarn');
+      warning.append(replace,'Remplacer tout le contenu des emplacements cochés, y compris les objets hors écran. À utiliser après un scan complet.');
+      body.append(warning);
+    }
+    for(const row of rows){
+      const line=el('div','vline');
+      const check=row.check=el('input');check.type='checkbox';check.checked=row.use;
+      check.onchange=()=>{row.use=check.checked;refresh();};
+      check.setAttribute('aria-label','Inclure');line.append(check);
+      if(s.quests){
+        const title=el('label','grow',V.journal.quests[row.item]);title.onclick=()=>check.click();line.append(title);
+      }else{
+        const thumb=el('img','scan-thumb');thumb.src=row.image;thumb.alt='';
+        const sub=el('div','grow');
+        const change=V.button(V.catalog.get(row.item)?.name,()=>{
+          if(sub.querySelector('.lookup')){sub.querySelector('.correct').remove();return;}
+          const box=el('div','correct');
+          const select=id=>{row.item=id;change.textContent=V.catalog.get(id).name;box.remove();row.use=check.checked=true;refresh();};
+          for(const id of row.options) box.append(V.button(V.catalog.get(id)?.name,()=>select(id),'mini'));
+          sub.append(box);V.lookup(box,select);
+        },'item-title');
+        sub.append(change,el('small',row.confident?'':'uncertain',Accounts.places[row.place]+(row.confident?'':' · À vérifier')));
+        const n=V.quantity(row.n,1);
+        n.oninput=()=>{row.n=n.valueAsNumber;row.use=check.checked=true;refresh();};
+        line.append(thumb,sub,n);
+      }
+      body.append(line);
+    }
+    refresh();
+  }
+  return {open,cancel,frame};
+})();

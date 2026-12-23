@@ -26,13 +26,17 @@ def index():
     pack=load('https://github.com/dofusdude/dofus3-main/releases/download/3.8.4.9/items_images_64.tar.gz','icons.tar.gz')
     assert hashlib.sha256(pack.read_bytes()).hexdigest()=='033a952742b18936c8e991c7121950df8b372534c2bb4961295842b2cfd8935e'
     items=[]
-    codes={}
     for i in data:
         kind=GROUPS.get(i['type']['name'])
         if not kind: continue
         icon=int(i['image_urls']['icon'].split('/')[-1].split('-')[0])
         items.append([i['ankama_id'],i['name'],kind,i['level'],icon])
-        codes[icon]=-1
+    features=descriptors(pack,items)
+    (APP/'equipment.json').write_text('[\n'+',\n'.join(json.dumps(row,ensure_ascii=False) for row in items)+'\n]\n', encoding='utf8')
+    (APP/'features.bin').write_bytes(features)
+
+def descriptors(pack,items):
+    codes={i[4]:-1 for i in items}
     features=bytearray()
     with tarfile.open(pack,'r|gz') as tar:
         for f in tar:
@@ -48,7 +52,6 @@ def index():
             features.extend(((q[:,:,2] << 4)|q[:,:,3]).tobytes())
     for i in items: i.append(codes[i[4]])
     print(len(items),'items,',len(features)//288,'descriptors,',sum(i[-1]<0 for i in items),'missing')
-    (APP/'equipment.json').write_text('[\n'+',\n'.join(json.dumps(row,ensure_ascii=False) for row in items)+'\n]\n', encoding='utf8')
-    (APP/'features.bin').write_bytes(features)
+    return features
 
 if __name__=='__main__': index()

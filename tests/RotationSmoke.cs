@@ -113,6 +113,12 @@ namespace DofusPocket
             using(var c=Open("Trois - Pandawa"))
             using(var d=Open("Quatre - Crâ")) {
                 await WindowsSmoke.Wait(web,"document.querySelectorAll('.face').length===4 && $('roster').textContent.includes('Mon-Perso')");
+                var accounts=Path.Combine(profile,"accounts.json");
+                await web.ExecuteScriptAsync("Vault.update(d=>Accounts.change(d.people['p-mon-perso'],'bank',23,105))");
+                for(int i=0;i<40 && (!File.Exists(accounts) || !File.ReadAllText(accounts).Contains("\"23\":105"));i++)
+                    await Task.Delay(50);
+                Check(File.Exists(accounts) && File.ReadAllText(accounts).Contains("\"23\":105"),"saved inventory");
+                Check(File.Exists(Path.Combine(profile,"accounts.bak")),"previous inventory");
                 var order=json.Deserialize<string[]>(await web.ExecuteScriptAsync("Array.from(document.querySelectorAll('.face'),x=>x.dataset.member)"));
                 await web.ExecuteScriptAsync("document.querySelector('.face').click()");
                 await Active(web,order[0]);

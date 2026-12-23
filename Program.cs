@@ -213,6 +213,17 @@ namespace DofusPocket
                 core.NewWindowRequested+=(s,args)=>args.Handled=true;
                 core.NavigationStarting+=(s,args)=>args.Cancel=args.Uri!=Origin+"index.html";
                 core.WebMessageReceived+=Receive;
+                // This folder is independent of the extracted ZIP and WebView cache.
+                foreach(var file in new[]{"accounts.json","accounts.bak"}) {
+                    try {
+                        var path=Path.Combine(home,file);
+                        if(!File.Exists(path)) continue;
+                        var raw=File.ReadAllText(path);
+                        json.DeserializeObject(raw);
+                        await core.AddScriptToExecuteOnDocumentCreatedAsync("window.pocketArchive="+json.Serialize(raw)+";");
+                        break;
+                    } catch(IOException) {} catch(ArgumentException) {} catch(InvalidOperationException) {}
+                }
                 core.Navigate(Origin+"index.html");
             } catch(Exception ex) {
                 MessageBox.Show("Impossible de lancer DofusPocket. Extrais le ZIP complet et vérifie Microsoft Edge WebView2 Runtime.\n\n"+ex.Message,
@@ -235,6 +246,19 @@ namespace DofusPocket
                 switch(msg.type) {
                     case "pin": TopMost=msg.arg=="on"; break;
                     case "layout": SetLayout(msg.arg=="wide"); break;
+                    case "saveAccounts":
+                        try {
+                            var file=Path.Combine(home,"accounts.json");
+                            var temp=Path.Combine(home,"accounts.tmp");
+                            if(msg.arg==null || msg.arg.Length>6000000) throw new IOException();
+                            json.DeserializeObject(msg.arg);
+                            File.WriteAllText(temp,msg.arg);
+                            if(File.Exists(file)) File.Replace(temp,file,Path.Combine(home,"accounts.bak"));
+                            else File.Move(temp,file);
+                        } catch(Exception) {
+                            Send(new {type="error",text="Copie de sauvegarde impossible. Vérifie le dossier DofusPocket dans AppData."});
+                        }
+                        break;
                     case "watch": watching=msg.arg=="on"; break;
                     case "party":
                         rotation?.Dispose();
@@ -322,7 +346,13 @@ namespace DofusPocket
                 activeWindow=handle;
                 var game=handle.ToInt64().ToString();
                 object packet;
-                if(cmd.arg=="stuff") {
+                if(cmd.arg=="collection") {
+                    using(var image=Game.Copy(handle,area,mask))
+                        packet=await Task.Run(()=>new {type="collectionFrame",seq,game,inv=Game.Equipment(image)});
+                    if(Game.Windows().SingleOrDefault(w=>w.id==game)?.name!=cmd.target) {
+                        Send(new {type="idle",seq});return;
+                    }
+                } else if(cmd.arg=="stuff") {
                     var inventory=cmd.i!=null && cmd.i.Valid() ? cmd.i.At(area) : area;
                     using(var image=Game.Copy(handle,inventory,mask))
                         packet=await Task.Run(()=>new {type="frame",seq,game,inv=Game.Equipment(image)});

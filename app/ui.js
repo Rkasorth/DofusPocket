@@ -41,16 +41,20 @@ let picking=false, cycle=0, inFlight=false, timer, watchdog, mode={d:0,q:0};
 
 function show(next) {
   if(next==='config' && view!=='config') previous=view;
-  const resize=(next==='stuff')!==(view==='stuff');
+  const wide=tab=>['stuff','bank','progress'].includes(tab);
+  const resize=wide(next)!==wide(view),changingStuff=(next==='stuff')!==(view==='stuff');
   view=next;
-  if(resize) {
-    send('layout',view==='stuff'?'wide':'compact');
+  if(resize) send('layout',wide(view)?'wide':'compact');
+  if(changingStuff) {
     cancelScan();
     if(view==='stuff') {Vision.stop(); Stuff.open();}
     else Stuff.stop();
     later(150);
   }
-  for(const page of ['guides','list','config','stuff','party']) $(page).hidden=next!==page;
+  for(const page of ['guides','list','config','stuff','party','progress','bank']) $(page).hidden=next!==page;
+  $('tabBank').setAttribute('aria-pressed',view==='bank');
+  $('tabProgress').setAttribute('aria-pressed',view==='progress');
+  Vault.draw();
   $('tabGuides').setAttribute('aria-pressed',view==='guides');
   $('tabParty').setAttribute('aria-pressed',view==='party');
   $('tabStuff').setAttribute('aria-pressed',view==='stuff');
@@ -60,6 +64,8 @@ function show(next) {
   if(view==='list' && !settings.list.length) $('paste').focus();
 }
 $('tabParty').onclick=()=>show('party');
+$('tabBank').onclick=()=>show('bank');
+$('tabProgress').onclick=()=>show('progress');
 $('tabStuff').onclick=()=>show('stuff');
 $('tabGuides').onclick=()=>show('guides');
 $('tabList').onclick=()=>show('list');
@@ -315,6 +321,8 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
+  if(msg.type==='party') Vault.party(msg);
+  if(msg.type==='collectionFrame'||msg.type==='idle'&&msg.seq<0) return Recorder.frame(msg);
   if(msg.type==='combatFrame'){Combat.frame(msg);return;}
   if(Team.handle(msg) || Huz.handle(msg)) return;
   if(msg.type==='picked') {finishPick(msg);return;}
@@ -369,7 +377,9 @@ async function onHost(msg) {
     const quests=await Vision.recognize(msg.q,'q',mode.q);
     if(msg.seq!==cycle) return;
     debug.push('Quêtes\n'+(quests.slice(0,700)||'Aucun texte lu.'));
-    const found=[...new Set([...selected,...Pocket.match(guides,quests,'q')])].slice(0,10);
+    const tracked=Pocket.match(guides,quests,'q');
+    if(tracked.length && /quetes? suivies?/.test(Pocket.norm(quests))) Vault.track(msg.game,tracked);
+    const found=[...new Set([...selected,...tracked])].slice(0,10);
     detected.q=Adventure.quests(detected.q,found,quests,egg || settings.q ? '' : journal);
     if(!found.length) mode.q=1-mode.q;
     drawLive();
@@ -394,11 +404,16 @@ document.addEventListener('keydown',e=>{
     else if(view==='guides' && $('query').value) $('clear').click();
     else if(view==='list' && settings.list.length) importMode(false);
   }
-  if(e.ctrlKey && e.key.toLowerCase()==='f') {e.preventDefault();show('guides');$('query').select();}
+  if(e.ctrlKey && e.key.toLowerCase()==='f') {
+    e.preventDefault();
+    if(view==='bank') $('stockQuery').select();
+    else if(view==='progress') $('questQuery').select();
+    else {show('guides');$('query').select();}
+  }
 });
 async function start() {
   $('version').textContent='v'+PocketVersion;
-  Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
+  Vault.init();Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
   Team.init();
   try {

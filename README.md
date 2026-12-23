@@ -8,6 +8,26 @@ Extrais le ZIP complet et lance **DofusPocket.exe**. Laisse le dossier `app`, le
 
 La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). L’exécutable est non signé. L’application ne requiert ni droits administrateur ni compte.
 
+## Avancée et Banque
+
+**Personnages** mémorise les pseudos des fenêtres DOFUS, y compris après leur fermeture. Tu peux aussi entrer un pseudo à la main. Coche les personnages à comparer dans Avancée. La recherche Banque inclut tous les personnages mémorisés. Deux personnages homonymes sur des serveurs différents ont la même fiche, car le titre de la fenêtre ne contient pas le serveur. La lecture directe est bloquée si deux fenêtres ouvertes portent le même nom.
+
+### Lire un journal ou un inventaire
+
+1. Clique sur **Scanner les quêtes** ou **Scanner**. Vérifie le personnage et le mode. Tu peux aussi choisir plusieurs captures locales du même personnage.
+2. Pour une lecture en direct, clique sur **Démarrer le scan** puis retourne sur la fenêtre de ce personnage. Le widget suspend temporairement l’épingle et la lecture habituelle. Fais défiler manuellement et laisse chaque page immobile environ trois secondes. Reviens au widget avec Alt + Tab.
+3. Clique sur **Vérifier**. Corrige les propositions et les quantités avant d’enregistrer. Fermer la fenêtre de vérification annule l’import. Seuls les éléments cochés sont enregistrés.
+
+- **Avancée** compare les quêtes relevées aux étapes des succès. Clique sur un Dofus pour voir les quêtes par personnage. Gris indique qu’aucun début n’a été relevé, corail qu’une partie de l’équipe a commencé, jaune que tout le monde a commencé et vert que tous ont terminé. Une case vide peut aussi correspondre à une quête jamais scannée. Clique sur une case pour corriger son état. Le menu sous chaque pseudo permet de confirmer l’obtention ou de revenir au calcul automatique. Les objectifs hors journal, les échanges et les données incomplètes demandent une confirmation.
+- Pour **Terminées**, laisse les trois onglets du journal visibles, avec « Terminées » en vert et la colonne des niveaux. Déplie les catégories. Le compteur de l’onglet ne permet pas de connaître les titres hors écran. **En cours** et les titres identifiés sous « Quêtes suivies » ne déclassent jamais une quête terminée. Les titres ambigus ou illisibles peuvent être renseignés dans **Toutes les quêtes**.
+- **Banque** recherche par mots, même sans accents. Ctrl + F place le curseur dans la recherche. Les filtres permettent de limiter les totaux à un personnage, un emplacement ou un type d’objet. Le mode **Banque + sac** attend deux grilles de cinq colonnes et neuf rangées visibles, banque à gauche. Le mode **Sac + équipement porté** attend l’inventaire complet. Utilise l’interface française et évite les infobulles. Certaines icônes sont communes à plusieurs objets. Une pile dont le nombre est illisible peut être proposée à l’unité. Clique sur le nom dans la vérification pour choisir une autre proposition ou rechercher un objet.
+- Une nouvelle lecture actualise les quantités des objets cochés. Elle préserve les autres stocks par défaut. Après un relevé complet, l’option de remplacement efface les autres objets des seuls emplacements validés. Additionne manuellement les exemplaires répartis entre plusieurs piles du même objet. Utilise le crayon pour corriger un stock ou le mettre à zéro. Les observations temporaires de Stuff sont indépendantes.
+- **Déplacer** enregistre un échange, un dépôt ou un retrait déjà effectué dans le jeu. Vérifie la destination et la quantité avant confirmation. **Transferts** affiche les 100 derniers mouvements. Les stocks correspondent aux dernières observations et corrections.
+
+### Garder les données en changeant de version
+
+Ferme le widget, extrais la nouvelle version dans un autre dossier et lance-la sous le même utilisateur Windows. Le stockage local et sa copie dans %LOCALAPPDATA%\DofusPocket\accounts.json restent hors du ZIP. Le fichier accounts.bak contient la copie précédente. Pour migrer sur un autre PC, copie accounts.json dans le même dossier du nouveau profil Windows avant le premier lancement. Une remise à zéro du dossier DofusPocket efface aussi ces sauvegardes.
+
 ## Pendant le jeu
 
 Le numéro de version du widget apparaît en bas à gauche, juste avant le point d’état de la lecture.

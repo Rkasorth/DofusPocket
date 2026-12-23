@@ -151,7 +151,7 @@
     const sorted = Array.from(result.values()).sort((a,b) => kind==='d' ? b.high-a.high : a.index-b.index || b.high-a.high);
     return sorted.slice(0,kind==='d'?1:10).map(m=>m.item);
   }
-  const api = {norm,amount,parseList,merge,setAmount,check,tally,catalogue,search,match,MAX};
+  const api = {norm,distance,amount,parseList,merge,setAmount,check,tally,catalogue,search,match,MAX};
   if (typeof module === 'object') module.exports = api;
   else root.Pocket = api;
 })(globalThis);

@@ -1,4 +1,4 @@
-DofusPocket 1.6 pour Windows x64
+DofusPocket 1.7 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -119,11 +119,46 @@ Laisse chaque page visible jusqu’à la lecture. La cible indique Équipé,
 En sac ou Non vu. Un objet non vu peut être hors écran ou difficile à
 reconnaître. Le compteur additionne les objets équipés et ceux déjà vus
 dans le sac. Relire le sac efface les anciennes observations après une
-vente ou un transfert. Les quantités empilées ne sont pas lues.
+vente ou un transfert. Dans Stuff, les piles comptent pour une unité.
 
-Changer de fenêtre DOFUS efface le scan. La cible reste sauvegardée.
+Changer de fenêtre DOFUS efface le scan temporaire de Stuff. La cible reste sauvegardée.
 Un retour à Guides, Courses ou Équipe rétablit le format compact. La comparaison
 porte sur les noms, sans les jets, les exos ou les apparences.
+
+Avancée et Banque
+
+Les personnages restent mémorisés une fois déconnectés. Personnages
+permet d’en ajouter et de choisir ceux à comparer dans Avancée.
+
+1. Dans Avancée, choisis Scanner les quêtes. Dans Banque, clique sur
+   Scanner. Choisis le personnage et le type de lecture, puis démarre
+   ou choisis des captures locales de ce personnage.
+2. Reviens dans DOFUS. Ouvre le journal en laissant l’onglet Terminées
+   actif en vert, ou sélectionne En cours selon le mode. Pour Banque,
+   laisse la banque à gauche et le sac à droite, ou ouvre l’inventaire
+   complet pour le mode Sac + équipement porté.
+3. Déplie les catégories et fais défiler lentement, trois secondes par
+   page. Reviens au widget avec Alt + Tab. Clique sur Vérifier, corrige
+   les propositions et coche les lignes voulues avant d’enregistrer.
+
+Dans Avancée, clique sur un Dofus pour voir la progression détaillée.
+Le gris indique un début non relevé, le corail une partie de l’équipe,
+le jaune tous les personnages en route et le vert une série terminée
+par tous. Clique sur une case pour corriger une quête. Tu peux confirmer
+l’obtention d’un Dofus si elle dépend d’un objectif hors journal.
+
+Dans Banque, cherche un objet avec Ctrl + F parmi les sacs, les banques
+et les équipements de tous tes personnages. Vérifie les quantités, les
+icônes proches et les exemplaires multiples. Un scan partiel conserve
+les autres lignes. N’utilise le remplacement qu’après un scan complet.
+Pour un échange, déplace d’abord les objets dans le jeu puis enregistre
+le mouvement avec Déplacer. Le widget met à jour les deux stocks.
+Deux pseudos identiques sur plusieurs serveurs partagent la même fiche.
+
+Les inventaires et les quêtes restent dans ton profil Windows. Ferme
+le widget avant une mise à jour et conserve le dossier suivant.
+%LOCALAPPDATA%\DofusPocket
+Il contient accounts.json et la copie précédente accounts.bak.
 
 Dépannage
 Le logiciel utilise .NET Framework 4.8 et Microsoft Edge WebView2 Runtime.
@@ -133,7 +168,7 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 L’analyse du jeu est locale. Seul l’import par lien ouvre DofusBook.
 La détection lit les pixels visibles du jeu actif,
 y compris tout élément qui recouvre une zone. Elle ne lit ni les paquets
-réseau ni la mémoire de DOFUS. Le bouton pause arrête les lectures.
+réseau ni la mémoire de DOFUS. Le bouton pause arrête les lectures automatiques.
 
 Projet personnel et non officiel. Sources et limites détaillées sur GitHub.
 https://github.com/Rkasorth/DofusPocket

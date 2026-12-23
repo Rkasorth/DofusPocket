@@ -21,6 +21,11 @@
 <script defer src="combat.js"></script>
 <link rel="stylesheet" href="party.css">
 <script defer src="party.js"></script>
+<link rel="stylesheet" href="collections.css">
+<script defer src="accounts.js"></script>
+<script defer src="collection-scan.js"></script>
+<script defer src="collections.js"></script>
+<script defer src="recorder.js"></script>
 <script defer src="ui.js"></script>
 </head>
 <body>
@@ -73,6 +78,8 @@
   <button id="tabGuides"><svg><use href="#i-book"/></svg>Guides</button>
   <button id="tabList"><svg><use href="#i-bag"/></svg>Courses<span id="badge" hidden></span></button>
   <button id="tabStuff"><svg><use href="#i-stuff"/></svg>Stuff</button>
+  <button id="tabProgress"><svg viewBox="0 0 24 24"><path d="M5 20V4h14l-4 5 4 5H5"/></svg>Avancée</button>
+  <button id="tabBank"><svg viewBox="0 0 24 24"><path d="M3 9h18l-9-6zM5 12v6m7-6v6m7-6v6M3 21h18"/></svg>Banque</button>
   <button id="tabParty" title="Ordre des fenêtres"><svg><use href="#i-team"/></svg>Équipe</button>
 </nav>
 <div id="partyStrip" hidden>
@@ -169,6 +176,26 @@
       <div id="differences"></div>
     </div>
   </section>
+  <section id="progress" class="vault" hidden>
+    <div class="vbar"><h2>Avancée</h2><button id="rosterProgress">Personnages</button>
+      <button id="scanQuests" class="primary">Scanner les quêtes</button></div>
+    <div class="vbar"><button id="eggsView">Dofus</button><button id="journalView">Toutes les quêtes</button>
+      <input id="questQuery" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l’avancée"></div>
+    <div id="questBody" class="vbody"></div>
+  </section>
+  <section id="bank" class="vault" hidden>
+    <div class="vbar"><h2>Inventaires</h2><button id="rosterBank">Personnages</button>
+      <button id="historyBank">Transferts</button><button id="addStock">+ Ajouter</button>
+      <button id="scanStock" class="primary">Scanner</button></div>
+    <div class="vbar"><input type="search" id="stockQuery" placeholder="Rechercher un objet dans tous les inventaires…" aria-label="Chercher un objet">
+      <button id="clearStock">Tout afficher</button></div>
+    <div class="vbar" id="filters">
+      <select id="whose" aria-label="Personnage"></select>
+      <select id="whereStock" aria-label="Emplacement"><option value="">Partout</option><option value="bag">Sac</option><option value="bank">Banque</option><option value="worn">Équipé</option></select>
+      <select id="whatStock" aria-label="Type"><option value="">Tous les types</option><option value="gear">Équipements</option><option value="resource">Ressources</option><option value="consumable">Consommables</option></select>
+    </div>
+    <p id="stockTotal"></p><div id="stockBody" class="vbody"></div>
+  </section>
   <section id="party" hidden>
     <div class="row"><h2>Ordre des fenêtres</h2><span id="partySize"></span><button id="finishFight" hidden>Fin du combat</button></div>
     <p id="partyTip">Glisse les lignes pour modifier l’ordre. Le bouton KO exclut ou réintègre un personnage dans la rotation.</p>
@@ -215,6 +242,11 @@
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
+<dialog id="vaultBox" class="vault" aria-labelledby="vaultHeading">
+  <div class="vbar"><h2 id="vaultHeading"></h2><button id="closeVault" aria-label="Fermer">✕</button></div>
+  <div id="vaultContent" class="vbody"></div><p id="vaultError" role="alert" hidden></p>
+  <div class="vbar" id="vaultActions"></div>
+</dialog>
 <dialog id="closeGamesDialog" aria-labelledby="closeGamesTitle" aria-describedby="closeGamesNames closeGamesNote">
   <div class="kicker"><svg><use href="#i-power"/></svg>Fin de session</div>
   <h2 id="closeGamesTitle"></h2>
