@@ -83,7 +83,7 @@
     return [...found];
   }
   async function readJournal(frame,done,reader,quests){
-    function prepare(boxes){
+    function prepare(boxes,threshold=195){
       const canvas=document.createElement('canvas');
       const scale=2.6*25/boxes[0][3],step=78;
       canvas.width=Math.round(boxes[0][2]*scale)+32;
@@ -97,7 +97,7 @@
         for(let p=0;p<pixels.data.length;p+=4){
           const k=4*(Math.round(x)+(p/4)%src.width+frame.width*(Math.round(y)+Math.floor(p/4/src.width)));
           const v=Math.min(frame.data[k],frame.data[k+1]);
-          pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=128+4*(195-v);
+          pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=128+4*(threshold-v);
           pixels.data[p+3]=255;
         }
         sub.putImageData(pixels,0,0);
@@ -109,7 +109,15 @@
       const word=core.norm(await reader.read(prepare([hit.label])));
       if(!word.startsWith(done?'terminees':'en cours')) continue;
       const text=await reader.read(prepare(hit.rows),'6');
-      return {ids:questMatches(quests,text),count:hit.rows.length};
+      let ids=questMatches(quests,text);
+      // The selected quest sits on a lighter background. JPEG compression
+      // can blend it into the highlight. Retry without combining guesses.
+      if(ids.length<hit.rows.length){
+        const retry=await reader.read(prepare(hit.rows,219),'6');
+        const alternate=questMatches(quests,retry);
+        if(alternate.length>ids.length && alternate.length<=hit.rows.length) ids=alternate;
+      }
+      return {ids,count:hit.rows.length};
     }
     return null;
   }
