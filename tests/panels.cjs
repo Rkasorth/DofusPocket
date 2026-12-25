@@ -90,7 +90,9 @@ const server=require('node:http').createServer((req,res)=>{
     pane.setDefaultTimeout(5000);
     await pane.waitForSelector('#rows .item');
     await pane.locator('#rows input[type=checkbox]').first().check();
-    await pane.locator('#return').click();
+    const closed=pane.waitForEvent('close');
+    await page.evaluate(()=>$('list').ownerDocument.getElementById('return').click());
+    await closed;
     await page.waitForSelector('#rows .item');
     assert.equal(await page.locator('#rows input[type=checkbox]').first().isChecked(),true);
     await $('alertTab').click();await shot('alerts');
