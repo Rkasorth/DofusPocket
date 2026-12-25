@@ -134,6 +134,54 @@ test('Banque et sac sans en-têtes lisibles, avec défilement et infobulle',()=>
   grid=scan.bank(frame);
   assert.equal(visible(grid.bank),40);assert.equal(visible(grid.bag),45);
 });
+test('Banque sombre partiellement remplie, sac plein et encart de prix sur des cases vides',()=>{
+  const width=840,height=610,frame={width,height,data:new Uint8ClampedArray(4*width*height)};
+  function fill(x,y,w,h,level,blue=16){
+    for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++){
+      const p=4*(j*width+i);
+      frame.data[p]=frame.data[p+1]=level;frame.data[p+2]=level+blue;
+    }
+  }
+  function panel(x,n){
+    fill(x-15,5,330,580,21);
+    for(const l of [x,x+146]) fill(l,20,138,20,77,28);
+    for(let i=0;i<45;i++){
+      const l=x+2+i%5*54,t=56+Math.floor(i/5)*54;
+      fill(l,t,48,48,i<n?66:23);
+      fill(l+1,t+1,46,46,i<n?45:14);
+    }
+  }
+  panel(460,45);
+  assert.equal(scan.bank(frame),null);
+  for(const n of [0,1,4,8,22,45]){
+    panel(45,n);
+    if(n<44){
+      fill(238,515,84,29,7,2);
+      fill(244,521,36,4,240,0);
+    }
+    const grid=scan.bank(frame);
+    assert.equal(grid.bank.length,n);
+    assert.equal(grid.bag.length,45);
+  }
+  fill(80,75,20,33,14,3);
+  assert.equal(scan.bank(frame).bank.length,44);
+});
+test('Les chiffres clairs du thème sombre gardent leurs dizaines et centaines',()=>{
+  const width=64,frame={width,height:64,data:Buffer.alloc(64*64*4,47)};
+  const box=[32,32,61];
+  assert.deepEqual(scan.darkQuantity(frame,box),{n:1,unsure:false});
+  const one=['  ## ',' ### ','  ## ','  ## ','  ## ','  ## ','  ## ','  ## ','  ## ',' ####'];
+  const three=['######','######','   ## ','  ##  ',' #### ','#   ##','    ##','    ##','#   ##',' #### '];
+  for(const [i,glyph] of [one,one,three].entries()){
+    for(const [row,line] of glyph.entries()) for(let j=0;j<line.length;j++){
+      if(line[j]==='#'){
+        const p=4*((11+row)*width+8+i*9+j);
+        frame.data.fill(row%2?185:145,p,p+3);
+      }
+    }
+  }
+  assert.equal(scan.darkQuantity(frame,box).n,113);
+});
 test('Une case couverte par une infobulle sombre ou coupée sort du scan, ses voisines restent lisibles',()=>{
   const width=150,height=72,data=new Uint8ClampedArray(4*width*height),frame={data,width,height};
   const box=(x,y,w,h,v)=>{

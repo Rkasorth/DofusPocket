@@ -133,7 +133,7 @@
       let start=-1,end=-1;
       for(let x=0,p=y*stride;x<width;x++,p+=4){
         const delta=data[p]+2*data[p+1]+data[p+2]-data[p-stride]-2*data[p-stride+1]-data[p-stride+2];
-        if(Math.abs(delta)>=72){
+        if(Math.abs(delta)>=48){
           if(start<0) start=x;
           end=x;
         }
@@ -178,60 +178,88 @@
     }
     return seeds;
   }
-  function bank(frame){
-    const bars=[];
-    runs(frame,(r,g,b)=>b>=181 && b-r>29 && r>122 && Math.abs(g-r)<20,80,2,(x,y,w)=>{
-      if(w>470) return;
-      const prev=bars.at(-1);
-      if(!prev || prev.y!==y || Math.abs(prev.w-w)>w*.04 || Math.abs(prev.x+prev.w+w*.057-x)>w*.035){
-        bars.push({x,y,w});return;
-      }
-      prev.pair=true;
+  // The distance between the centres of the two filter controls spans
+  // 2.7 slots. Measure it on several scanlines so text and rounded corners
+  // do not move the predicted last column or last row.
+  function controls(frame,dark){
+    const panels=[];
+    const match=dark?(r,g,b)=>r>=64 && b-r>16 && Math.abs(g-r)<17:
+      (r,g,b)=>b>=181 && b-r>29 && r>122 && Math.abs(g-r)<20;
+    let prev;
+    runs(frame,match,65,2,(x,y,w)=>{
+      const a=prev;
+      prev={x,y,w};
+      if(!a || a.y!==y || w>490 || Math.abs(a.w-w)>w*.04 || Math.abs(a.x+a.w+w*.057-x)>w*.04) return;
+      const pitch=(x-a.x+(w-a.w)/2)/2.7;
+      const hit=panels.find(g=>Math.abs(g.x-a.x)<pitch*.14 && y-g.y<pitch*.5 && Math.abs(g.pitch-pitch)<pitch*.03);
+      if(hit){hit.steps.push(pitch);hit.starts.push(a.x);}
+      else panels.push({x:a.x,y,pitch,steps:[pitch],starts:[a.x]});
     });
+    const median=a=>a.sort((a,b)=>a-b)[Math.floor(a.length/2)];
+    return panels.filter(p=>p.steps.length>=Math.max(2,p.pitch*.05)).map(p=>{
+      const pitch=median(p.steps);
+      return {cx:median(p.starts)+.48*pitch,cy:p.y+1.1*pitch,pitch};
+    });
+  }
+
+  function bank(frame){
     const grids=[];
-    function fit(cx,cy,pitch){
-      if(grids.some(g=>Math.abs(g.cx-cx)<pitch && Math.abs(g.cy-cy)<8*pitch)) return;
+    const visible=boxes=>boxes.filter(box=>complete(frame,box,true));
+    function fit({cx,cy,pitch},header){
+      const old=grids.find(g=>Math.abs(g.cx-cx)<pitch && Math.abs(g.cy-cy)<8*pitch);
+      if(old && old.boxes.length===45) return;
       const t=pitch/1.03;
-      const boxes=bag.locate(frame,{x:cx-7.58*t,y:cy+7.2*t,t},true);
-      if(!boxes?.length || Math.abs(boxes[0][1]-cy)>.58*pitch) return;
-      // A tooltip can hide some columns of the first rows. Recover the
-      // remaining slots only when all four borders are still visible.
+      let boxes=bag.locate(frame,{x:cx-7.58*t,y:cy+7.2*t,t},true);
+      if(!boxes?.length || Math.abs(boxes[0][1]-cy)>.58*pitch) boxes=[];
+      // A tooltip can hide some columns of the first rows.
       while(boxes.length>=5){
         const row=boxes.slice(0,5).map(([x,y,d])=>[x,y-pitch,d]);
-        if(!row.some(box=>complete(frame,box))) break;
+        if(!visible(row).length) break;
         boxes.unshift(...row);
       }
-      boxes.length=Math.min(45,boxes.length);
-      const visible=boxes.filter(box=>complete(frame,box)).length;
-      if(visible>=6) grids.push({cx,cy,pitch,boxes});
+      boxes=visible(boxes.slice(0,45));
+      // Empty slots have no bright outline, so a sparse bank can fail the
+      // full-grid fit. Project from the controls or repeated edges instead.
+      const projected=visible(Array.from({length:45},(_,i)=>
+        [cx+i%5*pitch,cy+Math.floor(i/5)*pitch,pitch*.89]));
+      if(projected.length>boxes.length) boxes=projected;
+      if(old && old.boxes.length>=boxes.length) return;
+      if(!header && boxes.length<6) return;
+      if(old) grids.splice(grids.indexOf(old),1);
+      grids.push({cx,cy,pitch,boxes,header});
     }
     function pair(){
       const pairs=[];
       for(const left of grids) for(const right of grids){
         if(right.cx-left.cx<5*left.pitch || Math.abs(left.pitch-right.pitch)>left.pitch*.07) continue;
+        if(!left.boxes.length && !right.boxes.length) continue;
+        // Require both sets of matching controls when one panel has too
+        // few visible slots to independently establish its geometry.
+        if(Math.min(left.boxes.length,right.boxes.length)<6 &&
+           (!left.header || !right.header || Math.abs(left.cy-right.cy)>left.pitch*.25 ||
+            Math.abs(left.pitch-right.pitch)>left.pitch*.025)) continue;
         pairs.push({bank:left.boxes,bag:right.boxes});
       }
       return pairs.length===1?pairs[0]:null;
     }
-    for(const {x,y,w,pair} of bars){
-      if(!pair) continue;
-      const pitch=w*.392;
-      fit(x+.49*pitch,y+1.08*pitch,pitch);
+    for(const dark of [false,true]){
+      for(const panel of controls(frame,dark)) fit(panel,true);
+      const matched=pair();
+      if(matched) return matched;
     }
-    const matched=pair();
-    if(matched) return matched;
-    for(const {cx,cy,pitch} of gridEdges(frame)) fit(cx,cy,pitch);
+    for(const panel of gridEdges(frame)) fit(panel,false);
     return pair();
   }
 
   // The grid fit can extrapolate a row hidden under a header or tooltip.
   // Check each of the four borders independently, including near both corners.
-  function complete({data,width,height},[cx,cy,size]){
+  function complete({data,width,height},[cx,cy,size],paired=false){
     const half=size/2;
     if(size<27 || cx-half<0 || cy-half<0 || cx+half>width || cy+half>height) return false;
-    const radius=Math.max(2,Math.round(size*.063));
+    const radius=Math.max(paired?3:2,Math.round(size*.063));
+    let bright=0,normal=true;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      let hits=0,run=0;
+      let hits=0,run=0,dimHits=0,dimRun=0;
       for(let i=-10;i<=10;i++){
         let lo=255,hi=0;
         for(let k=-radius;k<=radius;k++){
@@ -243,12 +271,18 @@
         }
         // The translucent black tooltip dims both the outline and the
         // interior, even where its own white text preserves contrast.
+        if(hi>=110) bright++;
         if(hi>=85 && hi-lo>=30){hits++;run=0;}
-        else if(++run>=3) return false;
+        else if(++run>=3) normal=false;
+        if(hi>=43 && hi-lo>=13){dimHits++;dimRun=0;}
+        else if(++dimRun>=3) return false;
       }
-      if(hits<18) return false;
+      if(hits<18) normal=false;
+      if(dimHits<18 || (!paired && !normal)) return false;
     }
-    return true;
+    // Lower the contrast floor only for a uniformly dark slot, never for
+    // a dark overlay obscuring part of an otherwise bright one.
+    return normal || paired && bright<42;
   }
 
   // Ten rows of 7-bit glyphs for a white stack count. Match each digit with
@@ -261,6 +295,59 @@
     [28,62,51,51,62,63,99,99,99,62], [28,63,99,99,99,63,31,6,6,12]
   ];
   const bits=Array.from({length:128},(_,n)=>n.toString(2).split('1').length-1);
+  // Small white digits on the dark theme lose whole strokes when reduced
+  // to a binary mask. Compare continuous brightness to each centred, unit
+  // length glyph, including one blank line above and below the digit.
+  const templates=glyphs.map(glyph=>{
+    const mask=Array.from({length:84},(_,k)=>((glyph[Math.floor(k/7)-1]||0)>>(6-k%7))&1);
+    const mean=mask.reduce((a,b)=>a+b)/mask.length;
+    return mask.map(x=>(x-mean)/Math.sqrt(mean*(1-mean)*mask.length));
+  });
+  function darkQuantity({data,width},[cx,cy,size]){
+    const scale=size/61,stride=4*width;
+    function ink(p){
+      const r=data[p],g=data[p+1],b=data[p+2],low=Math.min(r,g,b);
+      return Math.max(0,low-.9*(Math.max(r,g,b)-low)-60);
+    }
+    function pixel(x,y){
+      const u=cx+(x-30.5)*scale-.5,v=cy+(y-30.5)*scale-.5;
+      const l=Math.floor(u),t=Math.floor(v),p=4*(l+t*width),a=u-l,b=v-t;
+      return (1-b)*((1-a)*ink(p)+a*ink(p+4))+b*((1-a)*ink(p+stride)+a*ink(p+stride+4));
+    }
+    const patch=new Float32Array(84);
+    let n=0,unsure=false,first;
+    for(let i=0;i<6;i++){
+      const scores=new Float32Array(10),offsets=[];
+      for(let dx=-2.5;dx<=2.5;dx+=.5) for(let dy=-2;dy<=2;dy+=.5){
+        let sum=0,squares=0;
+        for(let k=0;k<84;k++){
+          const value=pixel(5.5+i*8.6+dx+k%7,8+dy+Math.floor(k/7));
+          sum+=value;squares+=value*value;patch[k]=value;
+        }
+        // The floor prevents nearly uniform backgrounds from matching.
+        const norm=Math.sqrt(Math.max(80000,squares-sum*sum/84));
+        for(let j=0;j<10;j++){
+          let dot=0;
+          for(let k=0;k<84;k++) dot+=patch[k]*templates[j][k];
+          const score=dot/norm-.012*(Math.abs(dx)+Math.abs(dy));
+          if(score>scores[j]){scores[j]=score;offsets[j]={dx,dy};}
+        }
+      }
+      const best=Math.max(...scores),digit=scores.indexOf(best),pos=offsets[digit];
+      // All digits must share a baseline. Do not append a bright part of
+      // the item underneath a stack count as a spurious extra digit.
+      if(best<(i ? .54 : .68) || (!i && !digit) ||
+         (first && (Math.abs(first.dx-pos.dx)>1.5 || Math.abs(first.dy-pos.dy)>1))){
+        if(best>.45) unsure=true;
+        break;
+      }
+      first ||= pos;
+      scores[digit]=0;
+      if(best<.68 || best-Math.max(...scores)<.07) unsure=true;
+      n=n*10+digit;
+    }
+    return {n:n||1,unsure:unsure || n===1 || n>=100000};
+  }
   function quantity({data,width},[cx,cy,size],threshold=173){
     const scale=size/61;
     function white(x,y){
@@ -298,6 +385,6 @@
     return {n:n||1,unsure:worst>=13 || n===1 || ink>=14 || n>=100000};
   }
 
-  const api={quantity,complete,journal,questMatches,readJournal,bank};
+  const api={quantity,darkQuantity,complete,journal,questMatches,readJournal,bank};
   if(node) module.exports=api;else root.CollectionScan=api;
 })(globalThis);

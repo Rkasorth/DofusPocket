@@ -22,23 +22,33 @@ function shelves(frame,paired,db){
 function read(frame,paired,db){
   const grid=shelves(frame,paired,db);
   if(!grid) return null;
+  // Use both panels to recognise the theme. A lock or a selection can
+  // make an individual slot much brighter than its neighbours.
+  const samples=new Map();
+  let dark=false;
+  if(paired){
+    const boxes=grid.bank.concat(grid.bag);
+    for(const box of boxes) samples.set(box,Inventory.sample(frame,...box));
+    dark=boxes.filter(box=>samples.get(box).bg[1]<65).length>boxes.length/2;
+  }
   const result=[];
   for(const place of ['bank','bag','worn']){
     for(const [i,box] of (grid[place]||[]).entries()){
-      if(!CollectionScan.complete(frame,box)) continue;
+      if(!paired && !CollectionScan.complete(frame,box)) continue;
       if(place==='worn'){
         const m=grid.readings[i];
         if(m.candidates.length && m.candidates[0].error<.85)
           result.push({place,box,item:m.candidates[0].item.id,options:m.candidates.map(c=>c.item.id),confident:!!m.id,n:1});
         continue;
       }
-      const cell=Inventory.sample(frame,...box);
+      const cell=samples.get(box)||Inventory.sample(frame,...box);
       // The median of the slot background follows display brightness. Adjust
       // the white count threshold only for unusually dark or bright panels.
       const green=cell.bg[1];
       const threshold=!paired || green>=94 && green<=116 ? 173 :
         Math.max(117,Math.min(222,Math.round(green*1.64)));
-      const {n,unsure}=CollectionScan.quantity(frame,box,threshold);
+      const {n,unsure}=dark ? CollectionScan.darkQuantity(frame,box) :
+        CollectionScan.quantity(frame,box,threshold);
       // The numeric overlay is not part of the object.
       if(n>1){
         const end=1+Math.ceil(String(n).length*1.85);
