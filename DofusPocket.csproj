@@ -5,7 +5,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <AssemblyName>DofusPocket</AssemblyName>
-    <Version>1.10.0</Version>
+    <Version>1.10.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>pocket.ico</ApplicationIcon>
     <DebugType>none</DebugType>
@@ -20,6 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" Condition="'$(PocketSmoke)'!='true'" />
+    <EmbeddedResource Include="sounds/archi.wav" LogicalName="DofusPocket.Archi.wav" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />

@@ -110,6 +110,23 @@ namespace DofusPocket
                     await web.ExecuteScriptAsync("$('tabGuides').click();$('clear').click()");
                     await Wait(web,"innerWidth<550 && view==='guides'");
                     Console.WriteLine("Windows widget, OCR, focus, equipment, shopping, timer, records and isolated import OK.");
+                    using(var full=ArchiSound.Clip(100))
+                    using(var half=ArchiSound.Clip(50))
+                    using(var sound=new System.Media.SoundPlayer(half)){
+                        sound.Load();
+                        var a=full.ToArray();
+                        var b=half.ToArray();
+                        if(!sound.IsLoadCompleted || a.Length!=b.Length || a.Length<64044 ||
+                            !a.Take(44).SequenceEqual(b.Take(44))) throw new Exception("Invalid alert WAV.");
+                        int peak=0;
+                        for(int i=44;i<a.Length;i+=2){
+                            int sample=BitConverter.ToInt16(a,i);
+                            peak=Math.Max(peak,Math.Abs(sample));
+                            if(BitConverter.ToInt16(b,i)!=sample/2) throw new Exception("Wrong volume.");
+                        }
+                        if(peak<3000 || peak>=32767) throw new Exception("Bad alert level.");
+                        Console.WriteLine("Embedded archimonster chime and volume OK.");
+                    }
                     UpdateSmoke.Run(profile);
                     await web.ExecuteScriptAsync("$('mini').click()");
                     await Wait(web,"innerWidth<=325 && innerHeight<=120 && !document.getElementById('miniRow').hidden");

@@ -45,12 +45,15 @@ const Alerts=(()=>{
       t.textContent=Math.floor(seconds/60)+' min '+String(seconds%60).padStart(2,'0')+' s';
     });
   }
+  function chime(){
+    send('chime',String(settings.soundVolume));
+  }
   function record(name,map,game){
     const result=A.add(rows,{name,map,game},Date.now());
     rows=result.list;
     if(rendered!==JSON.stringify(rows)){write();draw();}
     if(result.fresh){
-      if(settings.sound) send('chime');
+      if(settings.sound) chime();
       toast((name||'Archimonstre repéré')+' · '+(map||'Carte illisible'));
     }
   }
@@ -105,7 +108,15 @@ const Alerts=(()=>{
     $('sound').onchange=e=>{settings.sound=e.target.checked;save();};
     $('detectArchi').checked=settings.detectArchi;
     $('detectArchi').onchange=e=>{settings.detectArchi=e.target.checked;save();restart();};
-    $('testSound').onclick=()=>send('chime');
+    const slider=$('soundVolume');
+    function setLevel(){
+      settings.soundVolume=slider.valueAsNumber;
+      $('soundPercent').textContent=settings.soundVolume+' %';
+    }
+    slider.value=Number.isFinite(settings.soundVolume)?settings.soundVolume:70;
+    setLevel();
+    slider.oninput=()=>{setLevel();save();};
+    $('testSound').onclick=chime;
     draw();setInterval(draw,1000);
   }
   function names(list){catalog=list.map(({name})=>({name,key:Pocket.norm(name).replaceAll(' ','')}));}

@@ -24,7 +24,7 @@ function toast(text) {
   $('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
-const settings={mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
+const settings={mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,soundVolume:70,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {

@@ -54,6 +54,7 @@ namespace DofusPocket
         readonly string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DofusPocket");
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength=50000000 };
         readonly WebView2 web = new WebView2();
+        readonly ArchiSound archiSound = new ArchiSound();
         readonly System.Windows.Forms.Timer pickerTimer = new System.Windows.Forms.Timer { Interval=200 };
         string pending;
         DateTime until;
@@ -105,7 +106,7 @@ namespace DofusPocket
                     File.WriteAllText(Path.Combine(home,"position.txt"),string.Join(",",r.X,r.Y,r.Width,r.Height));
                 } catch (Exception) { /* A read-only profile must not prevent closing. */ }
             };
-            FormClosed += (s,e)=>{pickerTimer.Dispose(); foreground.Dispose();};
+            FormClosed += (s,e)=>{pickerTimer.Dispose(); foreground.Dispose(); archiSound.Dispose();};
         }
 
         protected override void WndProc(ref Message m)
@@ -314,7 +315,12 @@ namespace DofusPocket
                     case "sizePane":
                         if(panes.TryGetValue(msg.arg,out var window)) ResizeFromGrip(window);
                         break;
-                    case "chime": System.Media.SystemSounds.Exclamation.Play();break;
+                    case "chime":
+                        if(int.TryParse(msg.arg,out int volume)){
+                            try { archiSound.Play(volume); }
+                            catch(Exception) { Send(new {type="error",text="Impossible de jouer le son de l’archimonstre."}); }
+                        }
+                        break;
                     case "layout": SetLayout(msg.arg); break;
                     case "saveAccounts":
                         try {

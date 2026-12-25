@@ -267,7 +267,13 @@
   <section id="alerts" hidden>
     <div class="row"><h2><svg><use href="#i-bell"/></svg>Archimonstres</h2><button id="collectionLink">Mes captures</button></div>
     <p id="alertHint"></p>
-    <div class="row" id="alertControls"><label><input type="checkbox" id="sound"> Son</label><button id="testSound">Tester le son</button><button id="alertConfig">Réglages</button></div>
+    <div id="alertControls">
+      <div class="row">
+        <label><input type="checkbox" id="sound"> Son du coffre</label>
+        <button id="testSound">Tester le son</button><button id="alertConfig">Réglages</button>
+      </div>
+      <label class="soundLevel">Volume<input type="range" id="soundVolume" min="5" max="100" step="5"><output id="soundPercent" for="soundVolume"></output></label>
+    </div>
     <div id="sightings" class="scroll"></div>
   </section>
   <section id="config" hidden class="scroll">

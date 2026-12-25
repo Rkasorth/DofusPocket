@@ -18,11 +18,11 @@ Pour les fonds lumineux, le lecteur de lieu isole le texte clair et son ombre av
 
 ## Alertes d’archimonstres
 
-Laisse DOFUS au premier plan. Une flamme bleue reconnue sur deux lectures successives déclenche un son système. Survole le groupe pour ajouter son nom. Le nom complet dans l’infobulle peut aussi déclencher l’alerte seul. Le lecteur vérifie les coordonnées visibles en haut à gauche sur la même image. Un signalement ne coche aucune capture.
+Laisse DOFUS au premier plan. Une flamme bleue reconnue sur deux lectures successives déclenche un jingle de découverte à quatre notes intégré à DofusPocket. Survole le groupe pour ajouter son nom. Le nom complet dans l’infobulle peut aussi déclencher l’alerte seul. Le lecteur vérifie les coordonnées visibles en haut à gauche sur la même image. Un signalement ne coche aucune capture.
 
 **Cloche** ou **Avancée → Alertes** ouvre les signalements des 30 dernières minutes, y compris en cas de redémarrage. Clique sur une position pour la copier. Un même archimonstre revu sur la même carte ne relance ni le son ni le délai. Le nom peut rester inconnu et des coordonnées illisibles sont signalées. La position indique la carte au moment de la détection. Le monstre peut avoir disparu depuis. Les interfaces déplacées, les effets visuels et les éléments masqués peuvent fausser la reconnaissance.
 
-Dans les alertes, tu peux tester le son ou le couper. Dans les réglages, désactive la lecture des archimonstres pour arrêter l’analyse de la carte. Le bouton de pause général suspend toutes les lectures.
+Dans les alertes, **Tester le son** joue le jingle même si les alertes sonores sont coupées. Le curseur **Volume** règle uniquement le son du coffre. Le réglage est mémorisé sur ce PC. Dans les réglages, désactive la lecture des archimonstres pour arrêter l’analyse de la carte. Le bouton de pause général suspend toutes les lectures.
 
 ## Mise à jour depuis GitHub
 
@@ -171,7 +171,7 @@ npm run test:daylight
 python tools/package.py
 ```
 
-Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.10.0</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
+Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.10.1</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
 
 Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, lance les commandes suivantes. Ce test utilise un profil temporaire et quatre fenêtres de démonstration. Il simule la réception des messages de raccourci Windows pour contrôler le changement de fenêtre, la reconnexion et la sauvegarde.
 

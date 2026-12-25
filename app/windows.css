@@ -32,7 +32,14 @@ header .wordmark{min-width:0}
 #alertControls{background:#192b30;padding:7px 10px;border-radius:10px}
 #alertControls label{display:flex;align-items:center;gap:5px;font-size:13px}
 #alertControls button,#collectionLink{font-size:12px;padding:6px 9px}
-#sound{accent-color:var(--mint)}
+#sound,#soundVolume{accent-color:var(--mint)}
+#alertControls .soundLevel{margin-top:7px;gap:10px;color:var(--soft);font-size:12px}
+#soundVolume{padding:0;cursor:pointer;flex:1;min-width:50px}
+#soundPercent{min-width:40px;text-align:right;color:var(--mint);font-variant-numeric:tabular-nums}
+@media(max-width:380px){
+  #alertControls button{padding:5px}
+  #alertControls label{font-size:12px;gap:2px}
+}
 #sightings{display:flex;flex-direction:column;gap:8px;padding:0 3px 10px 0}
 .spot{padding:12px;border:1px solid #36504c;border-radius:11px;background:#17292c}
 .spot small{display:block;color:var(--soft);margin-top:2px}
