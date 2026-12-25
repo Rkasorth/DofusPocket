@@ -97,7 +97,7 @@ const Stuff=(()=>{
     if(db) render();
   }
   async function copy(obj){
-    try{await navigator.clipboard.writeText(obj.name);toast('Copié · '+obj.name);}
+    try{await Panels.copy(obj.name);toast('Copié · '+obj.name);}
     catch{toast('Presse-papiers indisponible.');}
   }
   function nameButton(obj) {

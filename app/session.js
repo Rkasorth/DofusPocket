@@ -19,14 +19,14 @@ const Session=(()=>{
     const f=tracker.live,elapsed=f?Date.now()-f.at:0;
     $('sessionLink').classList.toggle('timing',!!f);
     $('miniTime').textContent=f?Ledger.duration(elapsed):'Stats';
-    if(view!=='stats') return;
+    if(view!=='stats' && !Panels.has('stats')) return;
     $('chrono').textContent=Ledger.duration(elapsed,true);
     $('activeTime').textContent=Ledger.duration(current().play);
     $('chronoPlace').textContent=f?title(f):place.path?title(place):'En attente d’un combat';
   }
   function draw(){
     tick();
-    if(view!=='stats') return;
+    if(view!=='stats' && !Panels.has('stats')) return;
     const f=tracker.live,s=current(),tot=Ledger.total(s);
     $('newSession').disabled=!!f;
     $('chronoAction').textContent=f?'Terminer':'Démarrer';
@@ -150,7 +150,7 @@ const Session=(()=>{
   function focus(name,now){
     tracker.focus(name,now);
     if(name && now-lastWrite>10000) saveState();
-    if(view==='stats' && name) draw();
+    if((view==='stats' || Panels.has('stats')) && name) draw();
   }
   function observe(frame,name,now){
     const credited=tracker.credit(name,frame.rewards,now);

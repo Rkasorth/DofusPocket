@@ -1,4 +1,4 @@
-DofusPocket 1.9 pour Windows x64
+DofusPocket 1.10 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -6,6 +6,26 @@ DofusPocket 1.9 pour Windows x64
    La lecture démarre quand tu reviens dans le jeu. L’épingle en haut
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
+
+Nouveautés de la v1.10
+Le petit écran en haut ouvre la miniature. Les quatre coins rétablissent
+la taille normale. Les deux carrés détachent l’onglet. Ferme sa fenêtre
+pour le rattacher ou utilise Tout rattacher dans Réglages. Le mode
+transparent et l’opacité se règlent dans Affichage.
+
+La cloche ouvre les alertes des 30 dernières minutes. La flamme bleue
+au-dessus des groupes est analysée quand DOFUS est au premier plan.
+Survole le groupe pour lire son nom. Garde les coordonnées visibles
+en haut à gauche et clique sur la position pour la copier. Un signalement
+ne valide aucune capture. Le son se teste et se coupe dans les alertes.
+La détection peut être désactivée dans les réglages.
+
+À partir de cette version, le widget cherche les versions stables
+sur GitHub au démarrage puis toutes les six heures. Le ZIP vérifié est
+préparé dans %LOCALAPPDATA%\DofusPocket\versions puis utilisé au
+prochain lancement avec le raccourci habituel. Ce réglage est facultatif.
+Si nécessaire, ferme l’application et renomme uniquement le dossier
+versions pour retrouver ta copie initiale. Lance le widget sans élévation.
 
 Stats et records
 Clique sur Stats en haut. En combat, le bouton affiche le chrono.

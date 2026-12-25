@@ -1,6 +1,6 @@
 'use strict';
-const $ = id => document.getElementById(id);
-const all = selector => document.querySelectorAll(selector);
+const $ = id => document.getElementById(id)||Panels.lookup(id);
+const all = selector => Panels.query(selector);
 const host = window.chrome?.webview;
 const Store = 'DofusPocket.v1';
 const icon = name => '<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -24,7 +24,7 @@ function toast(text) {
   $('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
-const settings={pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
+const settings={mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -40,18 +40,21 @@ let view='guides', previous=view, guides=[], detected={d:[],q:[]}, lastRead='', 
 let picking=false, cycle=0, inFlight=false, timer, watchdog, mode={d:0,q:0};
 
 function show(next) {
+  if(Panels.focus(next)) return;
+  if(settings.mini && document.body.classList.contains('tiny')) Panels.miniature(false);
   if(next==='config' && view!=='config') previous=view;
   const wide=tab=>['stuff','bank','progress','stats'].includes(tab);
-  const resize=wide(next)!==wide(view),changingStuff=(next==='stuff')!==(view==='stuff');
+  const resize=wide(next)!==wide(view),changingStuff=!Panels.has('stuff') && (next==='stuff')!==(view==='stuff');
   view=next;
-  if(resize) send('layout',wide(view)?'wide':'compact');
+  if(resize) Panels.layout();
   if(changingStuff) {
     cancelScan();
     if(view==='stuff') {Vision.stop(); Stuff.open();}
     else Stuff.stop();
     later(150);
   }
-  for(const page of ['guides','list','config','stuff','party','progress','bank','stats']) $(page).hidden=next!==page;
+  for(const page of ['guides','list','config','stuff','party','progress','bank','stats','alerts']) $(page).hidden=next!==page && !Panels.has(page);
+  Panels.paint();
   $('sessionLink').setAttribute('aria-pressed',view==='stats');
   if(view==='stats') Session.draw();
   $('tabBank').setAttribute('aria-pressed',view==='bank');
@@ -130,6 +133,8 @@ function drawLive() {
   }
   if(!egg) card.dataset.path='';
   $('dungeonTitle').textContent=title?.name || (!settings.auto?'Lecture en pause':checked?'Aucun donjon détecté':'En attente du jeu');
+  $('miniGuide').textContent=$('dungeonTitle').textContent;
+  $('miniGuide').title=title?'Ouvrir le guide · '+title.name:'Afficher les guides';
   $('dungeonLink').hidden=!title;
   $('linkedQuests').hidden=!title;
   $('linkedQuests').onclick=()=>{if(title) Errands.related(title);};
@@ -191,7 +196,7 @@ function itemRow(item,i) {
   label.insertAdjacentHTML('beforeend',icon('copy'));
   accessible(label,'Copier le nom · '+item.name);
   label.onclick=async()=>{
-    try{await navigator.clipboard.writeText(item.name);toast('Nom copié · '+item.name);}
+    try{await Panels.copy(item.name);toast('Nom copié · '+item.name);}
     catch{toast('Copie impossible. Vérifie le presse-papiers.');}
   };
   const qty=el('div','qty');
@@ -224,7 +229,7 @@ function drawList() {
 }
 $('copy').onclick=async()=>{
   const text=settings.list.filter(i=>i.have<i.need).map(i=>(i.need-i.have)+' x '+i.name+'.').join('\n');
-  try {await navigator.clipboard.writeText(text);toast('Ressources manquantes copiées.');}
+  try {await Panels.copy(text);toast('Ressources manquantes copiées.');}
   catch {toast('Le presse-papiers est indisponible.');}
 };
 $('empty').onclick=()=>$('confirm').showModal();
@@ -254,6 +259,7 @@ function later(ms) {
   clearTimeout(timer);
   if(settings.auto && !picking && host) timer=setTimeout(scan,ms);
 }
+let scanStuff=false;
 function scan() {
   if(inFlight || !settings.auto || picking || !host) return;
   inFlight=true;
@@ -264,11 +270,13 @@ function scan() {
     status('error','Délai de lecture dépassé');
     later(5000);
   },30000);
-  send('scan',view==='stuff'?'stuff':null,{seq,d:settings.d,q:settings.q,a:settings.a,i:settings.i});
+  scanStuff=(view==='stuff' && !Panels.has('guides')) || ((view==='stuff'||Panels.has('stuff')) && !scanStuff);
+  send('scan',scanStuff?'stuff':null,{seq,d:settings.d,q:settings.q,a:settings.a,i:settings.i});
 }
 function toggleAuto(auto) {
   settings.auto=auto;
   send('watch',auto?'on':'off');
+  Alerts.restart();
   Combat.restart();
   cancelScan();
   $('toggle').innerHTML=icon(auto?'pause':'play');
@@ -294,7 +302,7 @@ $('detectKo').onchange=e=>{
 
 function calibrate(key) {
   if(!host) {toast('Disponible dans l’application Windows.'); return;}
-  picking=true;
+  picking=true;Alerts.restart();
   Combat.restart();
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
@@ -307,7 +315,7 @@ function calibrate(key) {
 function finishPick(msg) {
   if(!picking) return;
   $('choose').close();
-  picking=false;
+  picking=false;Alerts.restart();
   if(msg.region) {
     settings[msg.kind]=msg.region;
     if(msg.kind==='i') Stuff.clear();
@@ -333,6 +341,8 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
+  if(msg.type==='updateState') return Panels.updateState(msg);
+  if(msg.type==='archiFrame') return Alerts.frame(msg);
   if(msg.type==='requirements') return Errands.received(msg);
   if(msg.type==='party') Vault.party(msg);
   if(msg.type==='collectionFrame'||msg.type==='idle'&&msg.seq<0) return Recorder.frame(msg);
@@ -358,7 +368,7 @@ async function onHost(msg) {
   switchGame(msg.game);
   status('active','Lecture de DOFUS…');
   try {
-    if(view==='stuff') {
+    if(msg.inv!=null || scanStuff && !msg.d) {
       const items=await Stuff.analyse(msg.inv,msg.seq);
       if(msg.seq!==cycle) return;
       Stuff.accept(items);
@@ -366,7 +376,12 @@ async function onHost(msg) {
       status('active',items?'Équipement lu · '+lastRead:'DOFUS actif · Inventaire non visible');
       return;
     }
-    const raw=await Vision.recognize(msg.d,'d',mode.d);
+    let raw=await Vision.heading(msg.d,!!settings.d);
+    if(msg.seq!==cycle) return;
+    if(!Pocket.match(guides,raw,'d').length){
+      const whole=await Vision.recognize(msg.d,'d',mode.d);
+      raw=[whole,raw].filter(Boolean).join('\n');
+    }
     if(msg.seq!==cycle) return;
     const title=Adventure.dungeon(detected.d[0],guides,raw,places);
     Session.placeRead(title,raw,title?!!Pocket.match(guides,raw,'d').length:Adventure.outside(raw,places));
@@ -429,7 +444,7 @@ async function start() {
   $('version').textContent='v'+PocketVersion;
   Vault.init();Session.init();Errands.init();Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
-  Team.init();
+  Team.init();Panels.init();Alerts.init();
   try {
     const data=await (await fetch('guides.json')).json();
     guides=Pocket.catalogue(data).concat(Adventure.eggs);

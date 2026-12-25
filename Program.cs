@@ -19,6 +19,7 @@ namespace DofusPocket
         [STAThread]
         static void Main()
         {
+            if(UpdateAgent.StartNewer()) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (var guard = new Mutex(true,@"Local\DofusPocket.v1",out var first)) {
@@ -47,7 +48,7 @@ namespace DofusPocket
         public RegionBox c { get; set; }
     }
 
-    internal sealed class Widget : Form
+    internal sealed partial class Widget : Form
     {
         const string Origin = "https://pocket.local/";
         readonly string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DofusPocket");
@@ -62,6 +63,7 @@ namespace DofusPocket
         IntPtr activeWindow;
         bool watching;
         Rotation rotation;
+        CancellationTokenSource updating=null;
         readonly System.Windows.Forms.Timer foreground = new System.Windows.Forms.Timer { Interval=160 };
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int key, ref int value, int size);
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
@@ -84,7 +86,7 @@ namespace DofusPocket
             pickerTimer.Tick += PickWhenReady;
             foreground.Tick += (s,e) => {
                 rotation?.Refresh(false);
-                if(!watching || WindowState==FormWindowState.Minimized || Game.GetForegroundWindow()==activeWindow) return;
+                if(!watching || (WindowState==FormWindowState.Minimized && panes.Count==0) || Game.GetForegroundWindow()==activeWindow) return;
                 if(Game.Active(out var win,out _)) {
                     activeWindow=win;
                     Send(new {type="active",game=win.ToInt64().ToString()});
@@ -94,10 +96,12 @@ namespace DofusPocket
             FormClosing += (s,e) => {
                 pickerTimer.Stop();
                 foreground.Stop();
+                updating?.Cancel();
                 rotation?.Dispose();
                 book?.Close();
+                foreach(var f in panes.Values.ToArray()) f.Close();
                 try {
-                    var r = wide ? compact : WindowState==FormWindowState.Normal ? Bounds : RestoreBounds;
+                    var r = wide || mini ? compact : WindowState==FormWindowState.Normal ? Bounds : RestoreBounds;
                     File.WriteAllText(Path.Combine(home,"position.txt"),string.Join(",",r.X,r.Y,r.Width,r.Height));
                 } catch (Exception) { /* A read-only profile must not prevent closing. */ }
             };
@@ -140,26 +144,27 @@ namespace DofusPocket
             DwmSetWindowAttribute(Handle,33,ref rounded,sizeof(int));
         }
 
-        void SetLayout(bool expand)
+        void SetLayout(string layout)
         {
-            if (wide==expand) return;
+            bool expand=layout=="wide",tiny=layout=="mini";
+            if(wide==expand && mini==tiny) return;
             var work=Screen.FromRectangle(Bounds).WorkingArea;
             double dpi=GetDpiForWindow(Handle)/96.0;
             Size Sized(int w,int h) => new Size(Math.Min(work.Width,(int)Math.Round(w*dpi)),
                                                Math.Min(work.Height,(int)Math.Round(h*dpi)));
             var old=Bounds;
-            if(expand) compact=old;
+            if(!wide && !mini) compact=old;
             bool right=old.Left+old.Width/2 > work.Left+work.Width/2;
-            wide=expand;
+            wide=expand; mini=tiny;
             MinimumSize=MaximumSize=Size.Empty;
-            MaximumSize=wide ? Sized(1300,1300) : Sized(540,960);
-            MinimumSize=wide ? Sized(590,490) : Sized(400,410);
-            Size=wide ? Sized(802,Math.Max(900,(int)(old.Height/dpi))) : compact.Size;
+            MaximumSize=mini ? Sized(318,114) : wide ? Sized(1300,1300) : Sized(540,960);
+            MinimumSize=mini ? Sized(318,114) : wide ? Sized(590,490) : Sized(400,410);
+            Size=mini ? Sized(318,114) : wide ? Sized(802,Math.Max(900,(int)(old.Height/dpi))) : compact.Size;
             int x=right ? old.Right-Width : old.Left;
             int y=old.Top+(old.Height-Height)/2;
             Location=new Point(Math.Max(work.Left,Math.Min(x,work.Right-Width)),
                                Math.Max(work.Top,Math.Min(y,work.Bottom-Height)));
-            if(!wide && work.Contains(compact) && old.Contains(new Point(compact.Left+compact.Width/2,compact.Top+compact.Height/2)))
+            if(!wide && !mini && work.Contains(compact) && old.Contains(new Point(compact.Left+compact.Width/2,compact.Top+compact.Height/2)))
                 Location=compact.Location;
         }
 
@@ -224,16 +229,9 @@ namespace DofusPocket
                 var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"WebView"));
                 await web.EnsureCoreWebView2Async(env);
                 var core=web.CoreWebView2;
-                core.SetVirtualHostNameToFolderMapping("pocket.local",dir,CoreWebView2HostResourceAccessKind.Deny);
-                core.Settings.AreDevToolsEnabled=false;
-                core.Settings.AreDefaultContextMenusEnabled=false;
-                core.Settings.IsZoomControlEnabled=false;
-                core.Settings.IsStatusBarEnabled=false;
-                core.Settings.AreBrowserAcceleratorKeysEnabled=false;
-                core.Settings.IsNonClientRegionSupportEnabled=true;
-                core.Settings.AreHostObjectsAllowed=false;
+                Configure(core);
                 web.AllowExternalDrop=false;
-                core.NewWindowRequested+=(s,args)=>args.Handled=true;
+                core.NewWindowRequested+=OpenPane;
                 core.NavigationStarting+=(s,args)=>args.Cancel=args.Uri!=Origin+"index.html";
                 core.WebMessageReceived+=Receive;
                 // This folder is independent of the extracted ZIP and WebView cache.
@@ -261,14 +259,63 @@ namespace DofusPocket
                 web.CoreWebView2.PostWebMessageAsJson(json.Serialize(msg));
         }
 
+        async Task Updates(string mode)
+        {
+            void Report(string text,bool busy=false,bool install=false)
+                => Send(new {type="updateState",text,busy,install});
+#if POCKET_SMOKE
+            Report("Vérification désactivée pour les tests Windows.");
+            await Task.CompletedTask;
+#else
+            if(mode=="off"){
+                updating?.Cancel();
+                UpdateAgent.CancelPending();
+                Report("Mise à jour automatique désactivée.");
+                return;
+            }
+            if(updating!=null || !(mode=="auto" || mode=="manual" || mode=="install")) return;
+            using(var cancel=new CancellationTokenSource()){
+                updating=cancel;
+                try{
+                    await UpdateAgent.Check(mode,(text,busy,install)=>{
+                        if(!cancel.IsCancellationRequested) Report(text,busy,install);
+                    },cancel.Token);
+                }catch(InvalidDataException){Report("Archive refusée. Version actuelle conservée.");}
+                catch(Exception){if(!cancel.IsCancellationRequested) Report("Vérification impossible. Réessaie plus tard.");}
+                finally{updating=null;}
+            }
+#endif
+        }
+
         async void Receive(object sender,CoreWebView2WebMessageReceivedEventArgs e)
         {
             if(e.Source!=Origin+"index.html") return;
             try {
                 var msg=json.Deserialize<Command>(e.WebMessageAsJson);
                 switch(msg.type) {
-                    case "pin": TopMost=msg.arg=="on"; break;
-                    case "layout": SetLayout(msg.arg=="wide"); break;
+                    case "updates": await Updates(msg.arg); break;
+                    case "pin":
+                        TopMost=msg.arg=="on";
+                        foreach(var f in panes.Values) f.TopMost=TopMost;
+                        break;
+                    case "opacity":
+                        if(int.TryParse(msg.arg,out int opacity)){
+                            Opacity=Math.Max(.30,Math.Min(1,opacity/100.0));
+                            foreach(var f in panes.Values) f.Opacity=Opacity;
+                        }
+                        break;
+                    case "raise":
+                        if(msg.arg=="main") {if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;Activate();}
+                        else if(panes.TryGetValue(msg.arg,out var pane)){
+                            if(pane.WindowState==FormWindowState.Minimized) pane.WindowState=FormWindowState.Normal;
+                            pane.Activate();
+                        }
+                        break;
+                    case "sizePane":
+                        if(panes.TryGetValue(msg.arg,out var window)) ResizeFromGrip(window);
+                        break;
+                    case "chime": System.Media.SystemSounds.Exclamation.Play();break;
+                    case "layout": SetLayout(msg.arg); break;
                     case "saveAccounts":
                         try {
                             var file=Path.Combine(home,"accounts.json");
@@ -309,8 +356,7 @@ namespace DofusPocket
                     case "min": WindowState=FormWindowState.Minimized; break;
                     case "close": Close(); break;
                     case "resize":
-                        ReleaseCapture();
-                        SendMessage(Handle,0x0112,(IntPtr)0xF008,IntPtr.Zero);
+                        if(!mini) ResizeFromGrip(this);
                         break;
                     case "open":
                         if (msg.arg!=null && Regex.IsMatch(msg.arg,@"\A[a-z0-9_-]{1,230}\.html\z")) {
@@ -323,6 +369,7 @@ namespace DofusPocket
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;
                     case "scan": await CaptureGame(msg); break;
+                    case "archiScan": await CaptureArchi(msg); break;
                     case "combatScan": await CaptureCombat(msg); break;
                 }
             } catch (Exception) {
@@ -336,13 +383,13 @@ namespace DofusPocket
         {
             var seq=cmd.seq;
             var idle=new {type="combatFrame",seq};
-            if(!watching || combatBusy || pending!=null || WindowState==FormWindowState.Minimized ||
+            if(!watching || combatBusy || pending!=null || (WindowState==FormWindowState.Minimized && panes.Count==0) ||
                !Game.Active(out var handle,out var area)) {
                 Send(idle);return;
             }
             combatBusy=true;
             try {
-                var mask=TopMost?Bounds:Rectangle.Empty;
+                var mask=Covers();
                 var game=handle.ToInt64().ToString();
                 using(var panel=Game.Copy(handle,Game.CombatPanel(area),mask))
                 using(var custom=cmd.c!=null && cmd.c.Valid() ? Game.Copy(handle,cmd.c.At(area),mask) : null)
@@ -360,13 +407,13 @@ namespace DofusPocket
         async Task CaptureGame(Command cmd)
         {
             var seq=cmd.seq;
-            if(busy || pending!=null || WindowState==FormWindowState.Minimized ||
+            if(busy || pending!=null || (WindowState==FormWindowState.Minimized && panes.Count==0) ||
                !Game.Active(out var handle,out var area)) {
                 Send(new {type="idle",seq}); return;
             }
             busy=true;
             try {
-                var mask=TopMost?Bounds:Rectangle.Empty;
+                var mask=Covers();
                 activeWindow=handle;
                 var game=handle.ToInt64().ToString();
                 object packet;

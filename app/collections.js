@@ -67,7 +67,7 @@ const Vault=(()=>{
     if(!journal||!data.people[k]) return;
     const ids=CollectionScan.questMatches(journal.quests,tracked.map(t=>t.name).join('\n'))
       .filter(q=>!data.people[k].quests[q]);
-    if(ids.length) update(next=>A.learn(next.people[k],ids,1),view==='progress' && selected!=='hunts');
+    if(ids.length) update(next=>A.learn(next.people[k],ids,1),(view==='progress' || Panels.has('progress')) && selected!=='hunts');
   }
   function personPicker(current=connected(active)){
     return choose(people().map(([k,p])=>[k,p.name]),current,'Personnage');
@@ -100,7 +100,7 @@ const Vault=(()=>{
   }
   function empty(body,text){
     const box=el('div','vempty');box.append(el('p','',text));
-    if(!people().length || view==='progress'&&!partyMembers().length) box.append(button('Choisir mes personnages',characters));
+    if(!people().length || (view==='progress' || Panels.has('progress'))&&!partyMembers().length) box.append(button('Choisir mes personnages',characters));
     body.append(box);
   }
 
@@ -314,8 +314,8 @@ const Vault=(()=>{
     page();
   }
   function draw(){
-    if(view==='bank') bank();
-    if(view==='progress') progress();
+    if((view==='bank' || Panels.has('bank'))) bank();
+    if((view==='progress' || Panels.has('progress'))) progress();
   }
   function init(){
     let saved,archive;
@@ -338,7 +338,7 @@ const Vault=(()=>{
     $('huntsView').onclick=()=>switchPage('hunts');
     Hunts.init(()=>{if(selected==='hunts') progress();});
     fetch('relics.json').then(r=>r.json()).then(images=>{
-      relics=images;if(view==='progress'&&selected!=='hunts') progress();
+      relics=images;if((view==='progress' || Panels.has('progress'))&&selected!=='hunts') progress();
     }).catch(()=>toast('Images des Dofus indisponibles. Vérifie le dossier app.'));
     $('questQuery').oninput=()=>{progress();$('questBody').scrollTo(0,0);};
     for(const key of ['whose','whereStock','whatStock','stockQuery']) $(key).oninput=()=>{bank();$('stockBody').scrollTop=0;};

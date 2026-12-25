@@ -180,7 +180,7 @@ namespace DofusPocket
             return false;
         }
 
-        internal static Bitmap Copy(IntPtr window, Rectangle area, Rectangle cover)
+        internal static Bitmap Copy(IntPtr window, Rectangle area, params Rectangle[] covers)
         {
             if (GetForegroundWindow()!=window || area.Width < 2 || area.Height < 2 ||
                 (long)area.Width*area.Height > 36000000) throw new InvalidOperationException();
@@ -193,9 +193,11 @@ namespace DofusPocket
                         g.CopyFromScreen(visible.Location,new Point(visible.X-area.X,visible.Y-area.Y),
                                          visible.Size, CopyPixelOperation.SourceCopy);
                     // Do not read names back from the widget if it covers a selected area.
-                    var mask = Rectangle.Intersect(cover,area);
-                    if (!mask.IsEmpty)
-                        g.FillRectangle(Brushes.Black,mask.X-area.X,mask.Y-area.Y,mask.Width,mask.Height);
+                    foreach(var cover in covers){
+                        var mask = Rectangle.Intersect(cover,area);
+                        if (!mask.IsEmpty)
+                            g.FillRectangle(Brushes.Black,mask.X-area.X,mask.Y-area.Y,mask.Width,mask.Height);
+                    }
                 }
                 if (GetForegroundWindow()!=window) throw new InvalidOperationException();
                 return image;

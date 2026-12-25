@@ -106,6 +106,17 @@
     return result.map(r=>r.item);
   }
   function match(all, text, kind) {
+    // Keep the place name even when OCR joins “Salle2” to the title,
+    // adds a zone in parentheses, or reads the room number as punctuation.
+    const room=kind==='d' && /\bsa[l1i]{2}e\s*\d+/i.test(norm(text));
+    if(kind==='d') {
+      text=text.split(/\r?\n/).flatMap(line=>{
+        const name=norm(line).replace(/\bmode aventure\b/,'aventure')
+          .replace(/\s*sa[l1i]{2}[ec]?\s*(?:[0-9bis]+|du boss|finale)?\s*$/,'').trim();
+        return [name,...line.split(/[()]|\s+[-–—]\s+/).slice(1).map(norm)
+          .filter(part=>part.length>7 && !/^salle/.test(part))];
+      }).join('\n');
+    }
     const lines = text.split(/\r?\n/).map(line => norm(line)
       .replace(/^(?:quete(?:s)?(?: en cours)?|niveau \d+|niv \d+|nouvelle quete|suivi de quete)\s+/, '')
       .replace(/\s+(?:salle|niveau|niv|etape) \d+.*$/, '')
@@ -127,7 +138,9 @@
             (' '+str+' ').includes(' '+key+' ') && (kind==='d' || diff<=9)) {
             score = .94 - Math.min(.11, diff*.003);
           } else if (target.length >= 7) {
-            const max = Math.min(5, Math.floor(target.length * .155));
+            const max = kind==='d' && !i && target.length>=10
+              ? Math.min(6,Math.floor(target.length*(room ? .30 : .235)))
+              : Math.min(5,Math.floor(target.length*.155));
             if (diff<=max) {
               const edits = distance(compact,target,max);
               if (edits <= max) score = 1 - edits/Math.max(target.length,compact.length);

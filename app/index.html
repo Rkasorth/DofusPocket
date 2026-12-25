@@ -33,10 +33,18 @@
 <script defer src="battle-report.js"></script>
 <script defer src="session.js"></script>
 <script defer src="errands.js"></script>
+<link rel="stylesheet" href="windows.css">
+<script defer src="windows.js"></script>
+<script defer src="sightings.js"></script>
+<script defer src="alerts.js"></script>
 <script defer src="ui.js"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-detach" viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="12" rx="2"/><path d="M9 9V5q0-2 2-2h8q2 0 2 2v8q0 2-2 2h-4"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 1 1 12 0q0 5 2 8zM10 20q2 2 4 0"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 6 5 5 4-8 4 8 5-5-2.5 11h-13zM6 21h12"/><path d="m12 11-1 2 1 1 1-1z"/></symbol>
   <symbol id="i-hat" viewBox="0 0 24 24"><path d="m3 17 4-11 10-2 4 13M2 17q10-5 20 0v3H2z"/></symbol>
   <symbol id="i-cape" viewBox="0 0 24 24"><path d="M8 4h8l5 16-5-1-4 2-4-2-5 1zM8 4q4 6 8 0m-5 7-2 7"/></symbol>
@@ -79,11 +87,14 @@
   <button id="sessionLink" aria-label="Statistiques de session et chrono" title="Statistiques, chrono et records">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6M12 2v4m6 2 2-2m-8 8 3-4"/></svg><span id="miniTime">Stats</span>
   </button>
+  <button id="detach" aria-label="Détacher cet onglet"><svg><use href="#i-detach"/></svg></button>
+  <button id="mini" aria-pressed="false"></button>
   <button id="pin" title="Toujours au premier plan" aria-label="Toujours au premier plan"><svg><use href="#i-pin"/></svg></button>
   <button id="settings" title="Réglages" aria-label="Réglages"><svg><use href="#i-gear"/></svg></button>
   <button id="minimize" title="Réduire" aria-label="Réduire"><svg><use href="#i-min"/></svg></button>
   <button id="close" title="Fermer" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
 </header>
+<div id="miniRow" hidden><button id="miniGuide"></button><button id="miniAlerts" title="Alertes archimonstres"><svg><use href="#i-bell"/></svg><span>0</span></button></div>
 <nav>
   <button id="tabGuides"><svg><use href="#i-book"/></svg>Guides</button>
   <button id="tabList"><svg><use href="#i-bag"/></svg>Courses<span id="badge" hidden></span></button>
@@ -209,6 +220,7 @@
       <button id="scanQuests" class="primary">Scanner les quêtes</button></div>
     <div class="vbar"><button id="eggsView">Dofus</button><button id="journalView">Toutes les quêtes</button>
       <button id="huntsView">Archimonstres</button>
+      <button id="openAlerts">Alertes</button>
       <input id="questQuery" type="search" placeholder="Rechercher…" aria-label="Rechercher dans l’avancée"></div>
     <div id="huntPanel" hidden>
       <div class="hunt-summary">
@@ -252,10 +264,30 @@
     </div>
     <p id="partyWarning" hidden></p>
   </section>
+  <section id="alerts" hidden>
+    <div class="row"><h2><svg><use href="#i-bell"/></svg>Archimonstres</h2><button id="collectionLink">Mes captures</button></div>
+    <p id="alertHint"></p>
+    <div class="row" id="alertControls"><label><input type="checkbox" id="sound"> Son</label><button id="testSound">Tester le son</button><button id="alertConfig">Réglages</button></div>
+    <div id="sightings" class="scroll"></div>
+  </section>
   <section id="config" hidden class="scroll">
     <div class="row config-title"><button id="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Réglages</h2></div>
     <label class="row pref">Toujours au premier plan<input type="checkbox" id="onTop"></label>
     <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
+    <h3>Affichage</h3>
+    <div class="row pref">Mode miniature<button id="makeMini">Miniaturiser</button></div>
+    <label class="row pref">Mode transparent<input type="checkbox" id="transparent"></label>
+    <label class="row pref" id="strength">Opacité<input id="opacity" type="range" min="30" max="100" step="5"><output id="percent"></output></label>
+    <p>Utilise les deux carrés en haut d’un onglet pour le détacher. Ferme sa fenêtre pour le rattacher.</p>
+    <button class="subtle" id="dockAll">Tout rattacher</button>
+    <h3>Archimonstres</h3>
+    <label class="row pref">Détecter le logo et le nom<input type="checkbox" id="detectArchi"></label>
+    <div class="row pref">Historique de 30 min<button id="seeAlerts">Voir les alertes</button></div>
+    <p>Laisse les coordonnées visibles en haut à gauche. La flamme signale un archi, le survol permet de lire son nom.</p>
+    <h3>Mises à jour GitHub</h3>
+    <label class="row pref">Mise à jour automatique<input type="checkbox" id="autoUpdate"></label>
+    <div class="row pref"><span id="updateState" role="status"></span><button id="checkUpdate">Vérifier</button></div>
+    <p>La prochaine version stable sera téléchargée en arrière-plan puis installée au prochain lancement.</p>
     <h3 id="keysHeading">Rotation des fenêtres</h3>
     <label class="row pref">Raccourcis globaux<input type="checkbox" id="keysEnabled"></label>
     <label class="row pref">Détecter les KO en combat<input type="checkbox" id="detectKo"></label>
@@ -280,6 +312,7 @@
 </main>
 <footer>
   <span id="version"></span><i class="status"></i><span id="state" role="status">Démarrage…</span>
+  <button id="alertTab" title="Alertes archimonstres" aria-label="Alertes archimonstres"><svg><use href="#i-bell"/></svg><span hidden></span></button>
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>

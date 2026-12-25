@@ -110,6 +110,18 @@ namespace DofusPocket
                     await web.ExecuteScriptAsync("$('tabGuides').click();$('clear').click()");
                     await Wait(web,"innerWidth<550 && view==='guides'");
                     Console.WriteLine("Windows widget, OCR, focus, equipment, shopping, timer, records and isolated import OK.");
+                    UpdateSmoke.Run(profile);
+                    await web.ExecuteScriptAsync("$('mini').click()");
+                    await Wait(web,"innerWidth<=325 && innerHeight<=120 && !document.getElementById('miniRow').hidden");
+                    await web.ExecuteScriptAsync("$('mini').click();$('transparent').click()");
+                    await Wait(web,"innerWidth>=390 && innerHeight>300");
+                    if(Math.Abs(widget.Opacity-.8)>.02) throw new Exception("Opacity not applied.");
+                    await web.ExecuteScriptAsync("$('transparent').click();$('tabList').click();$('detach').click()");
+                    await Wait(web,"Panels.has('list') && $('list').ownerDocument!==document && view!=='list'");
+                    await web.ExecuteScriptAsync("$('rows').querySelector('input').click();$('list').ownerDocument.getElementById('return').click()");
+                    await Wait(web,"!Panels.has('list') && view==='list' && document.querySelector('#rows input').checked");
+                    await web.ExecuteScriptAsync("$('tabGuides').click()");
+                    Console.WriteLine("Update checks, mini mode, transparency, shared shopping pane OK.");
                     await RotationSmoke.Run(widget,web,profile);
                     result=0;
                 } catch(Exception ex) {

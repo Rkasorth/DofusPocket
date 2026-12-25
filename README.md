@@ -8,6 +8,28 @@ Extrais le ZIP complet et lance **DofusPocket.exe**. Laisse le dossier `app`, le
 
 La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). L’exécutable est non signé. L’application ne requiert ni droits administrateur ni compte.
 
+## Fenêtres et lisibilité
+
+Le bouton en forme de petit écran passe en **miniature**. Il conserve les portraits, le chrono, le lien du donjon et la cloche. Les quatre coins restaurent la fenêtre. Dans **Réglages → Affichage**, active le mode transparent et choisis une opacité de 30 à 100 %. La miniature et l’opacité sont mémorisées.
+
+Les **deux carrés** ouvrent l’onglet courant dans une fenêtre indépendante. Plusieurs onglets peuvent rester visibles. Clique sur un onglet détaché pour retrouver sa fenêtre. Ferme celle-ci pour rattacher le contenu, ou utilise **Tout rattacher** dans les réglages. Les fenêtres suivent l’épingle et l’opacité du widget. Elles partagent les mêmes données et n’exécutent aucune lecture en double.
+
+Pour les fonds lumineux, le lecteur de lieu isole le texte clair et son ombre avant le redimensionnement. Si le nom reste illisible, utilise **Réglages → Zones de lecture → Donjon** et cadre le titre de près.
+
+## Alertes d’archimonstres
+
+Laisse DOFUS au premier plan. Une flamme bleue reconnue sur deux lectures successives déclenche un son système. Survole le groupe pour ajouter son nom. Le nom complet dans l’infobulle peut aussi déclencher l’alerte seul. Le lecteur vérifie les coordonnées visibles en haut à gauche sur la même image. Un signalement ne coche aucune capture.
+
+**Cloche** ou **Avancée → Alertes** ouvre les signalements des 30 dernières minutes, y compris en cas de redémarrage. Clique sur une position pour la copier. Un même archimonstre revu sur la même carte ne relance ni le son ni le délai. Le nom peut rester inconnu et des coordonnées illisibles sont signalées. La position indique la carte au moment de la détection. Le monstre peut avoir disparu depuis. Les interfaces déplacées, les effets visuels et les éléments masqués peuvent fausser la reconnaissance.
+
+Dans les alertes, tu peux tester le son ou le couper. Dans les réglages, désactive la lecture des archimonstres pour arrêter l’analyse de la carte. Le bouton de pause général suspend toutes les lectures.
+
+## Mise à jour depuis GitHub
+
+À partir de la v1.10, l’application vérifie les [versions stables](https://github.com/Rkasorth/DofusPocket/releases) au lancement puis toutes les six heures. **Réglages → Mises à jour GitHub** permet de couper la vérification automatique ou de la lancer manuellement. Les anciennes versions nécessitent une première installation manuelle du ZIP. Utilise le compte Windows habituel sans élévation.
+
+Seule une version supérieure avec le ZIP Windows x64 attendu et une empreinte SHA-256 correspondante peut être installée. Le ZIP est extrait dans un dossier distinct sous <code>%LOCALAPPDATA%\DofusPocket\versions</code>. Le raccourci habituel démarre la nouvelle version au lancement suivant. L’ancienne copie reste en place. En cas de problème de lancement, ferme le widget et renomme uniquement le dossier <code>versions</code> pour revenir à la copie extraite.
+
 ## Stats et records de combat
 
 Clique sur **Stats** en haut. Pendant un combat, le bouton affiche le chrono, quel que soit l’onglet ouvert. Le temps sur DOFUS correspond au temps observé avec un personnage au premier plan et la détection active. Le compteur de quêtes indique les nouvelles validations enregistrées dans Avancée, y compris les quêtes anciennes découvertes pendant un scan. Les transferts comptés sont ceux que tu enregistres dans Banque.
@@ -144,9 +166,12 @@ npm run build
 npm test
 npx playwright install chromium --only-shell
 npm run test:ui
+npm run test:panels
+npm run test:daylight
+python tools/package.py
 ```
 
-Le résultat portable est dans `bin/Release/net48/`. Archive l’intégralité de ce répertoire. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
+Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.10.0</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
 
 Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, lance les commandes suivantes. Ce test utilise un profil temporaire et quatre fenêtres de démonstration. Il simule la réception des messages de raccourci Windows pour contrôler le changement de fenêtre, la reconnexion et la sauvegarde.
 

@@ -12,6 +12,7 @@ const Hunts=(()=>{
     fetch('archis.json').then(r=>r.json()).then(list=>{
       rows=list.map(([id,name,base,stage,areas])=>({id,name,base,stage,areas,
         key:Pocket.norm([name,base,...areas].join(' '))}));
+      Alerts.names(rows);
       refresh();
     }).catch(()=>{failed=true;refresh();});
   }
