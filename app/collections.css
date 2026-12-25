@@ -91,6 +91,12 @@
 .vault .lookup,.lookups button{width:100%;margin:3px 0}
 .lookups button{text-align:left;justify-content:flex-start}
 .scan-thumb{width:51px;height:51px;border-radius:6px}
+#wipeStock{color:var(--coral);gap:6px;min-height:27px;padding:4px 7px}
+#wipeStock svg{width:15px;height:15px}
+#vaultBox .destructive{background:#973b39;color:#fff}
+#vaultBox .destructive:hover{background:#b04540}
+.vault .review-group{margin:14px 0 4px;padding:7px 10px;border-radius:7px;background:#1d3936;color:var(--mint);font-size:13px}
+.vault .review-group.pending{background:#3b3224;color:var(--yellow)}
 .vault .quantity{width:91px}.vfield .quantity{width:100%}
 .vault input[type=file]{width:100%}
 .vault input[type=file]::file-selector-button{color:var(--mint);background:#254340;padding:7px;border:0;border-radius:6px}

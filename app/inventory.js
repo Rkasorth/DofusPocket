@@ -178,6 +178,7 @@
       for(let exposure of [1,1.5,2.2]) {
         let e0=0,e1=0,e2=0;
         for(let k=0,j=item.idx*576;k<432;j+=4) {
+          if(cell.ignore?.[k/3]){k+=3;continue;}
           const a=colors[j+3]/255;
           for(let c=0;c<3;c++,k++) {
             const p=bg[c]*(1-a)+Math.min(255,colors[j+c]*exposure)*a;

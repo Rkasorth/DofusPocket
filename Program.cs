@@ -45,6 +45,7 @@ namespace DofusPocket
         public string arg { get; set; }
         public int seq { get; set; }
         public string target { get; set; }
+        public bool resetStock { get; set; }
         public int previous { get; set; }
         public int next { get; set; }
         public bool enabled { get; set; }
@@ -351,6 +352,8 @@ namespace DofusPocket
                             File.WriteAllText(temp,msg.arg);
                             if(File.Exists(file)) File.Replace(temp,file,Path.Combine(home,"accounts.bak"));
                             else File.Move(temp,file);
+                            // The recovery copy must not resurrect cleared inventories.
+                            if(msg.resetStock) File.Copy(file,Path.Combine(home,"accounts.bak"),true);
                         } catch(Exception) {
                             Send(new {type="error",text="Copie de sauvegarde impossible. Vérifie le dossier DofusPocket dans AppData."});
                         }

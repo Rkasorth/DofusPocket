@@ -1,4 +1,4 @@
-DofusPocket 1.10.3 pour Windows x64
+DofusPocket 1.10.4 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -7,11 +7,14 @@ DofusPocket 1.10.3 pour Windows x64
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
 
-Nouveautés de la v1.10.3
-La lecture de la banque reconnaît le thème sombre, y compris si les
-premières rangées seulement sont remplies. Si ta banque est peu remplie,
-laisse les filtres du jeu visibles au-dessus des deux grilles. Vérifie
-les noms et les quantités proposés avant de les enregistrer.
+Nouveautés de la v1.10.4
+Le scan de banque regroupe les piles revues pendant le défilement.
+Il tient compte des petits décalages et des symboles sur les icônes.
+Les ressources à vérifier apparaissent en premier. Corrige le nom ou la
+quantité d’une ligne incertaine avant de la cocher.
+Dans Banque, Vider tous les stocks efface après confirmation les objets
+enregistrés pour tous tes personnages, même ceux masqués par les filtres.
+Les objets dans DOFUS et les autres données du widget restent intacts.
 
 Mises à jour
 Clique sur la version en bas à gauche pour rechercher une mise à jour.

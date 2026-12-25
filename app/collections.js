@@ -43,7 +43,7 @@ const Vault=(()=>{
       if(locked) throw Error('Sauvegarde illisible. Écriture suspendue pour préserver tes données.');
       data=A.transact(data,action,localStorage);
     }catch(e){error(e.name==='QuotaExceededError'?'Espace de stockage insuffisant.':e.message);return false;}
-    send('saveAccounts',JSON.stringify(data));
+    send('saveAccounts',JSON.stringify(data),{resetStock:action===A.clearStocks});
     let completed=0;
     for(const [k,p] of people()) for(const [q,v] of Object.entries(p.quests))
       if(v===2 && before.people[k]?.quests[q]!==2) completed++;
@@ -278,12 +278,31 @@ const Vault=(()=>{
     }
     if(!data.moves.length) body.append(el('p','','Aucun transfert enregistré.'));
   }
+  function confirmClearStocks(){
+    const rows=A.stock(data,catalog);
+    if(!rows.length) return;
+    const owners=new Set(rows.flatMap(r=>r.locations.map(l=>l.person)));
+    const units=rows.reduce((sum,r)=>sum+r.total,0);
+    const cancel=button('Annuler',close);
+    const wipe=button('Vider tous les stocks',()=>{
+      if(!update(A.clearStocks)) return;
+      close();
+      $('clearStock').click();
+      toast('Tous les stocks ont été vidés.');
+    },'destructive');
+    const body=modal('Vider tous les stocks ?',cancel,wipe);
+    body.append(el('p','vnote',plural(owners.size,'personnage')+' · '+plural(rows.length,'référence')+' · '+plural(units,'unité')),
+      el('p','','Tous les objets enregistrés dans les banques, les sacs et les équipements portés seront supprimés de DofusPocket, même ceux masqués par les filtres.'),
+      el('p','vwarn','Cette action est irréversible. Les objets en jeu, les personnages, les quêtes, les builds et l’historique des transferts restent intacts.'));
+    cancel.focus();
+  }
   function bank(){
     const filter=$('whose'),current=filter.value;
     filter.replaceChildren(new Option('Tous les personnages',''),...people().map(([k,p])=>new Option(p.name,k)));
     if(data.people[current]) filter.value=current;
     const body=$('stockBody'),rows=A.stock(data,catalog,{person:filter.value,kind:$('whatStock').value,
       place:$('whereStock').value,query:$('stockQuery').value});
+    $('wipeStock').disabled=locked || !people().some(([,p])=>Object.keys(A.places).some(place=>Object.keys(p[place]).length));
     $('stockTotal').textContent=plural(rows.length,'référence')+' · '+fmt(rows.reduce((s,r)=>s+r.total,0))+' unités · '+plural(people().length,'personnage')+' en mémoire';
     body.replaceChildren();
     if(!journal) return empty(body,failed||'Chargement…');
@@ -332,6 +351,7 @@ const Vault=(()=>{
     $('scanStock').onclick=()=>ready(()=>Recorder.open(false));
     $('scanQuests').onclick=()=>ready(()=>Recorder.open(true));
     $('historyBank').onclick=history;
+    $('wipeStock').onclick=confirmClearStocks;
     $('addStock').onclick=()=>ready(()=>lookup(modal('Ajouter un objet'),edit,$('stockQuery').value));
     $('eggsView').onclick=()=>switchPage('');
     $('journalView').onclick=()=>switchPage('journal');

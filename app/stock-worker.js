@@ -49,14 +49,10 @@ function read(frame,paired,db){
         Math.max(117,Math.min(222,Math.round(green*1.64)));
       const {n,unsure}=dark ? CollectionScan.darkQuantity(frame,box) :
         CollectionScan.quantity(frame,box,threshold);
-      // The numeric overlay is not part of the object.
-      if(n>1){
-        const end=1+Math.ceil(String(n).length*1.85);
-        for(const img of cell.samples) for(let y=0;y<4;y++) for(let x=0;x<end;x++)
-          for(let c=0;c<3;c++) img[(y*12+x)*3+c]=cell.bg[c];
-      }
+      const signature=Bag.prepare(cell,n);
       const match=Bag.identify(db,cell,true);
-      if(match) result.push({...match,place,n,box,confident:match.confident&&!unsure});
+      if(match) result.push({...match,place,n,box,signature,recognized:match.confident,
+        countKnown:!unsure,confident:match.confident&&!unsure});
     }
   }
   return result;

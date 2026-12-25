@@ -96,28 +96,135 @@
     }
     return Array.from(rows.values()).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   }
-  // Count separate physical pieces of gear on one screen, but keep one
-  // observation per resource stack and per container across overlapping pages.
-  function observeStock(seen,rows,isGear){
-    const page=new Map();
-    for(const row of rows){
-      let key=row.place+'/'+row.item;
-      if(!row.confident){
-        // Keep distinct visible slots when the same artwork has several
-        // names. A guessed ID is not proof they are the same stack.
-        const base=key+'/check/'+row.n;
-        let index=1;
-        while(page.has(base+'/'+index)) index++;
-        key=base+'/'+index;
+  function clearStocks(data){
+    for(const p of Object.values(data.people)){
+      for(const place in places){
+        p[place]={};
+        delete p.dates[place];
       }
-      const old=page.get(key);
-      if(old && (row.place==='worn'||isGear(row.item))) old.n+=row.n;
-      else if(!old || row.n>old.n) page.set(key,{...row});
     }
-    for(const [key,row] of page){
-      const old=seen.get(key);
-      if(!old || row.n>old.n) seen.set(key,row);
+  }
+  // Recent grids belong to the scan session, never to the saved profile.
+  // Match a moving row by its neighbours, not its absolute screen position.
+  const previousPages=new WeakMap();
+  function sameArtwork(a,b){
+    if(!a.signature || !b.signature) return false;
+    if(a.item!==b.item && (a.recognized && b.recognized ||
+       !a.options?.some(id=>b.options?.includes(id)))) return false;
+    let diff=0,power=0;
+    for(let i=0;i<a.signature.length;i++){
+      const x=a.signature[i],y=b.signature[i];
+      diff+=(x-y)**2;power+=x*x+y*y;
     }
+    return power>0 && diff<.065*power;
+  }
+  function positions(rows){
+    const cells=rows.filter(r=>r.box && r.signature);
+    const left=Math.min(...cells.map(r=>r.box[0])),top=Math.min(...cells.map(r=>r.box[1]));
+    return cells.map(row=>{
+      const [x,y,size]=row.box,step=size/.89;
+      return {row,col:Math.round((x-left)/step),line:Math.round((y-top)/step)};
+    });
+  }
+  function overlap(before,after){
+    const shifts=new Map();
+    for(const cell of after) for(const old of before){
+      if(cell.col!==old.col || !sameArtwork(cell.row,old.row)) continue;
+      const delta=cell.line-old.line;
+      if(!shifts.has(delta)) shifts.set(delta,[]);
+      shifts.get(delta).push([cell,old]);
+    }
+    const [first,second]=[...shifts.values()].sort((a,b)=>b.length-a.length);
+    if(!first || first.length<3 || first.length===second?.length) return;
+    return first;
+  }
+  function align(pages,cells){
+    // A row can be temporarily hidden by a tooltip or by scrolling back.
+    const matches=pages.map(page=>overlap(page,cells)).filter(Boolean)
+      .sort((a,b)=>b.length-a.length);
+    for(const pairs of matches) for(const [cell,old] of pairs) cell.key??=old.key;
+  }
+  function rememberGrid(pages,cells){
+    const grid=cells.map(({row:{signature,item,options,recognized},col,line,key})=>
+      ({row:{signature,item,options,recognized},col,line,key}));
+    const last=pages[0];
+    if(last?.length===grid.length && grid.every((cell,i)=>cell.key===last[i].key &&
+       cell.col===last[i].col && cell.line===last[i].line)) pages.shift();
+    pages.unshift(grid);
+    if(pages.length>12) pages.pop();
+  }
+
+  // Across frames, vote on the stack size, never sum the readings. A weak
+  // reading of 1 often just means that the counter could not be read.
+  function reconcileCount(a,b){
+    const votes=a.votes||new Map();
+    function vote(row){
+      const v=votes.get(row.n)||{n:row.n,score:0,known:false};
+      const known=row.countKnown!==false;
+      v.score+=known?2:row.n>1?1:0;
+      v.known||=known;
+      votes.set(row.n,v);
+    }
+    if(!a.votes) vote(a);
+    vote(b);
+    const [winner,...others]=[...votes.values()].sort((x,y)=>y.score-x.score || y.n-x.n);
+    // A cropped digit can turn a repeated 81 into a deceptively clear 8.
+    const conflict=others.some(v=>v.known || v.score>=2 && String(v.n).startsWith(String(winner.n)));
+    return {votes,n:winner.n,countKnown:winner.known,conflict};
+  }
+  function bestReading(a,b,stack=false){
+    if(!a) return {...b};
+    const best=a.confident!==b.confident?(a.confident?a:b):
+      (b.quality??1)<(a.quality??1)?b:a;
+    const count=(a.countKnown!==false)!==(b.countKnown!==false)?
+      (a.countKnown===false?b:a):(a.n>=b.n?a:b);
+    const options=[...new Set([...(best.options||[]),...(a.options||[]),...(b.options||[])])];
+    const tally=stack?reconcileCount(a,b):{n:count.n,countKnown:count.countKnown};
+    return {...best,options,...tally,
+      confident:!!best.confident && !tally.conflict && tally.countKnown!==false};
+  }
+  function observeStock(seen,rows,isGear){
+    if(!previousPages.has(seen)) previousPages.set(seen,new Map());
+    const previous=previousPages.get(seen),page=new Map();
+    for(const place of new Set(rows.map(r=>r.place))){
+      const group=rows.filter(r=>r.place===place);
+      const cells=positions(group);
+      const pages=previous.get(place)||[];
+      align(pages,cells);
+      const links=new Map(cells.map(c=>[c.row,c]));
+      // Reserve already aligned slots before assigning new ones. Two
+      // co-visible unknown items can legitimately share a catalogue icon.
+      group.sort((a,b)=>Number(!!links.get(b)?.key)-Number(!!links.get(a)?.key));
+      const visited=new Set();
+      for(const row of group){
+        if(row.box){
+          const slot=row.box.slice(0,2).join(',');
+          if(visited.has(slot)) continue;
+          visited.add(slot);
+        }
+        const cell=links.get(row),base=place+'/'+row.item;
+        let key=cell?.key||base;
+        let old=page.get(key);
+        const known=r=>r.recognized??r.confident;
+        if(old && !cell?.key && (!known(row)||!known(old))){
+          let index=1;
+          while(page.has(base+'/'+index)) index++;
+          key=base+'/'+index;
+          old=null;
+        }
+        if(cell) cell.key=key;
+        const gear=place==='worn'||isGear(row.item);
+        if(old && gear){
+          page.set(key,{...bestReading(old,row),n:old.n+row.n,
+            confident:old.confident && row.confident,countKnown:old.countKnown!==false && row.countKnown!==false});
+        }else page.set(key,bestReading(old,row));
+      }
+      if(cells.length){
+        rememberGrid(pages,cells);
+        previous.set(place,pages);
+      }
+    }
+    for(const [key,row] of page) seen.set(key,bestReading(seen.get(key),row,row.place!=='worn' && !isGear(row.item)));
   }
   // Snapshots replace the previous quantity. Never add it to a past scan.
   function applyStock(p,rows,replace=false){
@@ -130,7 +237,7 @@
     if(replace) for(const place of new Set(rows.map(r=>r.place))) p[place]={};
     for(const {place,item,n} of totals.values()) change(p,place,item,n);
   }
-  const api={key,places,blank,id,remember,read,transact,learn,progress,team,change,move,stock,observeStock,applyStock,capture};
+  const api={key,places,blank,id,remember,read,transact,learn,progress,team,change,move,stock,clearStocks,observeStock,applyStock,capture};
   if(typeof module==='object') module.exports=api;
   else root.Accounts=api;
 })(globalThis);

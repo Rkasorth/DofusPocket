@@ -60,8 +60,56 @@
   // on a short list. Shared icons cannot identify a unique item.
   const points=[15,18,20,26,33,40,43,49,53,58,63,68,74,77,79,82,87,92,97,100,103,106,110,117,123,125,128];
   const indices=new WeakMap();
+  // Compare the artwork independently of the count, lock and link badges.
+  // Only the active scan keeps these small, background-relative colour samples.
+  function prepare(cell,n){
+    const ignore=cell.ignore=new Uint8Array(144);
+    const signature=new Int16Array(6*6*3);
+    const digits=n>1?1+Math.ceil(String(n).length*1.85):0;
+    let power=0;
+    for(let i=0;i<144;i++){
+      const x=i%12,y=Math.floor(i/12);
+      if(y<4 && x<digits || x>=9 && (y<3 || y>=9)) ignore[i]=1;
+      const p=3*(Math.floor(y/2)*6+Math.floor(x/2));
+      for(let c=0;c<3;c++){
+        const value=cell.samples[1][3*i+c]-cell.bg[c];
+        if(y>=4 && !(x>=8 && y>=8)) signature[p+c]+=Math.round(value/4);
+        if(!ignore[i]) power+=value*value;
+      }
+    }
+    cell.power=power/432;
+    return signature;
+  }
+  // The inventory can stop between pixels when scrolling. Refine the
+  // leading candidates at small offsets without resampling the whole frame.
+  function refine(colors,cell,matches){
+    const top=matches.slice(0,8);
+    const db={colors,groups:{bag:top.map(m=>m.item)}};
+    const best=new Map(top.map(m=>[m.item,m]));
+    for(const dy of [-1,0,1]) for(const dx of [-1,0,1]){
+      if(!dx && !dy) continue;
+      const samples=cell.samples.map(src=>{
+        const dst=new Float32Array(src.length);
+        for(let i=0;i<144;i++){
+          const x=i%12+dx,y=Math.floor(i/12)+dy;
+          const h=x<0||x>=12||cell.ignore?.[i+dx]?0:dx;
+          const v=y<0||y>=12||cell.ignore?.[i+dy*12]?0:dy*12;
+          const diag=cell.ignore?.[i+h+v]?0:h+v;
+          for(let c=0;c<3;c++){
+            const p=3*i+c;
+            dst[p]=.49*src[p]+.21*(src[p+h*3]+src[p+v*3])+.09*src[p+diag*3];
+          }
+        }
+        return dst;
+      });
+      for(const m of inv.rank(db,'bag',{...cell,samples})){
+        if(m.error<best.get(m.item).error) best.set(m.item,m);
+      }
+    }
+    return [...best.values()].sort((a,b)=>a.error-b.error);
+  }
   function identify(db,cell,details=false){
-    if(cell.power<170) return null;
+    if(cell.power<(details && cell.ignore?120:170)) return null;
     if(!indices.has(db)){
       const icons=new Map();
       for(const item of db.all) if(item.idx>=0){
@@ -77,6 +125,7 @@
       let normal=0,bright=0;
       const base=all[i].idx*576;
       for(const p of points){
+        if(cell.ignore?.[p]) continue;
         const pos=base+p*4,a=colors[pos+3]/255;
         for(let c=0;c<3;c++){
           const v=img[p*3+c]-bg[c]*(1-a),ref=colors[pos+c];
@@ -87,11 +136,12 @@
     }
     const cutoff=scores.slice().sort()[39];
     const shortlist=all.filter((_,i)=>scores[i]<=cutoff);
-    const matches=inv.rank({colors,groups:{bag:shortlist}},'bag',cell);
+    let matches=inv.rank({colors,groups:{bag:shortlist}},'bag',cell);
+    if(details) matches=refine(colors,cell,matches);
     const [best,other]=matches;
     if(!best) return null;
     const variants=icons.get(best.item.idx).variants;
-    if(details) return {item:best.item.id,
+    if(details) return {item:best.item.id,quality:best.error,
       confident:!variants.length && best.error<.42 && (!other || best.error<other.error*.75),
       options:[best.item.id,...variants.slice(0,10),...matches.slice(1,5).map(m=>m.item.id)]};
     if(variants.length || best.error>.32 || other && best.error>=other.error*.59) return null;
@@ -102,6 +152,6 @@
     if(!boxes?.length) return null;
     return boxes.map(box=>identify(db,inv.sample(frame,...box))).filter(Boolean);
   }
-  const api={locate,identify,scan};
+  const api={locate,identify,prepare,scan};
   if(typeof module==='object') module.exports=api;else root.Bag=api;
 })(globalThis);

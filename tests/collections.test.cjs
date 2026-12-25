@@ -106,6 +106,87 @@ test('Deux emplacements, pages répétées et icônes ambiguës traitées sépar
   A.applyStock(p,[{item:4,n:2,place:'bank'}]);
   assert.equal(p.bank[4],2);
 });
+test('Une pile par emplacement malgré les changements de confiance, de quantité et de position',()=>{
+  const seen=new Map(),p=A.remember(A.blank(),'Un');
+  const pile={item:4,place:'bank',n:17,confident:true,countKnown:true,box:[20,30,50]};
+  const read=(...rows)=>A.observeStock(seen,rows,()=>false);
+  read({...pile,n:117,countKnown:false,confident:false});
+  read(pile,{...pile,place:'bag',n:20});
+  read({...pile,confident:false,box:[20,160,50]});
+  assert.equal(seen.size,2);
+  assert.equal(seen.get('bank/4').n,17);
+  assert.equal(seen.get('bank/4').confident,true);
+  read({...pile,n:7});
+  assert.equal(seen.size,2);
+  assert.equal(seen.get('bank/4').confident,false);
+  assert.ok(seen.get('bank/4').conflict);
+  read({...pile,n:47});
+  assert.equal(seen.get('bank/4').n,17);
+  A.applyStock(p,[...seen.values()]);
+  assert.deepEqual([p.bank[4],p.bag[4]],[17,20]);
+  assert.equal(JSON.stringify(p).includes('signature'),false);
+});
+test('Recoller les pages chevauchantes et retrouver une proposition après un aller-retour',()=>{
+  const seen=new Map();
+  function page(first,guess,scale=1){
+    return Array.from({length:10},(_,i)=>{
+      const slot=first+i,unclear=slot===2 || slot===5,item=unclear?guess:slot;
+      return {item,place:'bank',n:slot,confident:!unclear,recognized:!unclear,
+        options:unclear?[guess,100]:[slot],quality:guess===50 ? .23 : .15,
+        signature:[slot*4,100,-slot*7],box:[(i%5)*56*scale,Math.floor(i/5)*56*scale,50*scale]};
+    });
+  }
+  for(const rows of [page(1,50),page(6,50),page(6,50),page(1,51,1.25),page(1,50)]){
+    A.observeStock(seen,rows,()=>false);
+  }
+  assert.equal(seen.size,15);
+  assert.deepEqual([...seen.values()].map(r=>r.n),Array.from({length:15},(_,i)=>i+1));
+  assert.deepEqual([...seen.values()].filter(r=>!r.confident).map(r=>r.item),[51,51]);
+  const gear=new Map(),piece={place:'bag',item:7,n:1,confident:true,box:[0,0,50]};
+  for(let i=0;i<5;i++) A.observeStock(gear,[piece,piece,{...piece,box:[56,0,50]}],()=>true);
+  assert.equal(gear.get('bag/7').n,2);
+});
+test('Vider tous les stocks persiste pour tous les personnages sans effacer leur progression',()=>{
+  const data=A.blank(),p=A.remember(data,'Un'),q=A.remember(data,'Deux');
+  q.include=false;
+  A.change(p,'bag',10,4);A.change(q,'worn',11,1);
+  A.move(data,{person:A.id('Un'),place:'bag'},{person:A.id('Deux'),place:'bank'},10,2);
+  A.capture(data,123,2);A.learn(p,[15],2);q.eggs.turquoise=1;
+  let snapshot;
+  A.transact(data,A.clearStocks,{setItem(k,v){snapshot=v;}});
+  const stored=A.read(snapshot);
+  assert.equal(A.stock(stored,new Map()).length,0);
+  assert.equal(A.stock(data,new Map()).length,2);
+  assert.deepEqual(stored.moves,data.moves);
+  assert.deepEqual(stored.captures,data.captures);
+  for(const [id,person] of Object.entries(stored.people)){
+    assert.deepEqual(person,{...data.people[id],bag:{},bank:{},worn:{},dates:{}});
+  }
+});
+test('Un décalage et les compteurs ne changent pas le nom proposé, une icône partagée reste à vérifier',()=>{
+  const inventory=require('../app/inventory'),bag=require('../app/bag');
+  const items=require('../app/equipment.json'),bytes=fs.readFileSync(require.resolve('../app/features.bin'));
+  const db=inventory.database(items,bytes),item=db.byId.get(34577);
+  const frame={width:60,height:60,data:new Uint8ClampedArray(60*60*4).fill(75)};
+  for(let y=0;y<48;y++) for(let x=0;x<48;x++){
+    const pos=item.idx*576+4*(12*Math.floor(y/4)+Math.floor(x/4)),a=db.colors[pos+3]/255;
+    for(let c=0;c<3;c++) frame.data[4*((7+y)*60+5+x)+c]=a*db.colors[pos+c]+(1-a)*75;
+  }
+  for(let y=6;y<15;y++)for(const x of [8,9,16,17,45,46,47,48,49,50,51,52]){
+    const p=4*(y*60+x);
+    frame.data.fill(255,p,p+3);
+  }
+  const cell=inventory.sample(frame,30,30,60);
+  const signature=bag.prepare(cell,17);
+  assert.equal(signature.length,108);
+  const reading=bag.identify(db,cell,true);
+  assert.equal(reading.item,item.id);
+  assert.ok(reading.confident);
+  const duplicate=inventory.database([...items,[999999,'Autre nom',item.kind,1,item.icon,item.idx]],bytes);
+  const shared=bag.identify(duplicate,cell,true);
+  assert.equal(shared.confident,false);
+  assert.ok(shared.options.includes(999999));
+});
 test('Banque et sac sans en-têtes lisibles, avec défilement et infobulle',()=>{
   const width=850,height=720,frame={width,height,data:Buffer.alloc(width*height*4,65)};
   function fill(x,y,w,h,v){

@@ -459,6 +459,14 @@ const server=require('node:http').createServer((req,res)=>{
     const stockRequest=await bridge('scan');
     assert.equal(stockRequest.arg,'collection');
     await page.evaluate(({seq})=>{
+      // Exercise both review groups independently of changes to the icon catalogue.
+      const observe=Accounts.observeStock;
+      Accounts.observeStock=(seen,rows,gear)=>{
+        Accounts.observeStock=observe;
+        rows[0].confident=true;
+        rows[1].confident=false;
+        observe(seen,rows,gear);
+      };
       const c=document.createElement('canvas');
       c.width=840;c.height=700;
       const ctx=c.getContext('2d');
@@ -475,6 +483,8 @@ const server=require('node:http').createServer((req,res)=>{
     assert.match(await $('vaultContent').innerText(),/1 en banque et 1 dans le sac/);
     await page.locator('#vaultActions .primary').click();
     assert.equal(await page.locator('.scan-thumb').count(),2);
+    assert.deepEqual(await page.locator('.review-group').allTextContents(),['À vérifier · 1','Reconnus · 1']);
+    assert.deepEqual(await page.locator('#vaultContent input[aria-label="Inclure"]').evaluateAll(inputs=>inputs.map(x=>x.checked)),[false,true]);
     await $('closeVault').click();
     await page.waitForFunction(()=>!picking);
     await $('addStock').click();
@@ -625,6 +635,26 @@ const server=require('node:http').createServer((req,res)=>{
     await page.locator('#vaultBox .quantity').fill('3');
     await page.locator('#vaultActions .primary').click();
     assert.equal(await page.locator('.stock-count').innerText(),'45');
+    const beforeWipe=await page.evaluate(()=>Vault.data);
+    await $('whereStock').selectOption('bank');
+    await $('stockQuery').fill('absent');
+    assert.equal(await page.locator('.stock-card').count(),0);
+    await $('wipeStock').click();
+    assert.match(await $('vaultContent').innerText(),/45 unités/);
+    await shot('clear-stocks');
+    await page.getByRole('button',{name:'Annuler',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>Vault.data),beforeWipe);
+    await $('wipeStock').click();
+    await page.locator('#vaultActions .destructive').click();
+    assert.equal((await bridge('saveAccounts')).resetStock,true);
+    assert.equal(await $('stockQuery').inputValue(),'');
+    await page.reload();
+    await page.waitForFunction(()=>Vault.journal);
+    await $('tabBank').click();
+    assert.ok(await $('wipeStock').isDisabled());
+    assert.equal(await page.locator('.stock-card').count(),0);
+    assert.deepEqual(await page.evaluate(()=>Vault.data.moves),beforeWipe.moves);
+    assert.deepEqual(await page.evaluate(()=>Object.keys(Vault.data.people)),Object.keys(beforeWipe.people));
     assert.deepEqual(errors,[]);
     console.log('Guides, OCR, courses de quête, copie, builds, Huz, stock, rotation, raccourcis, sessions, gains, archimonstres et records validés.');
   } finally {

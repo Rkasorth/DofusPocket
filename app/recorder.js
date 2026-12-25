@@ -131,6 +131,11 @@ const Recorder=(()=>{
   function review(s){
     cancel();
     const rows=Array.from(s.rows.values());
+    if(!s.quests){
+      const priority=r=>r.confident?2:V.catalog.get(r.item)?.kind==='resource'?0:1;
+      rows.sort((a,b)=>priority(a)-priority(b));
+    }
+    const pending=rows.filter(r=>!r.confident).length;
     for(const row of rows) row.use=row.confident;
     const replace=el('input');replace.type='checkbox';
     const save=V.button('Enregistrer',()=>{
@@ -155,13 +160,17 @@ const Recorder=(()=>{
     const clear=V.button('Tout décocher',()=>{for(const r of rows) r.use=r.check.checked=false;refresh();});
     const top=el('div','vbar');top.append(counter,all,clear);body.append(top);
     body.append(el('p','',s.quests?'Ces quêtes seront enregistrées comme '+(s.mode==='done'?'terminées.':'en cours.'):
-      'Les cases coupées ou masquées sont ignorées. Vérifie les lignes décochées en cliquant sur le nom ou la quantité. Une même ressource est comptée une fois par emplacement, avec la plus grande quantité lue.'));
+      'Clique sur le nom ou la quantité pour corriger une ligne. Une pile lue plusieurs fois ne compte qu’une fois par emplacement.'));
     if(!s.quests){
       const warning=el('label','vline vwarn');
       warning.append(replace,'Remplacer tout le contenu des emplacements cochés, y compris les objets hors écran. À utiliser après un scan complet.');
       body.append(warning);
     }
-    for(const row of rows){
+    for(const [i,row] of rows.entries()){
+      if(!s.quests && (i===0 || i===pending)){
+        body.append(el('h3','review-group'+(row.confident?'':' pending'),
+          row.confident?'Reconnus · '+(rows.length-pending):'À vérifier · '+pending));
+      }
       const line=el('div','vline');
       const check=row.check=el('input');check.type='checkbox';check.checked=row.use;
       check.onchange=()=>{row.use=check.checked;refresh();};
@@ -178,7 +187,8 @@ const Recorder=(()=>{
           for(const id of row.options) box.append(V.button(V.catalog.get(id)?.name,()=>select(id),'mini'));
           sub.append(box);V.lookup(box,select);
         },'item-title');
-        sub.append(change,el('small',row.confident?'':'uncertain',Accounts.places[row.place]+(row.confident?'':' · À vérifier')));
+        const hint=row.conflict?' · Quantité à vérifier':row.confident?'':' · À vérifier';
+        sub.append(change,el('small',row.confident?'':'uncertain',Accounts.places[row.place]+hint));
         const n=V.quantity(row.n,1);
         n.oninput=()=>{row.n=n.valueAsNumber;row.use=check.checked=true;refresh();};
         line.append(thumb,sub,n);

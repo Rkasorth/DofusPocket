@@ -248,7 +248,9 @@
       <select id="whereStock" aria-label="Emplacement"><option value="">Partout</option><option value="bag">Sac</option><option value="bank">Banque</option><option value="worn">Équipé</option></select>
       <select id="whatStock" aria-label="Type"><option value="">Tous les types</option><option value="gear">Équipements</option><option value="resource">Ressources</option><option value="consumable">Consommables</option></select>
     </div>
-    <p id="stockTotal"></p><div id="stockBody" class="vbody"></div>
+    <div class="vbar"><p id="stockTotal"></p>
+      <button id="wipeStock" class="subtle danger" aria-haspopup="dialog" disabled><svg><use href="#i-bin"/></svg>Vider tous les stocks</button></div>
+    <div id="stockBody" class="vbody"></div>
   </section>
   <section id="party" hidden>
     <div class="row"><h2>Ordre des fenêtres</h2><span id="partySize"></span><button id="finishFight" hidden>Fin du combat</button></div>
