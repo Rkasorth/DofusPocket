@@ -102,11 +102,35 @@ window.Panels=(()=>{
     $('opacity').value=value;$('percent').textContent=value+' %';
     send('opacity',String(settings.transparent?value:100));
   }
-  function updateState(msg){
-    $('updateState').textContent=msg.text;
-    $('checkUpdate').disabled=!!msg.busy;
-    $('checkUpdate').textContent=msg.install?'Installer':'Vérifier';
-    $('checkUpdate').onclick=()=>send('updates',msg.install?'install':'manual');
+  let updateTimer;
+  function updateState({phase='idle',text,version,automatic=false}){
+    clearTimeout(updateTimer);
+    const chip=$('version'),button=$('checkUpdate'),current='v'+PocketVersion;
+    const busy=phase==='checking'||phase==='downloading';
+    const action=phase==='available'?'install':phase==='ready'?'restart':'manual';
+    const label={checking:'Recherche…',downloading:'Téléchargement…',available:'Installer v'+version,
+      ready:'Relancer',current:'À jour',error:'Réessayer'}[phase];
+    const reset=()=>{
+      chip.dataset.phase='idle';
+      chip.innerHTML=icon('update');chip.append(current);
+      accessible(chip,current+' · Vérifier les mises à jour sur GitHub');
+    };
+    $('updateState').textContent=text;
+    chip.disabled=button.disabled=busy||!host;
+    button.textContent=action==='install'?'Installer':action==='restart'?'Relancer':'Vérifier';
+    chip.onclick=button.onclick=()=>{
+      if(action==='restart' && !window.confirm('Relancer DofusPocket pour utiliser la v'+version+' ? Les fenêtres DOFUS resteront ouvertes.')) return;
+      if($('toast').textContent===text) $('toast').hidden=true;
+      chip.disabled=button.disabled=true;
+      send('updates',action);
+    };
+    if(!label || automatic && (phase==='current' || phase==='error')) return reset();
+    chip.dataset.phase=phase;
+    chip.innerHTML=icon(phase==='current'?'check':phase==='available'?'down':'update');
+    chip.append(label);
+    accessible(chip,current+' · '+text+' '+(busy?'':label));
+    if(phase==='current'||phase==='error') updateTimer=setTimeout(reset,3200);
+    if(!automatic && (phase==='error'||phase==='ready')) toast(text);
   }
   function init(){
     $('detach').onclick=detach;

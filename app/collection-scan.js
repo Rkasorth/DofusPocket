@@ -122,8 +122,62 @@
     return null;
   }
 
-  // Each open bank panel has two adjacent lavender sort/filter controls.
-  // Fit both 5x9 grids using their borders, then require a matching pair.
+  // A bright display, a selected filter or a tooltip can change the colour
+  // of the controls. In that case find the repeated edges of the slots
+  // themselves. A row has five nearly equal horizontal strokes and the
+  // opposite stroke is about 0.89 of a pitch away.
+  function gridEdges({data,width,height}){
+    const groups=[],stride=width*4;
+    for(let y=1;y<height;y++){
+      const lines=[];
+      let start=-1,end=-1;
+      for(let x=0,p=y*stride;x<width;x++,p+=4){
+        const delta=data[p]+2*data[p+1]+data[p+2]-data[p-stride]-2*data[p-stride+1]-data[p-stride+2];
+        if(Math.abs(delta)>=72){
+          if(start<0) start=x;
+          end=x;
+        }
+        if(start>=0 && (x-end>2 || x===width-1)){
+          const length=end-start+1;
+          if(length>=19 && length<=210) lines.push({cx:(start+end+1)/2,length});
+          start=-1;
+        }
+      }
+      for(let i=0;i+4<lines.length;i++){
+        const cx=lines[i].cx,pitch=(lines[i+4].cx-cx)/4;
+        if(pitch<30 || pitch>220) continue;
+        let valid=true;
+        for(let j=0;j<5;j++){
+          const line=lines[i+j];
+          if(line.length<.67*pitch || line.length>pitch || Math.abs(line.cx-cx-j*pitch)>.085*pitch){
+            valid=false;break;
+          }
+        }
+        if(!valid) continue;
+        let group=groups.find(g=>Math.abs(g.cx-cx)<pitch*.1 && Math.abs(g.pitch-pitch)<pitch*.04);
+        if(!group){
+          group={cx,pitch,edges:[]};groups.push(group);
+        }
+        group.edges.push(y);
+        i+=4;
+      }
+    }
+    const seeds=[];
+    for(const {cx,pitch,edges} of groups){
+      const rows=[];
+      for(const y of edges){
+        if(y<(rows.at(-1)??-pitch)+.4*pitch) continue;
+        const bottom=edges.find(b=>b-y>.82*pitch && b-y<.96*pitch);
+        if(bottom) rows.push((y+bottom)/2);
+      }
+      if(rows.length<3) continue;
+      const first=rows[0],last=rows.at(-1);
+      const step=(last-first)/Math.round((last-first)/pitch);
+      if(Math.abs(step-pitch)>.05*pitch) continue;
+      seeds.push({cx,cy:first,pitch:step});
+    }
+    return seeds;
+  }
   function bank(frame){
     const bars=[];
     runs(frame,(r,g,b)=>b>=181 && b-r>29 && r>122 && Math.abs(g-r)<20,80,2,(x,y,w)=>{
@@ -135,18 +189,39 @@
       prev.pair=true;
     });
     const grids=[];
+    function fit(cx,cy,pitch){
+      if(grids.some(g=>Math.abs(g.cx-cx)<pitch && Math.abs(g.cy-cy)<8*pitch)) return;
+      const t=pitch/1.03;
+      const boxes=bag.locate(frame,{x:cx-7.58*t,y:cy+7.2*t,t},true);
+      if(!boxes?.length || Math.abs(boxes[0][1]-cy)>.58*pitch) return;
+      // A tooltip can hide some columns of the first rows. Recover the
+      // remaining slots only when all four borders are still visible.
+      while(boxes.length>=5){
+        const row=boxes.slice(0,5).map(([x,y,d])=>[x,y-pitch,d]);
+        if(!row.some(box=>complete(frame,box))) break;
+        boxes.unshift(...row);
+      }
+      boxes.length=Math.min(45,boxes.length);
+      const visible=boxes.filter(box=>complete(frame,box)).length;
+      if(visible>=6) grids.push({cx,cy,pitch,boxes});
+    }
+    function pair(){
+      const pairs=[];
+      for(const left of grids) for(const right of grids){
+        if(right.cx-left.cx<5*left.pitch || Math.abs(left.pitch-right.pitch)>left.pitch*.07) continue;
+        pairs.push({bank:left.boxes,bag:right.boxes});
+      }
+      return pairs.length===1?pairs[0]:null;
+    }
     for(const {x,y,w,pair} of bars){
       if(!pair) continue;
       const pitch=w*.392;
-      if(grids.some(g=>Math.abs(g.x-x)<pitch && Math.abs(g.y-y)<pitch)) continue;
-      const t=pitch/1.03,cy=y+1.08*pitch;
-      const boxes=bag.locate(frame,{x:x+.49*pitch-7.58*t,y:cy+7.2*t,t},true);
-      if(boxes?.length>=6 && Math.abs(boxes[0][1]-cy)<.58*pitch) grids.push({x,y,pitch,boxes});
+      fit(x+.49*pitch,y+1.08*pitch,pitch);
     }
-    if(grids.length!==2) return null;
-    const [left,right]=grids.sort((a,b)=>a.x-b.x);
-    if(Math.abs(left.pitch-right.pitch)>left.pitch*.07 || right.x-left.x<5*left.pitch) return null;
-    return {bank:left.boxes,bag:right.boxes};
+    const matched=pair();
+    if(matched) return matched;
+    for(const {cx,cy,pitch} of gridEdges(frame)) fit(cx,cy,pitch);
+    return pair();
   }
 
   // The grid fit can extrapolate a row hidden under a header or tooltip.
@@ -186,11 +261,11 @@
     [28,62,51,51,62,63,99,99,99,62], [28,63,99,99,99,63,31,6,6,12]
   ];
   const bits=Array.from({length:128},(_,n)=>n.toString(2).split('1').length-1);
-  function quantity({data,width},[cx,cy,size]){
+  function quantity({data,width},[cx,cy,size],threshold=173){
     const scale=size/61;
     function white(x,y){
       const pos=4*(Math.floor(cx+(x-30.5)*scale)+width*Math.floor(cy+(y-30.5)*scale));
-      return Math.min(data[pos],data[pos+1],data[pos+2])>=173?1:0;
+      return Math.min(data[pos],data[pos+1],data[pos+2])>=threshold?1:0;
     }
     let n=0,worst=0;
     for(let i=0;i<6;i++){

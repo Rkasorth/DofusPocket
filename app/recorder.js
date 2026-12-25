@@ -31,7 +31,7 @@ const Recorder=(()=>{
       Object.assign(session,{stop,status,total});
       const body=V.modal(session.name+' · '+mode.selectedOptions[0].text,V.button('Annuler',V.close),stop);
       body.append(total,status,el('p','',instructions[session.mode]));
-      picking=true;cancelScan();Combat.restart();
+      picking=true;cancelScan();Combat.restart();Alerts.restart();
       if(images){
         (async()=>{
           for(const image of images){
@@ -63,14 +63,15 @@ const Recorder=(()=>{
         for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
         await processImage(s,new Blob([bytes],{type:bytes[0]===255?'image/jpeg':'image/png'}));
       }catch{s.status.textContent='Image illisible. Essaie à nouveau.';}
-    }else if(!s.rows.size) s.status.textContent='En attente de la fenêtre de '+s.name+' au premier plan…';
+    }else if(!s.rows.size && !s.scanned) s.status.textContent='En attente de la fenêtre de '+s.name+' au premier plan…';
     if(current===s) s.timer=setTimeout(()=>request(s),730);
   }
   function items(s,frame){
     s.worker ||= new Worker('stock-worker.js');
     return new Promise((resolve,reject)=>{
-      s.worker.onmessage=e=>e.data.error?reject():resolve(e.data.rows);
-      s.worker.onerror=reject;
+      const failed=()=>{s.worker.terminate();s.worker=null;reject();};
+      s.worker.onmessage=e=>e.data.error?failed():resolve(e.data.rows);
+      s.worker.onerror=failed;
       s.worker.postMessage({frame,paired:s.mode==='bank'},[frame.data.buffer]);
     });
   }
@@ -85,6 +86,7 @@ const Recorder=(()=>{
     Accounts.observeStock(s.rows,rows,id=>V.catalog.get(id)?.kind==='gear');
   }
   async function processImage(s,blob){
+    s.scanned=true;
     s.status.textContent='Lecture en cours…';s.stop.disabled=true;
     try{
       const image=await createImageBitmap(blob);
@@ -100,9 +102,18 @@ const Recorder=(()=>{
         s.status.textContent=result.ids.length+' / '+result.count+' titres reconnus sur cette page.';
       }else{
         const rows=await items(s,frame);
-        if(!rows?.length){s.status.textContent='Aucun objet reconnu. '+instructions[s.mode];return;}
+        if(!rows){
+          s.status.textContent=(s.mode==='bank'?'Les deux grilles sont introuvables. ':'Inventaire introuvable. ')+instructions[s.mode];
+          return;
+        }
+        if(!rows.length){
+          s.status.textContent='Grille détectée, aucun objet lisible. Retire la souris des cases et vérifie les filtres du jeu.';
+          return;
+        }
         addPage(s,rows,canvas);
-        s.status.textContent='Lecture effectuée. Tu peux faire défiler la suite.';
+        const count=place=>rows.filter(row=>row.place===place).length;
+        const page=s.mode==='bank'?count('bank')+' en banque et '+count('bag')+' dans le sac. ':'Lecture effectuée. ';
+        s.status.textContent=page+'Tu peux faire défiler la suite.';
       }
       s.total.textContent=plural(s.rows.size,s.quests?'quête':'ligne')+' à vérifier';
       s.pages++;
@@ -114,7 +125,7 @@ const Recorder=(()=>{
     if(!previous) return;
     current=null;clearTimeout(previous.timer);
     previous.reader.stop();previous.worker?.terminate();
-    picking=false;later(400);Combat.restart();
+    picking=false;later(400);Combat.restart();Alerts.restart();
     if(!previous.files) send('pin',settings.pinned?'on':'off');
   }
   function review(s){

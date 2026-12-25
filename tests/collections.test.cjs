@@ -106,6 +106,34 @@ test('Deux emplacements, pages répétées et icônes ambiguës traitées sépar
   A.applyStock(p,[{item:4,n:2,place:'bank'}]);
   assert.equal(p.bank[4],2);
 });
+test('Banque et sac sans en-têtes lisibles, avec défilement et infobulle',()=>{
+  const width=850,height=720,frame={width,height,data:Buffer.alloc(width*height*4,65)};
+  function fill(x,y,w,h,v){
+    for(let j=Math.max(0,y);j<Math.min(height,y+h);j++)
+      frame.data.fill(v,4*(width*j+x),4*(width*j+x+w));
+  }
+  function panel(x,y){
+    for(let i=0;i<45;i++){
+      const l=x+i%5*68,t=y+Math.floor(i/5)*68;
+      fill(l,t,60,60,190);
+      fill(l+1,t+1,58,58,116);
+    }
+  }
+  const visible=boxes=>boxes.filter(box=>scan.complete(frame,box)).length;
+  panel(44,35);
+  assert.equal(scan.bank(frame),null,'ne pas confondre un sac seul avec la banque');
+  panel(468,54);
+  let grid=scan.bank(frame);
+  assert.equal(visible(grid.bank),45);assert.equal(visible(grid.bag),45);
+  assert.ok(grid.bank[0][0]<grid.bag[0][0]);
+  fill(305,11,100,162,30);
+  grid=scan.bank(frame);
+  assert.equal(visible(grid.bank),43);assert.equal(visible(grid.bag),45);
+  frame.data.fill(48);
+  panel(44,-25);panel(468,12);
+  grid=scan.bank(frame);
+  assert.equal(visible(grid.bank),40);assert.equal(visible(grid.bag),45);
+});
 test('Une case couverte par une infobulle sombre ou coupée sort du scan, ses voisines restent lisibles',()=>{
   const width=150,height=72,data=new Uint8ClampedArray(4*width*height),frame={data,width,height};
   const box=(x,y,w,h,v)=>{

@@ -22,13 +22,20 @@ namespace DofusPocket
             if(UpdateAgent.StartNewer()) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            bool restart;
             using (var guard = new Mutex(true,@"Local\DofusPocket.v1",out var first)) {
                 if (!first) {
                     MessageBox.Show("DofusPocket est déjà ouvert dans ta barre des tâches.", "DofusPocket");
                     return;
                 }
-                Application.Run(new Widget());
+                var widget=new Widget();
+                Application.Run(widget);
+                restart=widget.RestartForUpdate;
+                guard.ReleaseMutex();
             }
+            // Launch only on an explicit click, after releasing the instance lock.
+            if(restart && !UpdateAgent.StartNewer())
+                MessageBox.Show("Impossible de démarrer la mise à jour. Rouvre DofusPocket avec ton raccourci habituel.","DofusPocket");
         }
     }
 
@@ -65,6 +72,7 @@ namespace DofusPocket
         bool watching;
         Rotation rotation;
         CancellationTokenSource updating=null;
+        internal bool RestartForUpdate { get; private set; }
         readonly System.Windows.Forms.Timer foreground = new System.Windows.Forms.Timer { Interval=160 };
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int key, ref int value, int size);
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
@@ -262,28 +270,40 @@ namespace DofusPocket
 
         async Task Updates(string mode)
         {
-            void Report(string text,bool busy=false,bool install=false)
-                => Send(new {type="updateState",text,busy,install});
+            void Report(string phase,string text,Version next=null)
+                => Send(new {type="updateState",phase,text,version=next?.ToString(3),automatic=mode=="auto"});
 #if POCKET_SMOKE
-            Report("Vérification désactivée pour les tests Windows.");
+            Report("current","Vérification désactivée pour les tests Windows.");
             await Task.CompletedTask;
 #else
             if(mode=="off"){
                 updating?.Cancel();
+                updating=null;
                 UpdateAgent.CancelPending();
-                Report("Mise à jour automatique désactivée.");
+                Report("idle","Mise à jour automatique désactivée.");
+                return;
+            }
+            if(mode=="restart" && updating==null){
+                try{
+                    if(UpdateAgent.Ready()!=null){
+                        RestartForUpdate=true;
+                        Close();
+                        return;
+                    }
+                }catch(Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is BadImageFormatException){ }
+                Report("error","Mise à jour indisponible. Relance la vérification.");
                 return;
             }
             if(updating!=null || !(mode=="auto" || mode=="manual" || mode=="install")) return;
             using(var cancel=new CancellationTokenSource()){
                 updating=cancel;
                 try{
-                    await UpdateAgent.Check(mode,(text,busy,install)=>{
-                        if(!cancel.IsCancellationRequested) Report(text,busy,install);
+                    await UpdateAgent.Check(mode,(phase,text,next)=>{
+                        if(!cancel.IsCancellationRequested) Report(phase,text,next);
                     },cancel.Token);
-                }catch(InvalidDataException){Report("Archive refusée. Version actuelle conservée.");}
-                catch(Exception){if(!cancel.IsCancellationRequested) Report("Vérification impossible. Réessaie plus tard.");}
-                finally{updating=null;}
+                }catch(InvalidDataException){if(!cancel.IsCancellationRequested) Report("error","Archive refusée. Version actuelle conservée.");}
+                catch(Exception){if(!cancel.IsCancellationRequested) Report("error","Vérification impossible. Réessaie plus tard.");}
+                finally{if(updating==cancel) updating=null;}
             }
 #endif
         }
@@ -426,7 +446,8 @@ namespace DofusPocket
                 if(cmd.arg=="collection") {
                     using(var image=Game.Copy(handle,area,mask))
                         packet=await Task.Run(()=>new {type="collectionFrame",seq,game,inv=Game.Equipment(image)});
-                    if(Game.Windows().SingleOrDefault(w=>w.id==game)?.name!=cmd.target) {
+                    var name=Game.Windows().SingleOrDefault(w=>w.id==game)?.name;
+                    if(string.IsNullOrEmpty(name) || !string.Equals(name,cmd.target,StringComparison.OrdinalIgnoreCase)) {
                         Send(new {type="idle",seq});return;
                     }
                 } else if(cmd.arg=="stuff") {

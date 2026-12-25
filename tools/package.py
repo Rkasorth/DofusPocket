@@ -15,6 +15,8 @@ def package():
     if f'<Version>{version}</Version>' not in (repo / 'DofusPocket.csproj').read_text(encoding='utf8'):
         raise ValueError('Versions .NET et npm différentes')
     required = ['DofusPocket.exe', 'app/index.html', 'app/panel.html', 'app/archis.json',
+                'app/stock-worker.js', 'app/collection-scan.js', 'app/bag.js', 'app/inventory.js',
+                'app/features.bin', 'app/supplies.bin', 'app/equipment.json', 'app/supplies.json',
                 'app/vendor/fra.traineddata', 'app/vendor/version.js', 'LIRE-MOI.txt', 'TIERS.txt',
                 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll',
                 'runtimes/win-x64/native/WebView2Loader.dll']

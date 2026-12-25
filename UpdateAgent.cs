@@ -183,26 +183,31 @@ namespace DofusPocket
             }
         }
 
-        internal static async Task Check(string mode,Action<string,bool,bool> report,CancellationToken token)
+        internal static Version Ready()
         {
-            if(Elevated()){report("Relance sans droits administrateur pour mettre à jour.",false,false);return;}
             var pending=Pointer("pending");
-            if(pending!=null && pending>Current && Valid(Path.Combine(Root,pending.ToString(3)),pending)){
-                report("v"+pending.ToString(3)+" prête au prochain lancement.",false,false);return;
+            return pending!=null && pending>Current && Valid(Path.Combine(Root,pending.ToString(3)),pending)?pending:null;
+        }
+        internal static async Task Check(string mode,Action<string,string,Version> report,CancellationToken token)
+        {
+            if(Elevated()){report("error","Relance sans droits administrateur pour mettre à jour.",null);return;}
+            var pending=Ready();
+            if(pending!=null){
+                report("ready","v"+pending.ToString(3)+" prête au prochain lancement.",pending);return;
             }
-            report("Vérification sur GitHub…",true,false);
+            report("checking","Vérification sur GitHub…",null);
             var raw=await Get("https://api.github.com/repos/"+Repo+"/releases/latest",1024*1024,token);
             var release=new JavaScriptSerializer().Deserialize<Release>(System.Text.Encoding.UTF8.GetString(raw));
             var asset=Select(release,Current,out var next);
-            if(next==null){report("Aucune version stable plus récente.",false,false);return;}
-            if(asset==null){report("Archive Windows ou empreinte GitHub indisponible.",false,false);return;}
-            if(mode=="manual"){report("v"+next.ToString(3)+" disponible.",false,true);return;}
-            report("Téléchargement de la v"+next.ToString(3)+"…",true,false);
+            if(next==null){report("current","DofusPocket est à jour.",null);return;}
+            if(asset==null){report("error","Archive Windows ou empreinte GitHub indisponible.",null);return;}
+            if(mode=="manual"){report("available","v"+next.ToString(3)+" disponible.",next);return;}
+            report("downloading","Téléchargement de la v"+next.ToString(3)+"…",next);
             var zip=await Get(asset.browser_download_url,MaxZip,token);
             await Task.Run(()=>Stage(zip,asset,next,token),token);
             token.ThrowIfCancellationRequested();
             Pointer("pending",next);
-            report("v"+next.ToString(3)+" prête au prochain lancement.",false,false);
+            report("ready","v"+next.ToString(3)+" prête au prochain lancement.",next);
         }
     }
 }

@@ -32,8 +32,13 @@ function read(frame,paired,db){
           result.push({place,box,item:m.candidates[0].item.id,options:m.candidates.map(c=>c.item.id),confident:!!m.id,n:1});
         continue;
       }
-      const {n,unsure}=CollectionScan.quantity(frame,box);
       const cell=Inventory.sample(frame,...box);
+      // The median of the slot background follows display brightness. Adjust
+      // the white count threshold only for unusually dark or bright panels.
+      const green=cell.bg[1];
+      const threshold=!paired || green>=94 && green<=116 ? 173 :
+        Math.max(117,Math.min(222,Math.round(green*1.64)));
+      const {n,unsure}=CollectionScan.quantity(frame,box,threshold);
       // The numeric overlay is not part of the object.
       if(n>1){
         const end=1+Math.ceil(String(n).length*1.85);
@@ -50,5 +55,5 @@ self.onmessage=async({data:{frame,paired}})=>{
   try{
     database ||= index();
     self.postMessage({rows:read(frame,paired,await database)});
-  }catch{self.postMessage({error:true});}
+  }catch{database=null;self.postMessage({error:true});}
 };

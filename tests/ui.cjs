@@ -452,6 +452,31 @@ const server=require('node:http').createServer((req,res)=>{
     await $('closeVault').click();
     await page.waitForFunction(()=>!picking);
     await $('tabBank').click();
+    // Simulate the Windows capture bridge with a pair of grids, no coloured
+    // filter headers and one occupied slot in each. Use the real stock worker.
+    await $('scanStock').click();
+    await page.locator('#vaultActions .primary').click();
+    const stockRequest=await bridge('scan');
+    assert.equal(stockRequest.arg,'collection');
+    await page.evaluate(({seq})=>{
+      const c=document.createElement('canvas');
+      c.width=840;c.height=700;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#34395a';ctx.fillRect(0,0,c.width,c.height);
+      for(const panel of [40,460]) for(let i=0;i<45;i++){
+        const x=panel+(i%5)*68,y=40+Math.floor(i/5)*68;
+        ctx.fillStyle='#c5c6e5';ctx.fillRect(x,y,60,60);
+        ctx.fillStyle='#64688a';ctx.fillRect(x+1,y+1,58,58);
+        if(!i){ctx.fillStyle='#ffff72';ctx.fillRect(x+15,y+16,30,28);}
+      }
+      receive({type:'collectionFrame',seq,game:'1',inv:c.toDataURL().split(',')[1]});
+    },stockRequest);
+    await page.waitForFunction(()=>!document.querySelector('#vaultActions .primary').disabled);
+    assert.match(await $('vaultContent').innerText(),/1 en banque et 1 dans le sac/);
+    await page.locator('#vaultActions .primary').click();
+    assert.equal(await page.locator('.scan-thumb').count(),2);
+    await $('closeVault').click();
+    await page.waitForFunction(()=>!picking);
     await $('addStock').click();
     await page.locator('#vaultBox .lookup').fill('tige bambouto');
     await page.locator('#vaultBox .lookups button').first().click();

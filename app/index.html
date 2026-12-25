@@ -45,6 +45,7 @@
   <symbol id="i-mini" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 1 1 12 0q0 5 2 8zM10 20q2 2 4 0"/></symbol>
+  <symbol id="i-update" viewBox="0 0 24 24"><path d="M20 9a8.5 8.5 0 0 0-15-2M20 4v5h-5M4 15a8.5 8.5 0 0 0 15 2M4 20v-5h5"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 6 5 5 4-8 4 8 5-5-2.5 11h-13zM6 21h12"/><path d="m12 11-1 2 1 1 1-1z"/></symbol>
   <symbol id="i-hat" viewBox="0 0 24 24"><path d="m3 17 4-11 10-2 4 13M2 17q10-5 20 0v3H2z"/></symbol>
   <symbol id="i-cape" viewBox="0 0 24 24"><path d="M8 4h8l5 16-5-1-4 2-4-2-5 1zM8 4q4 6 8 0m-5 7-2 7"/></symbol>
@@ -293,7 +294,7 @@
     <h3>Mises à jour GitHub</h3>
     <label class="row pref">Mise à jour automatique<input type="checkbox" id="autoUpdate"></label>
     <div class="row pref"><span id="updateState" role="status"></span><button id="checkUpdate">Vérifier</button></div>
-    <p>La prochaine version stable sera téléchargée en arrière-plan puis installée au prochain lancement.</p>
+    <p>Clique aussi sur la version en bas à gauche pour vérifier les mises à jour. Une fois la mise à jour prête, relance le widget quand tu veux.</p>
     <h3 id="keysHeading">Rotation des fenêtres</h3>
     <label class="row pref">Raccourcis globaux<input type="checkbox" id="keysEnabled"></label>
     <label class="row pref">Détecter les KO en combat<input type="checkbox" id="detectKo"></label>
@@ -317,7 +318,7 @@
   </section>
 </main>
 <footer>
-  <span id="version"></span><i class="status"></i><span id="state" role="status">Démarrage…</span>
+  <button type="button" id="version" aria-live="polite"></button><i class="status"></i><span id="state" role="status">Démarrage…</span>
   <button id="alertTab" title="Alertes archimonstres" aria-label="Alertes archimonstres"><svg><use href="#i-bell"/></svg><span hidden></span></button>
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>

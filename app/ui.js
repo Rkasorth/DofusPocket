@@ -441,7 +441,6 @@ document.addEventListener('keydown',e=>{
   }
 });
 async function start() {
-  $('version').textContent='v'+PocketVersion;
   Vault.init();Session.init();Errands.init();Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
   Team.init();Panels.init();Alerts.init();

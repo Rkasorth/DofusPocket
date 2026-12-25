@@ -128,6 +128,17 @@ namespace DofusPocket
                         Console.WriteLine("Embedded archimonster chime and volume OK.");
                     }
                     UpdateSmoke.Run(profile);
+                    await web.ExecuteScriptAsync("$('version').click()");
+                    await Wait(web,"$('version').textContent==='À jour' && !$('version').disabled");
+                    // Load both catalogues and the stock worker through the actual
+                    // WebView2 virtual host, without sending any game screenshots.
+                    await web.ExecuteScriptAsync(@"(()=>{
+                        const w=new Worker('stock-worker.js');
+                        w.onmessage=e=>{window.bankLoaded=e.data.rows===null;w.terminate();};
+                        w.postMessage({frame:new ImageData(300,200),paired:true});
+                    })()");
+                    await Wait(web,"window.bankLoaded===true");
+                    Console.WriteLine("Update button and stock worker loaded in WebView2.");
                     await web.ExecuteScriptAsync("$('mini').click()");
                     await Wait(web,"innerWidth<=325 && innerHeight<=120 && !document.getElementById('miniRow').hidden");
                     await web.ExecuteScriptAsync("$('mini').click();$('transparent').click()");
