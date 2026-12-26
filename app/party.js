@@ -234,7 +234,10 @@ const Team=(()=>{
   function handle(msg){
     if(msg.type==='party'){
       if(msg.issue && msg.issue!==team.issue) toast(msg.issue);
-      team=msg;Combat.update(team.windows);draw();return true;
+      const changed=msg.active && msg.active!==team.active;
+      team=msg;Combat.update(team.windows);
+      if(changed) Harebourg.focus(team.active);
+      draw();return true;
     }
     if(msg.type==='closeGamesResult'){
       toast(msg.failed?'Demande de fermeture impossible pour '+plural(msg.failed,'fenêtre')+'.':

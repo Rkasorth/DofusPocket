@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace DofusPocket
@@ -122,13 +123,56 @@ namespace DofusPocket
     internal sealed partial class Widget
     {
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
-        readonly Timer spellTimer=new Timer {Interval=30};
-        sealed class OriginCell
+        readonly Timer spellTimer=new Timer {Interval=20};
+        bool turnBusy,showProjection;
+
+        // The turn button changes independently of the combat log. Only
+        // reuse timeline evidence for the same recently checked game.
+        async Task CaptureTurn(Command cmd)
+        {
+            var seq=cmd.seq;
+            var idle=new {type="hareFrame",seq};
+            if(turnBusy){Send(new {type="hareFrame",seq,retry=true});return;}
+            if(!watching || pending!=null || (WindowState==FormWindowState.Minimized && panes.Count==0) ||
+               !Game.Active(out var handle,out var area)){
+                Send(idle);return;
+            }
+            turnBusy=true;
+            try {
+                var mask=Covers();
+                var game=handle.ToInt64().ToString();
+                bool refresh=cmd.target!=game;
+                var packet=await Task.Run(()=>{
+                    using(var turn=Game.Copy(handle,SpellGrid.Crop(area,cmd.t,false),mask))
+                    using(var heart=refresh || cmd.enabled ? Game.Copy(handle,SpellGrid.Crop(area,cmd.h,true),mask) : null)
+                    using(var panel=refresh ? Game.Copy(handle,Game.CombatPanel(area),mask) : null)
+                        return new {type="hareFrame",seq,game,turn=Game.Encode(turn),
+                            heart=heart==null?null:Game.Encode(heart),panel=panel==null?null:Game.Encode(panel)};
+                });
+                if(watching && pending==null && Game.GetForegroundWindow()==handle){
+                    capturedGame=handle;
+                    Send(packet);
+                }else Send(idle);
+            }catch(Exception){Send(idle);}
+            finally { turnBusy=false; }
+        }
+        internal sealed class OriginCell
         {
             public Size size;
             public Point? center;
             public double width;
             public int turn;
+            public bool playing;
+            public DateTime pressedAt;
+
+            public void Begin(int token,bool nowPlaying,DateTime now)
+            {
+                // Accept a shortcut pressed just before the first active
+                // sample. Never carry an old turn's origin into a new one.
+                bool recent=!playing && nowPlaying && now>=pressedAt && now-pressedAt<TimeSpan.FromSeconds(2);
+                if(!recent) center=null;
+                turn=token;playing=nowPlaying;
+            }
         }
         readonly Dictionary<IntPtr,OriginCell> spellOrigins=new Dictionary<IntPtr,OriginCell>();
         IntPtr spellWindow, capturedGame;
@@ -145,7 +189,7 @@ namespace DofusPocket
 
         void SetHint(Command msg)
         {
-            if(!msg.enabled || !watching || pending!=null || msg.turns<0 || msg.turns>3 ||
+            if(!msg.armed || !watching || pending!=null || msg.turns<0 || msg.turns>3 ||
                capturedGame==IntPtr.Zero || msg.arg!=capturedGame.ToInt64().ToString() ||
                Game.GetForegroundWindow()!=capturedGame){
                 StopHint(string.IsNullOrEmpty(msg.arg));return;
@@ -156,9 +200,14 @@ namespace DofusPocket
             if(!spellOrigins.TryGetValue(spellWindow,out var cell)){
                 cell=new OriginCell();spellOrigins.Add(spellWindow,cell);
             }
-            if(cell.turn!=msg.seq){cell.turn=msg.seq;cell.center=null;calibrating=false;}
+            if(cell.turn!=msg.seq){
+                cell.Begin(msg.seq,msg.playing,DateTime.UtcNow);
+                if(!cell.center.HasValue) calibrating=false;
+            }
+            showProjection=msg.enabled;
             validUntil=DateTime.UtcNow.AddSeconds(3);
             spellTimer.Start();
+            HoverSpell(null,EventArgs.Empty);
         }
 
         void HoverSpell(object sender,EventArgs e)
@@ -177,10 +226,13 @@ namespace DofusPocket
                 calibrating=false;
             }
             bool pressed=(GetAsyncKeyState(0x11)&0x8000)!=0 && (GetAsyncKeyState(0xA4)&0x8000)!=0;
-            if(pressed && !calibrating) cell.center=local;
+            if(pressed && !calibrating){
+                cell.center=local;cell.pressedAt=DateTime.UtcNow;
+            }
             if(!pressed && calibrating && cell.center.HasValue)
                 cell.width=SpellGrid.Calibrate(cell.center.Value,local,cell.width,game.Height);
             calibrating=pressed;
+            if(!showProjection && !pressed){hint?.Dismiss();return;}
             if(hint==null) hint=new SpellHint();
             var mint=Color.FromArgb(117,255,201);
             if(!cell.center.HasValue){

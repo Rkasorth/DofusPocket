@@ -131,13 +131,21 @@
   // switch. Keep their single-line reads independent of guide cancellations.
   function lines(whitelist){
     let task;
-    return {
-      async read(image,psm='7'){
-        task ||= load().then(async worker=>{
+    function ready(){
+      if(!task){
+        const pending=load().then(async worker=>{
           if(whitelist) await worker.setParameters({tessedit_char_whitelist:whitelist});
           return worker;
         });
-        const result=await (await task).recognize(image,{tessedit_pageseg_mode:psm});
+        task=pending;
+        pending.catch(()=>{if(task===pending) task=null;});
+      }
+      return task;
+    }
+    return {
+      warm(){ready();},
+      async read(image,psm='7'){
+        const result=await (await ready()).recognize(image,{tessedit_pageseg_mode:psm});
         return result.data.text.trim();
       },
       stop(){

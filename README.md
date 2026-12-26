@@ -53,9 +53,11 @@ L’application inclut 685 listes hors ligne. Quand la rubrique « À prévoir �
 
 1. Dans **Réglages → Combat**, active **Mode Comte Harebourg**, puis ouvre **Guides**. Le bouton est aussi disponible sous le nom du donjon quand il est détecté. Laisse la détection automatique, la timeline, les PV du cœur et le bouton **Fin de tour** visibles.
 2. À ton tour, vérifie le pourcentage et la confusion dans le widget. Il lit le pourcentage ou les deux lignes de PV et conserve la première lecture confirmée du tour pour ce personnage. Les dégâts et soins ultérieurs ne recalculent pas l’angle.
-3. Place la souris au centre de ta case, aux pieds de ton personnage, et presse **Ctrl + Alt gauche**. Recommence à chaque tour et après un déplacement. Si tu joues avec un zoom personnalisé, garde les touches enfoncées, passe au centre d’une case adjacente en diagonale à l’écran, puis relâche. Cette deuxième position mesure la largeur des cases.
+3. **Dès le début du tour**, place la souris au centre de ta case, aux pieds de ton personnage, et presse **Ctrl + Alt gauche**. Tu peux le faire pendant la lecture des PV. Le widget garde ta position et affiche la visée dès que l’angle est confirmé. Recommence à chaque tour et après un déplacement. Si tu joues avec un zoom personnalisé, garde les touches enfoncées, passe au centre d’une case adjacente en diagonale à l’écran, puis relâche. Cette deuxième position mesure la largeur des cases.
 4. Survole la cible. Le losange **Viser ici** montre où lancer le sort. Avec le second mode, survole la case de lancement pour voir **Impact ici**. Le repère laisse passer les clics. Il ne vérifie ni la portée, ni la ligne de vue, ni les obstacles.
 5. Si tes éléments sont décalés, ouvre **Zoom, PV et état** et recadre les chiffres du cœur et l’intérieur jaune du bouton **Fin de tour**. Le menu **Auto · PV du tour** permet de choisir l’état manuellement. Utilise **+** pour chaque ligne de dégâts au contact qui a modifié ta confusion. Choisir un état remet ce compteur à zéro. **Relire** reprend les PV actuellement visibles, à utiliser en début de tour.
+
+Le bouton de tour est surveillé indépendamment du chat. Pendant l’attente, le widget prépare la lecture des PV. Il la réutilise uniquement si l’image du cœur de ce personnage est identique au début du tour. Sinon, il relit les PV. Deux lectures doivent donner le même résultat.
 
 Le mode utilise le [tableau de Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/donjon-du-comte-harebourg.html). La sélection manuelle permet de corriger un état différent ou de choisir **Sans confusion**. Désactive ce mode à la sortie du donjon. Les lectures et positions restent en mémoire uniquement pendant l’utilisation. La détection visuelle peut échouer avec une interface masquée ou déplacée.
 
@@ -184,7 +186,7 @@ npm run test:daylight
 python tools/package.py
 ```
 
-Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.11.0</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
+Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.11.1</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
 
 Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, lance les commandes suivantes. Ce test utilise un profil temporaire et quatre fenêtres de démonstration. Il simule la réception des messages de raccourci Windows pour contrôler le changement de fenêtre, la reconnexion et la sauvegarde.
 

@@ -40,6 +40,16 @@ namespace DofusPocket
                     if(crop != new Rectangle(-1300,110,450,180)) throw new Exception("Bad client crop.");
                     // Concrete DPLN diagram: hover above the player, aim left.
                     var origin=new Point(291,238);
+                    var now=DateTime.UtcNow;
+                    var early=new Widget.OriginCell {center=origin,pressedAt=now};
+                    early.Begin(1,true,now.AddMilliseconds(200));
+                    if(early.center!=origin) throw new Exception("Lost shortcut just before turn start.");
+                    early.Begin(2,true,now.AddMilliseconds(400));
+                    if(early.center!=null) throw new Exception("Reused previous turn position.");
+                    early.Begin(3,false,now.AddSeconds(1));
+                    early.center=origin;early.pressedAt=now.AddSeconds(2);
+                    early.Begin(4,true,now.AddSeconds(5));
+                    if(early.center!=null) throw new Exception("Reused stale shortcut.");
                     var above=new Point(291,150);
                     var left=new Point(115,238);
                     if(SpellGrid.Project(origin,above,88,3)!=left ||

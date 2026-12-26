@@ -670,7 +670,7 @@ const server=require('node:http').createServer((req,res)=>{
     await $('hareOn').check();
     await $('tabGuides').click();
     await page.waitForSelector('#hareCard');
-    const hover=async(percent,id='1',fighting=true)=>page.evaluate(async ({percent,id,fighting})=>{
+    await page.evaluate(()=>{window.hareShot=(percent,playing=true)=>{
       const heart=document.createElement('canvas');heart.width=60;heart.height=42;
       const ctx=heart.getContext('2d');
       ctx.fillStyle='#bb374a';ctx.fillRect(0,0,60,42);
@@ -678,8 +678,14 @@ const server=require('node:http').createServer((req,res)=>{
       ctx.fillText(percent+'%',30,26);
       const b=document.createElement('canvas');b.width=120;b.height=32;
       const g=b.getContext('2d');g.fillStyle='#ffe200';g.fillRect(0,0,120,32);
-      g.fillStyle='white';g.fillRect(25,12,70,8);
-      await Harebourg.frame({heart:heart.toDataURL().split(',')[1],turn:b.toDataURL().split(',')[1]},
+      if(playing){g.fillStyle='white';g.fillRect(25,12,70,8);}
+      const panel=document.createElement('canvas');panel.width=180;panel.height=100;
+      const p=panel.getContext('2d');p.fillStyle='#fe1563';p.fillRect(90,50,4,30);p.fillRect(111,50,4,30);
+      return {heart:heart.toDataURL().split(',')[1],turn:b.toDataURL().split(',')[1],
+        panel:panel.toDataURL().split(',')[1]};
+    };});
+    const hover=async(percent,id='1',fighting=true)=>page.evaluate(async ({percent,id,fighting})=>{
+      await Harebourg.frame(hareShot(percent),
         {name:'Test-'+id,id},{fighting},()=>true);
     },{percent,id,fighting});
     await hover(90);
@@ -700,10 +706,44 @@ const server=require('node:http').createServer((req,res)=>{
     assert.equal(await $('hareDetail').innerText(),'Test-1 · 45 % au début du tour');
     await hover(0,'1',false);
     assert.equal((await bridge('hare')).enabled,false);
+    // Leave the normal combat request unanswered. A turn must still arm
+    // the shortcut immediately and use the HP visible at turn start.
+    await page.evaluate(()=>{window.sent=[];});
+    await party(members);
+    const nextScan=async prev=>{
+      await page.waitForFunction(seq=>sent.some(m=>m.type==='hareScan' && m.seq>seq),prev);
+      return (await bridge('hareScan')).seq;
+    };
+    const reply=(seq,percent,playing,game='1')=>page.evaluate(({seq,percent,playing,game})=>{
+      receive({type:'hareFrame',seq,game,...hareShot(percent,playing)});
+    },{seq,percent,playing,game});
+    let ticket=await nextScan(0);
+    await reply(ticket,90,false);
+    ticket=await nextScan(ticket);
+    assert.equal((await bridge('hare')).armed,true);
+    assert.equal((await bridge('hare')).enabled,false);
+    await reply(ticket,90,false);
+    await page.waitForFunction(()=>sent.some(m=>m.type==='combatScan'));
+    ticket=await nextScan(ticket);
+    await reply(ticket,45,true);
+    await page.waitForFunction(()=>$('hareDetail').textContent.includes('45 %') && $('hareDetail').textContent.includes('Mon-Perso'));
+    assert.ok(await page.evaluate(()=>sent.some(m=>m.type==='hare' && m.armed && m.playing && !m.enabled)));
+    assert.equal((await bridge('hare')).turns,2);
+    ticket=await nextScan(ticket);
+    assert.equal((await bridge('hareScan')).enabled,false);
+    await page.evaluate(()=>receive({type:'active',game:'2'}));
+    const nextTicket=await nextScan(ticket);
+    await reply(ticket,90,false);
+    await reply(nextTicket,89,true,'2');
+    await page.waitForFunction(()=>$('hareDetail').textContent.includes('Deux · 89 %'));
+    assert.equal((await bridge('hare')).turns,3);
+    ticket=await nextScan(nextTicket);
     await $('hareOff').click();
+    await reply(ticket,90,true);
+    assert.equal((await bridge('hare')).armed,false);
     assert.ok(await $('hareCard').isHidden());
     assert.deepEqual(errors,[]);
-    console.log('Guides, OCR, courses de quête, copie, builds, Huz, stock, rotation, raccourcis, sessions, gains, archimonstres et records validés.');
+    console.log('Guides, OCR, courses de quête, copie, builds, Huz, stock, rotation, raccourcis, sessions, gains, archimonstres, Harebourg et records validés.');
   } finally {
     if(browser) await browser.close();
     server.close();

@@ -1,4 +1,4 @@
-DofusPocket 1.11.0 pour Windows x64
+DofusPocket 1.11.1 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -7,9 +7,10 @@ DofusPocket 1.11.0 pour Windows x64
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
 
-Nouveautés de la v1.11.0
-Dans Avancée → Archimonstres, choisis une zone d’apparition. Une même
-espèce peut apparaître dans plusieurs zones avec un compteur partagé.
+Nouveautés de la v1.11.1
+Le mode Comte Harebourg détecte ton tour sans attendre la lecture du
+chat. Tu peux placer ta case dès le début du tour, même pendant la
+lecture des PV. Le repère de visée apparaît dès que l’angle est confirmé.
 
 Active le mode Comte Harebourg dans Réglages → Combat, puis ouvre Guides.
 Laisse visibles la timeline, les PV et le bouton Fin de tour. Au début

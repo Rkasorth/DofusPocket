@@ -86,6 +86,8 @@ const Harebourg=(()=>{
   let current=null,reader,lastText='';
   const sessions=new Map();
   const active=()=>settings.auto && settings.hare && !picking;
+  const maxReads=5;
+  const reading=s=>s.playing && s.manual==null && s.pv==null && s.tries<maxReads;
   function paint(){
     const state=current,manual=state?.manual;
     $('hareCard').hidden=!settings.hare;
@@ -98,7 +100,7 @@ const Harebourg=(()=>{
     const pv=state?.pv;
     const desc=!settings.auto?'Lecture en pause':!state?'En attente du combat':
       state.name+' · '+(manual!=null?'État manuel':pv!=null?Math.floor(pv)+' % au début du tour':
-      !state.playing?'En attente du tour':'PV illisibles · cadre le cœur ou choisis l’état');
+      !state.playing?'En attente du tour':reading(state)?'Lecture des PV…':'PV illisibles · cadre le cœur ou choisis l’état');
     $('hareDetail').textContent=desc;
     $('hareHits').textContent=state?.hits||0;
     $('hareLess').disabled=!state?.hits;
@@ -109,30 +111,126 @@ const Harebourg=(()=>{
     const s=current;
     const q=rotation(s?.manual??s?.q,s?.hits||0,false);
     const inverse=settings.hareAction!=='impact';
-    send('hare',s?.game||'',{enabled:!!s && active() && q!=null,
+    const armed=!!s && active();
+    send('hare',s?.game||'',{armed,playing:!!s?.playing,enabled:armed && q!=null,
       turns:rotation(q,0,inverse)??0,aim:inverse,seq:s?.token||0});
-    const key=JSON.stringify([settings.auto,settings.hare,settings.hareAction,s?.token,s?.pv,s?.manual,s?.hits]);
+    const key=JSON.stringify([settings.auto,settings.hare,settings.hareAction,s?.token,s?.pv,s?.manual,s?.hits,s && reading(s)]);
     if(key!==lastText){lastText=key;paint();}
   }
   let serial=0;
   function reset(s,playing){
-    Object.assign(s,{manual:null,pv:null,q:null,hits:0,playing,token:++serial,miss:0,tries:0});
+    Object.assign(s,{manual:null,pv:null,q:null,hits:0,playing,token:++serial,missingSince:null,tries:0,
+      previous:null,preview:null});
+  }
+
+  // Independent of chat, rewards and KO recognition. Keep at most one
+  // request in flight, and never reuse a timeline across clients.
+  let members=[],seq=0,timer,watchdog,checked=null,focused=null;
+  const running=()=>host && active() && members.some(w=>w.name);
+  function cancel(){
+    seq++;clearTimeout(timer);clearTimeout(watchdog);checked=null;
+  }
+  function schedule(delay){
+    clearTimeout(timer);
+    if(!running()) return;
+    timer=setTimeout(()=>{
+      if(!running()) return;
+      const ticket=++seq;
+      const target=checked && performance.now()-checked.at<500?checked.game:null;
+      const needsHeart=!current?.playing || reading(current);
+      send('hareScan',null,{seq:ticket,target,enabled:needsHeart,h:settings.h,t:settings.t});
+      watchdog=setTimeout(()=>{
+        if(ticket!==seq) return;
+        reader?.stop();reader=null;restart();
+      },3000);
+    },delay);
+  }
+  function restart(){
+    if(!running()){
+      if(reader || current || sessions.size) stop();
+      else cancel();
+      return;
+    }
+    cancel();
+    reader ||= Vision.lines('0123456789%/');
+    reader.warm();
+    schedule(0);
+  }
+  function focus(game){
+    if(!running() || focused===game) return;
+    focused=game;restart();
+  }
+  async function receive(msg){
+    const valid=()=>msg.seq===seq && running();
+    if(!valid()) return;
+    let delay=280;
+    const start=performance.now();
+    try{
+      if(msg.retry){delay=35;return;}
+      const player=msg.turn && members.find(w=>w.id===msg.game && w.name);
+      if(!player){checked=null;focused=null;return;}
+      focused=player.id;
+      if(msg.panel){
+        const fighting=Combat.timeline(await Combat.pixels(msg.panel));
+        if(!valid()) return;
+        checked=fighting?{game:player.id,at:start}:null;
+      }else if(checked?.game!==player.id){
+        checked=null;delay=0;return;
+      }
+      await frame(msg,player,{fighting:!!checked},valid);
+      if(!valid() || !current) return;
+      // A locked angle needs only the button until the next turn.
+      delay=!current.playing || current.missingSince!=null || reading(current)?65:160;
+    }catch{
+      if(valid()){checked=null;reader?.stop();reader=null;delay=100;}
+    }finally{
+      if(valid()){
+        clearTimeout(watchdog);
+        schedule(Math.max(0,delay-(performance.now()-start)));
+      }
+    }
   }
   function stop(){
+    cancel();focused=null;
     sessions.clear();current=null;reader?.stop();reader=null;
     publish();
   }
   function roster(windows){
+    members=windows;
     for(const [k,s] of sessions){
       if(windows.some(w=>w.id===k && w.name===s.name)) continue;
       sessions.delete(k);
       if(current===s){current=null;publish();}
     }
   }
+  async function readHeart(image,valid){
+    const sample=await Combat.pixels(image),values=new Set();
+    // Two independent thresholds must agree on the same capture.
+    for(const threshold of [195,215,180]){
+      if(!valid()) return;
+      const canvas=digits(sample,threshold);
+      if(!canvas) continue;
+      reader ||= Vision.lines('0123456789%/');
+      const pv=health(await reader.read(canvas,'6'));
+      if(pv==null) continue;
+      if(values.has(pv)) return pv;
+      values.add(pv);
+    }
+  }
+  function prepareHeart(s,image){
+    // Work ahead only on a stable crop, without blocking the button poll.
+    // Keep one local result per player, never an estimate across frames.
+    const stable=s.previous===image;
+    s.previous=image;
+    if(!stable || s.preview?.image===image || (s.preview && s.last-s.preview.at<800)) return;
+    const preview=s.preview={image,at:s.last};
+    const valid=()=>sessions.get(s.game)===s && s.preview===preview && active();
+    readHeart(image,valid).then(pv=>{if(valid()) preview.pv=pv;}).catch(()=>{});
+  }
   async function frame(msg,player,result,valid){
-    if(!active()) return;
+    if(!active() || !valid()) return;
     const id=player.id;
-    if(!result.fighting || result.ended || !msg.heart || !msg.turn){
+    if(!result.fighting || result.ended || !msg.turn){
       sessions.delete(id);current=null;publish();return;
     }
     const button=await Combat.pixels(msg.turn);
@@ -146,28 +244,30 @@ const Harebourg=(()=>{
     if(playing){
       // Other accounts may have finished while hidden behind this window.
       for(const other of sessions.values()) if(other!==s && other.playing) reset(other,false);
-      if(!s.playing) reset(s,true);
-    }
-    if(playing) s.miss=0;
-    else if(s.playing && ++s.miss>=2) reset(s,false);
-    current=s;
-    if(playing && s.pv==null && s.manual==null && s.tries<3){
-      const token=s.token;
-      const sample=await Combat.pixels(msg.heart),values=new Set();
-      s.tries++;
-      // Never freeze a percentage on one OCR pass. Two independent
-      // thresholds must give the same ratio on the same start-of-turn frame.
-      for(const threshold of [195,215,180]){
-        if(!valid() || !active() || current!==s || token!==s.token || s.manual!=null) return;
-        const canvas=digits(sample,threshold);
-        if(!canvas) continue;
-        reader ||= Vision.lines('0123456789%/');
-        const pv=health(await reader.read(canvas,'6'));
-        if(!valid() || !active() || current!==s || token!==s.token || s.manual!=null) return;
-        if(pv==null) continue;
-        if(values.has(pv)){s.pv=pv;s.q=quarter(pv);break;}
-        values.add(pv);
+      if(!s.playing){
+        // A hit just before the turn invalidates all speculative reads.
+        const pv=s.preview?.image===msg.heart?s.preview?.pv:null;
+        reset(s,true);
+        if(pv!=null){s.pv=pv;s.q=quarter(pv);}
       }
+    }
+    if(playing) s.missingSince=null;
+    else if(s.playing){
+      // A short button animation must not recalculate HP mid-turn.
+      s.missingSince??=s.last;
+      if(s.last-s.missingSince>=220) reset(s,false);
+    }
+    current=s;
+    if(!s.playing && msg.heart && s.manual==null) prepareHeart(s,msg.heart);
+    if(playing && msg.heart && reading(s)){
+      // Arm the origin shortcut before either OCR pass completes.
+      publish();
+      const token=s.token;
+      const sameTurn=()=>valid() && active() && current===s && token===s.token && s.manual==null;
+      const pv=await readHeart(msg.heart,sameTurn);
+      if(!sameTurn()) return;
+      s.tries++;
+      if(pv!=null){s.pv=pv;s.q=quarter(pv);}
     }
     if(valid() && current===s) publish();
   }
@@ -189,6 +289,6 @@ const Harebourg=(()=>{
     $('hareMore').onclick=()=>{if(current){current.hits++;publish();}};
     paint();
   }
-  return {init,stop,roster,frame,health,quarter,rotation,turn,digits};
+  return {init,stop,roster,frame,restart,focus,receive,health,quarter,rotation,turn,digits};
 })();
 if(typeof module==='object') module.exports=Harebourg;

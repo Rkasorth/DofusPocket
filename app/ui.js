@@ -352,11 +352,13 @@ async function onHost(msg) {
   if(msg.type==='party') Vault.party(msg);
   if(msg.type==='collectionFrame'||msg.type==='idle'&&msg.seq<0) return Recorder.frame(msg);
   if(msg.type==='combatFrame'){Combat.frame(msg);return;}
+  if(msg.type==='hareFrame'){Harebourg.receive(msg);return;}
   if(Team.handle(msg) || Huz.handle(msg)) return;
   if(msg.type==='picked') {finishPick(msg);return;}
   if(msg.type==='book' || msg.type==='bookError'){Stuff.bookMessage(msg);return;}
   if(msg.type==='error') {toast(msg.text);return;}
   if(msg.type==='active') {
+    Harebourg.focus(msg.game);
     if(settings.auto && switchGame(msg.game)) {
       if(inFlight) Vision.stop();
       cancelScan();later(60);

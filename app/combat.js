@@ -197,12 +197,13 @@ const Combat=(()=>{
     clearTimeout(timer);
     if(running()) timer=setTimeout(()=>{
       const ticket=++seq;
-      send('combatScan',null,{seq:ticket,c:settings.c,hare:settings.hare,h:settings.h,t:settings.t,enabled:Session.timing()||members.some(w=>w.ko)||exempt.size>0});
+      send('combatScan',null,{seq:ticket,c:settings.c,enabled:Session.timing()||members.some(w=>w.ko)||exempt.size>0});
       watchdog=setTimeout(()=>{if(seq===ticket){reader.stop();restart();}},12000);
     },delay);
   }
   function restart(){
     seq++;clearTimeout(watchdog);
+    Harebourg.restart();
     if(!running()){reader.stop();cache.clear();}
     schedule(180);
   }
@@ -242,10 +243,6 @@ const Combat=(()=>{
       const result=await inspect(msg,members,current,koEnabled(),Session.timing());
       if(!current() || !result) return;
       Session.observe(result,player.name,at);
-      if(settings.hare){
-        try{await Harebourg.frame(msg,player,result,current);}catch{Harebourg.stop();}
-        if(!current()) return;
-      }
       if(result.ended){if(members.some(w=>w.ko)||exempt.size) finish();return;}
       if(!koEnabled()) return;
       if(result.afterEnd || (result.fighting && !result.dead.length)) previousFight.clear();

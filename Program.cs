@@ -46,7 +46,8 @@ namespace DofusPocket
         public int seq { get; set; }
         public string target { get; set; }
         public bool resetStock { get; set; }
-        public bool hare { get; set; }
+        public bool armed { get; set; }
+        public bool playing { get; set; }
         public bool aim { get; set; }
         public int turns { get; set; }
         public RegionBox h { get; set; }
@@ -409,6 +410,7 @@ namespace DofusPocket
                     case "scan": await CaptureGame(msg); break;
                     case "archiScan": await CaptureArchi(msg); break;
                     case "combatScan": await CaptureCombat(msg); break;
+                    case "hareScan": await CaptureTurn(msg); break;
                 }
             } catch (Exception) {
                 if(!IsDisposed) Send(new {type="error",text="Action indisponible. Vérifie la fenêtre du jeu ou ton navigateur."});
@@ -426,17 +428,13 @@ namespace DofusPocket
                 Send(idle);return;
             }
             combatBusy=true;
-            capturedGame=cmd.hare?handle:IntPtr.Zero;
             try {
                 var mask=Covers();
                 var game=handle.ToInt64().ToString();
                 using(var panel=Game.Copy(handle,Game.CombatPanel(area),mask))
-                using(var heart=cmd.hare ? Game.Copy(handle,SpellGrid.Crop(area,cmd.h,true),mask) : null)
-                using(var turn=cmd.hare ? Game.Copy(handle,SpellGrid.Crop(area,cmd.t,false),mask) : null)
                 using(var custom=cmd.c!=null && cmd.c.Valid() ? Game.Copy(handle,cmd.c.At(area),mask) : null)
                 using(var result=cmd.enabled ? Game.Copy(handle,Game.CombatResult(area),mask) : null) {
                     var packet=await Task.Run(()=>new {type="combatFrame",seq,game,
-                        heart=heart==null?null:Game.Encode(heart),turn=turn==null?null:Game.Encode(turn),
                         panel=Game.Encode(panel),log=custom==null?null:Game.Encode(custom),
                         checkEnd=cmd.enabled,result=Game.MayShowResult(result)?Game.Encode(result):null});
                     if(watching && pending==null && Game.GetForegroundWindow()==handle) Send(packet);
