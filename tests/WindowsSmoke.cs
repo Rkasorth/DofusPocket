@@ -38,6 +38,31 @@ namespace DofusPocket
                     var game = new Rectangle(-1600,20,1440,900);
                     var crop = RegionBox.From(new Rectangle(300,90,450,180),game.Size).At(game);
                     if(crop != new Rectangle(-1300,110,450,180)) throw new Exception("Bad client crop.");
+                    // Concrete DPLN diagram: hover above the player, aim left.
+                    var origin=new Point(291,238);
+                    var above=new Point(291,150);
+                    var left=new Point(115,238);
+                    if(SpellGrid.Project(origin,above,88,3)!=left ||
+                       SpellGrid.Project(origin,left,88,1)!=above ||
+                       SpellGrid.Project(origin,above,88,2)!=new Point(291,326) ||
+                       SpellGrid.Calibrate(origin,new Point(335,260),79,1100)!=88 ||
+                       SpellGrid.Calibrate(origin,origin,79,1100)!=79)
+                        throw new Exception("Wrong confusion or cell calibration.");
+                    for(int i=0;i<4;i++) {
+                        var target=new Point(247,304);
+                        var aimed=SpellGrid.Project(origin,target,88,i);
+                        if(SpellGrid.Project(origin,aimed,88,(4-i)%4)!=target)
+                            throw new Exception("Non-axial cast did not round trip.");
+                    }
+                    using(var hint=new SpellHint()){
+                        var beforeHint=Game.GetForegroundWindow();
+                        hint.Display(new Point(240,270),88,"Viser ici",Color.LightGreen);
+                        hint.Refresh();
+                        if(!hint.Visible || Game.GetForegroundWindow()!=beforeHint)
+                            throw new Exception("Overlay stole focus.");
+                        hint.Hide();
+                    }
+                    Console.WriteLine("Harebourg geometry, zoom and passive overlay OK.");
                     // Synthetic pixels only, sent over the same WebView2 bridge as game frames.
                     await web.ExecuteScriptAsync("cancelScan(); cycle=61; inFlight=true;");
                     var message=new {type="frame", seq=61,game="test",d=Sample("Cour du Bouftou Royal"),q=Sample("Le tour du monde")};

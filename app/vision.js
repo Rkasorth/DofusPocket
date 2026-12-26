@@ -129,11 +129,14 @@
   }
   // Combat messages can disappear during a slow guide scan or a window
   // switch. Keep their single-line reads independent of guide cancellations.
-  function lines(){
+  function lines(whitelist){
     let task;
     return {
       async read(image,psm='7'){
-        task ||= load();
+        task ||= load().then(async worker=>{
+          if(whitelist) await worker.setParameters({tessedit_char_whitelist:whitelist});
+          return worker;
+        });
         const result=await (await task).recognize(image,{tessedit_pageseg_mode:psm});
         return result.data.text.trim();
       },

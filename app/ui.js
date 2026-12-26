@@ -24,7 +24,7 @@ function toast(text) {
   $('toast').hidden=false;
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
-const settings={mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,soundVolume:70,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
+const settings={hare:false,hareAction:'aim',h:null,t:null,mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,soundVolume:70,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -139,6 +139,7 @@ function drawLive() {
   $('linkedQuests').hidden=!title;
   $('linkedQuests').onclick=()=>{if(title) Errands.related(title);};
   $('pickD').hidden=!!title;
+  $('hareEnable').hidden=settings.hare || title?.path!=='donjon-du-comte-harebourg.html';
   $('dungeonLink').onclick=()=>{if(title) openGuide(title);};
   $('qtip').hidden=!!detected.q.length;
   $('qcount').textContent=detected.q.length||'';
@@ -244,7 +245,7 @@ function status(state,text) {
 function drawSettings() {
   $('detect').checked=settings.auto;
   $('detectKo').checked=settings.detectKo;
-  const titles={d:'En haut à gauche',q:'Suivi + journal',a:'Aventure / Guide',i:'Automatique',c:'En bas à gauche'};
+  const titles={d:'En haut à gauche',q:'Suivi + journal',a:'Aventure / Guide',i:'Automatique',c:'En bas à gauche',h:'Automatique',t:'Automatique'};
   for(const [key,label] of Object.entries(titles)) {
     $('set'+key.toUpperCase()).innerHTML=icon('target')+(settings[key]?'Personnalisée':label);
   }
@@ -275,6 +276,7 @@ function scan() {
 }
 function toggleAuto(auto) {
   settings.auto=auto;
+  if(!auto || settings.hare) Harebourg.stop();
   send('watch',auto?'on':'off');
   Alerts.restart();
   Combat.restart();
@@ -302,11 +304,13 @@ $('detectKo').onchange=e=>{
 
 function calibrate(key) {
   if(!host) {toast('Disponible dans l’application Windows.'); return;}
-  picking=true;Alerts.restart();
+  picking=true;Alerts.restart();Harebourg.stop();
   Combat.restart();
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
     ({d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
+      h:'les chiffres du cœur, pourcentage ou les deux lignes de PV, sans le contour.',
+      t:'l’intérieur jaune du bouton Fin de tour, texte compris.',
       c:'les lignes du journal de combat, du début des pseudos à la fin des messages.',
       a:'uniquement le titre à droite de l’œuf sur la fiche ouverte.',i:'tout l’inventaire, avec les objets équipés à gauche et la grille du sac à droite.'}[key]);
   $('choose').showModal();
@@ -330,7 +334,8 @@ for(const btn of all('[data-pick]')) btn.onclick=()=>calibrate(btn.dataset.pick)
 $('cancelPick').onclick=()=>{send('cancel');finishPick({});};
 $('choose').oncancel=()=>{send('cancel');finishPick({});};
 $('reset').onclick=()=>{
-  settings.d=settings.q=settings.a=settings.i=settings.c=null;save();drawSettings();Combat.restart();
+  Harebourg.stop();
+  settings.d=settings.q=settings.a=settings.i=settings.c=settings.h=settings.t=null;save();drawSettings();Combat.restart();
   cancelScan();later(120);toast('Cadrage par défaut rétabli.');
 };
 function switchGame(next) {
@@ -441,7 +446,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 async function start() {
-  Vault.init();Session.init();Errands.init();Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
+  Harebourg.init();Vault.init();Session.init();Errands.init();Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
   Team.init();Panels.init();Alerts.init();
   try {

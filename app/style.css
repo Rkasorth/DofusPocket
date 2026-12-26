@@ -142,3 +142,19 @@ dialog p{margin:9px 0 14px}
  @keyframes update-spin{to{transform:rotate(360deg)}}
 }
 footer .status{flex:none}
+
+/* The target guide also lives in the detached Guides pane. */
+#hareCard{background:linear-gradient(130deg,#1a3836,#15252c);border:1px solid #35625b;border-radius:13px;padding:10px 13px;margin:0 0 9px}
+#hareCard .row{gap:8px;margin-top:7px;justify-content:space-between}
+#hareCard .row:first-child{margin-top:0}
+#hareCard strong,#hareCard b{color:var(--mint)}
+#hareCard button{min-height:27px;padding:4px 8px;font-size:12px}
+#hareAngle{font-size:22px;font-weight:650;color:var(--gold)}
+#hareCard small,#hareCard p,#hareCard summary{color:#b5cbc9;font-size:12px}
+#hareCard p{margin:7px 0}
+#hareCard summary{cursor:pointer;color:var(--mint)}
+#hareCard select{min-width:0;flex:1;background:#102124;border:1px solid #405959;border-radius:7px;padding:6px;color:inherit;font:inherit;font-size:13px}
+#hareAction{display:block;width:100%;margin-top:9px}
+#hareCard span{margin-right:auto;font-size:12px}
+#hareHits{text-align:center;min-width:18px}
+#hareEnable{margin-top:7px;color:var(--mint)}

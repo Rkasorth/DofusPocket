@@ -197,7 +197,7 @@ const Combat=(()=>{
     clearTimeout(timer);
     if(running()) timer=setTimeout(()=>{
       const ticket=++seq;
-      send('combatScan',null,{seq:ticket,c:settings.c,enabled:Session.timing()||members.some(w=>w.ko)||exempt.size>0});
+      send('combatScan',null,{seq:ticket,c:settings.c,hare:settings.hare,h:settings.h,t:settings.t,enabled:Session.timing()||members.some(w=>w.ko)||exempt.size>0});
       watchdog=setTimeout(()=>{if(seq===ticket){reader.stop();restart();}},12000);
     },delay);
   }
@@ -208,6 +208,7 @@ const Combat=(()=>{
   }
   function update(windows){
     members=windows;
+    Harebourg.roster(windows);
     const ids=windows.map(key).sort(),next=JSON.stringify(ids);
     if(roster!==next){
       roster=next;
@@ -226,6 +227,7 @@ const Combat=(()=>{
     // results window closes. Wait for a clean timeline before rearming it.
     for(const w of members) if(w.ko || exempt.has(key(w))) previousFight.add(key(w));
     exempt.clear();
+    if(settings.hare) Harebourg.stop();
     send('finishFight');
     restart();
   }
@@ -240,6 +242,10 @@ const Combat=(()=>{
       const result=await inspect(msg,members,current,koEnabled(),Session.timing());
       if(!current() || !result) return;
       Session.observe(result,player.name,at);
+      if(settings.hare){
+        try{await Harebourg.frame(msg,player,result,current);}catch{Harebourg.stop();}
+        if(!current()) return;
+      }
       if(result.ended){if(members.some(w=>w.ko)||exempt.size) finish();return;}
       if(!koEnabled()) return;
       if(result.afterEnd || (result.fighting && !result.dead.length)) previousFight.clear();
@@ -254,6 +260,6 @@ const Combat=(()=>{
       if(msg.seq===seq){clearTimeout(watchdog);schedule(msg.panel?480:700);}
     }
   }
-  return {update,restart,frame,finish,manual,inspect,timeline,bands,header,victim,endText};
+  return {update,restart,frame,finish,manual,inspect,pixels,timeline,bands,header,victim,endText};
 })();
 if(typeof module==='object') module.exports=Combat;

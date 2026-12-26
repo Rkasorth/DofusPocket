@@ -120,7 +120,13 @@ namespace DofusPocket
         {
             window = GetForegroundWindow();
             area = Rectangle.Empty;
-            if(!Client(window)) return false;
+            return Client(window) && ClientArea(window,out area);
+        }
+
+        // Hover preview reuses the handle already verified by the combat scan.
+        internal static bool ClientArea(IntPtr window,out Rectangle area)
+        {
+            area=Rectangle.Empty;
             try
             {
                 var origin = new Point(0,0);
@@ -244,6 +250,8 @@ namespace DofusPocket
             instruction=(kind=="d" ? "Encadre le nom du donjon" :
                          kind=="a" ? "Encadre le nom du Dofus sur la fiche" :
                          kind=="c" ? "Encadre les lignes du journal de combat" :
+                         kind=="h" ? "Encadre le pourcentage ou les deux lignes de PV du cœur" :
+                         kind=="t" ? "Encadre le fond jaune et le texte Fin de tour" :
                          kind=="i" ? "Encadre les deux colonnes et les six cases du bas avec une marge" :
                          "Encadre les titres des quêtes") +
                         "   •   Glisse pour sélectionner   •   Échap pour annuler";

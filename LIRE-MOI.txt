@@ -1,4 +1,4 @@
-DofusPocket 1.10.4 pour Windows x64
+DofusPocket 1.11.0 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -7,14 +7,23 @@ DofusPocket 1.10.4 pour Windows x64
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
 
-Nouveautés de la v1.10.4
-Le scan de banque regroupe les piles revues pendant le défilement.
-Il tient compte des petits décalages et des symboles sur les icônes.
-Les ressources à vérifier apparaissent en premier. Corrige le nom ou la
-quantité d’une ligne incertaine avant de la cocher.
-Dans Banque, Vider tous les stocks efface après confirmation les objets
-enregistrés pour tous tes personnages, même ceux masqués par les filtres.
-Les objets dans DOFUS et les autres données du widget restent intacts.
+Nouveautés de la v1.11.0
+Dans Avancée → Archimonstres, choisis une zone d’apparition. Une même
+espèce peut apparaître dans plusieurs zones avec un compteur partagé.
+
+Active le mode Comte Harebourg dans Réglages → Combat, puis ouvre Guides.
+Laisse visibles la timeline, les PV et le bouton Fin de tour. Au début
+de ton tour, vérifie la confusion. Survole le centre de ta case puis
+appuie sur Ctrl + Alt gauche. Recommence après un déplacement.
+Survole une cible pour voir où viser ou inverse le mode pour voir
+l’impact. Pour ajuster le zoom, garde les touches enfoncées jusqu’au
+centre d’une case voisine en diagonale à l’écran avant de les relâcher.
+
+Tu peux recadrer le cœur et le bouton Fin de tour dans Zoom, PV et état.
+Si les PV sont illisibles, indique la confusion manuellement. Ajoute
+avec + chaque ligne de dégâts au contact qui change ton état. Le repère
+ne vérifie ni la portée ni la ligne de vue. Désactive le mode après le
+combat. Il ne lance aucun sort et ne clique pas dans DOFUS.
 
 Mises à jour
 Clique sur la version en bas à gauche pour rechercher une mise à jour.
@@ -220,7 +229,7 @@ par tous. Clique sur une case pour corriger une quête. Tu peux confirmer
 l’obtention d’un Dofus si elle dépend d’un objectif hors journal.
 
 Avancée → Archimonstres suit les captures communes de l’équipe.
-Recherche un nom ou une zone, choisis une étape et coche les captures.
+Recherche un nom, choisis une zone et coche les captures.
 Utilise + et − ou saisis la quantité. Décocher remet la quantité à zéro.
 Les doublons et les archimonstres de Vulkania sont comptés séparément.
 

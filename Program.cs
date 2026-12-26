@@ -46,6 +46,11 @@ namespace DofusPocket
         public int seq { get; set; }
         public string target { get; set; }
         public bool resetStock { get; set; }
+        public bool hare { get; set; }
+        public bool aim { get; set; }
+        public int turns { get; set; }
+        public RegionBox h { get; set; }
+        public RegionBox t { get; set; }
         public int previous { get; set; }
         public int next { get; set; }
         public bool enabled { get; set; }
@@ -94,6 +99,7 @@ namespace DofusPocket
             web.Dock=DockStyle.Fill;
             Controls.Add(web);
             pickerTimer.Tick += PickWhenReady;
+            spellTimer.Tick += HoverSpell;
             foreground.Tick += (s,e) => {
                 rotation?.Refresh(false);
                 if(!watching || (WindowState==FormWindowState.Minimized && panes.Count==0) || Game.GetForegroundWindow()==activeWindow) return;
@@ -105,6 +111,7 @@ namespace DofusPocket
             Load += Init;
             FormClosing += (s,e) => {
                 pickerTimer.Stop();
+                StopHint(true);hint?.Dispose();spellTimer.Dispose();
                 foreground.Stop();
                 updating?.Cancel();
                 rotation?.Dispose();
@@ -358,7 +365,8 @@ namespace DofusPocket
                             Send(new {type="error",text="Copie de sauvegarde impossible. Vérifie le dossier DofusPocket dans AppData."});
                         }
                         break;
-                    case "watch": watching=msg.arg=="on"; break;
+                    case "hare": SetHint(msg); break;
+                    case "watch": watching=msg.arg=="on"; if(!watching) StopHint(true); break;
                     case "party":
                         rotation?.Dispose();
                         rotation=new Rotation(this,home,Send);
@@ -393,7 +401,8 @@ namespace DofusPocket
                         }
                         break;
                     case "pick":
-                        if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a" && msg.arg!="c") return;
+                        if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a" && msg.arg!="c" &&
+                            msg.arg!="h" && msg.arg!="t") return;
                         pending=msg.arg; until=DateTime.UtcNow.AddSeconds(30);
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;
@@ -417,13 +426,17 @@ namespace DofusPocket
                 Send(idle);return;
             }
             combatBusy=true;
+            capturedGame=cmd.hare?handle:IntPtr.Zero;
             try {
                 var mask=Covers();
                 var game=handle.ToInt64().ToString();
                 using(var panel=Game.Copy(handle,Game.CombatPanel(area),mask))
+                using(var heart=cmd.hare ? Game.Copy(handle,SpellGrid.Crop(area,cmd.h,true),mask) : null)
+                using(var turn=cmd.hare ? Game.Copy(handle,SpellGrid.Crop(area,cmd.t,false),mask) : null)
                 using(var custom=cmd.c!=null && cmd.c.Valid() ? Game.Copy(handle,cmd.c.At(area),mask) : null)
                 using(var result=cmd.enabled ? Game.Copy(handle,Game.CombatResult(area),mask) : null) {
                     var packet=await Task.Run(()=>new {type="combatFrame",seq,game,
+                        heart=heart==null?null:Game.Encode(heart),turn=turn==null?null:Game.Encode(turn),
                         panel=Game.Encode(panel),log=custom==null?null:Game.Encode(custom),
                         checkEnd=cmd.enabled,result=Game.MayShowResult(result)?Game.Encode(result):null});
                     if(watching && pending==null && Game.GetForegroundWindow()==handle) Send(packet);
