@@ -58,9 +58,14 @@ namespace DofusPocket
                         var beforeHint=Game.GetForegroundWindow();
                         hint.Display(new Point(240,270),88,"Viser ici",Color.LightGreen);
                         hint.Refresh();
-                        if(!hint.Visible || Game.GetForegroundWindow()!=beforeHint)
-                            throw new Exception("Overlay stole focus.");
-                        hint.Hide();
+                        if(!hint.Displayed) throw new Exception("Overlay not visible.");
+                        if(Game.GetForegroundWindow()!=beforeHint) throw new Exception("Overlay stole focus.");
+                        hint.Display(new Point(360,220),100,"Impact ici",Color.Yellow);
+                        if(!hint.Displayed || Game.GetForegroundWindow()!=beforeHint)
+                            throw new Exception("Overlay moved the focus.");
+                        hint.Dismiss();
+                        if(hint.Displayed || Game.GetForegroundWindow()!=beforeHint)
+                            throw new Exception("Overlay did not hide cleanly.");
                     }
                     Console.WriteLine("Harebourg geometry, zoom and passive overlay OK.");
                     // Synthetic pixels only, sent over the same WebView2 bridge as game frames.

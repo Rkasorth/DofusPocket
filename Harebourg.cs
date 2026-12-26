@@ -45,6 +45,16 @@ namespace DofusPocket
     {
         const int WS_EX_TRANSPARENT=0x20, WS_EX_TOOLWINDOW=0x80,
             WS_EX_LAYERED=0x80000, WS_EX_NOACTIVATE=0x08000000;
+        const uint NoActivate=0x0010, ShowWindow=0x0040, HideWindow=0x0080,
+            NoMove=0x0002, NoSize=0x0001, NoZOrder=0x0004;
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,
+            int x,int y,int width,int height,uint flags);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+        internal bool Displayed=>IsHandleCreated && IsWindowVisible(Handle);
+        internal void Dismiss()
+        {
+            if(Displayed) SetWindowPos(Handle,IntPtr.Zero,0,0,0,0,NoActivate|HideWindow|NoZOrder|NoMove|NoSize);
+        }
         protected override CreateParams CreateParams {
             get {
                 var p=base.CreateParams;
@@ -68,7 +78,6 @@ namespace DofusPocket
             StartPosition=FormStartPosition.Manual;
             AutoScaleMode=AutoScaleMode.None;
             BackColor=TransparencyKey=Color.Magenta;
-            TopMost=true;
             DoubleBuffered=true;
         }
         internal void Display(Point center,int width,string text,Color color)
@@ -76,14 +85,17 @@ namespace DofusPocket
             int r=width/2;
             var size=new Size(Math.Max(262,width+12),40+r);
             var pos=new Point(center.X-size.Width/2,center.Y-32-r/2);
-            if(Location!=pos || Size!=size) Bounds=new Rectangle(pos,size);
+            // Do not use Form.Show: WinForms may select a top level form
+            // in the same thread. All shows, resizes and moves are passive.
+            if(!Displayed || Location!=pos || Size!=size)
+                SetWindowPos(Handle,new IntPtr(-1),pos.X,pos.Y,size.Width,size.Height,NoActivate|ShowWindow);
             if(label!=text || r!=half || accent!=color){
                 label=text;half=r;accent=color;Invalidate();
             }
-            if(!Visible) Show();
         }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if(label==null) return;
             var g=e.Graphics;
             int x=Width/2,y=32+half/2;
             if(half>0){
@@ -127,7 +139,7 @@ namespace DofusPocket
 
         void StopHint(bool clear=false)
         {
-            spellTimer.Stop();hint?.Hide();calibrating=false;spellWindow=IntPtr.Zero;
+            spellTimer.Stop();hint?.Dismiss();calibrating=false;spellWindow=IntPtr.Zero;
             if(clear) spellOrigins.Clear();
         }
 
@@ -158,7 +170,7 @@ namespace DofusPocket
                 StopHint();return;
             }
             var mouse=Cursor.Position;
-            if(!game.Contains(mouse)){hint?.Hide();calibrating=false;return;}
+            if(!game.Contains(mouse)){hint?.Dismiss();calibrating=false;return;}
             var local=new Point(mouse.X-game.X,mouse.Y-game.Y);
             if(cell.size!=game.Size){
                 cell.size=game.Size;cell.center=null;cell.width=game.Height*.079;
@@ -179,7 +191,7 @@ namespace DofusPocket
             var point=pressed?origin:SpellGrid.Project(origin,local,cell.width,quarters);
             var marker=new Point(point.X+game.X,point.Y+game.Y);
             if(!game.Contains(marker) || local.Y>game.Height*.91 || local.Y<game.Height*.035){
-                hint.Hide();return;
+                hint.Dismiss();return;
             }
             string label=pressed || point==origin?"Ta case":aim?"Viser ici":"Impact ici";
             if(!pressed && point!=origin)
