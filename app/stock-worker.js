@@ -12,18 +12,20 @@ async function index(){
   for(const row of supplies) if(row[5]>=0) row[5]+=a.byteLength/288;
   return Inventory.database(gear.concat(supplies),all);
 }
-function shelves(frame,paired,db){
-  if(paired) return CollectionScan.bank(frame);
+function shelves(frame,paired,db,hover){
+  if(paired) return CollectionScan.bank(frame,hover);
   const equipped=Inventory.scan(frame,db);
   if(!equipped) return null;
   const bag=Bag.locate(frame,equipped.area,true);
-  return {bag:bag||[],worn:equipped.area.boxes,readings:equipped.readings};
+  const {x,y,t}=equipped.area;
+  const tracks=hover?{bag:CollectionScan.scrollTrack(frame,{cx:x+7.58*t,cy:y-7.2*t,pitch:1.03*t})}:undefined;
+  return {bag:bag||[],tracks,worn:equipped.area.boxes,readings:equipped.readings};
 }
 function read(frame,paired,db,hover=false){
-  let grid=shelves(frame,paired,db);
+  let grid=shelves(frame,paired,db,hover);
   if(hover && !grid && paired){
     paired=false;
-    grid=shelves(frame,false,db);
+    grid=shelves(frame,false,db,hover);
   }
   if(!grid) return null;
   // Use both panels to recognise the theme. A lock or a selection can
@@ -66,7 +68,7 @@ function read(frame,paired,db,hover=false){
         countKnown:!unsure,confident:match.confident&&!unsure});
     }
   }
-  return {rows:result,wallets:grid.wallets,paired};
+  return {rows:result,wallets:grid.wallets,tracks:grid.tracks,paired};
 }
 self.onmessage=async({data:{frame,paired,job,rows}})=>{
   try{

@@ -1,4 +1,4 @@
-DofusPocket 1.13.1 pour Windows x64
+DofusPocket 1.13.2 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -7,17 +7,19 @@ DofusPocket 1.13.1 pour Windows x64
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
 
-Survol automatique de la v1.13.1
+Survol automatique de la v1.13.2
 Dans DOFUS, affiche les ressources et active les infobulles.
 Ouvre Banque → Inventaires → Scanner → Survol automatique.
 Choisis le personnage et les grilles. Tester une case permet de vérifier
 le nom et la quantité sans défiler ni enregistrer. Si l’infobulle tarde,
 le curseur attend puis revient sur la case. Une case sans titre fiable est
-ignorée et deux échecs consécutifs arrêtent le scan.
+ignorée et la lecture continue sur les autres cases.
 Lance le test ou le scan, puis passe sur la fenêtre du personnage
 avec Alt + Tab sous 25 secondes et laisse le pointeur hors des cases.
-Le widget remonte puis parcourt chaque grille en utilisant la souris et
-la molette sans cliquer. Il lit les noms sur les infobulles et les
+« Démarrer le survol » parcourt la banque de haut en bas puis le sac
+de haut en bas. Le widget utilise la souris et la molette sans cliquer.
+Il réessaie si une grille ne bouge pas. Le bilan sépare les deux grilles
+et signale les blocages. Il lit les noms sur les infobulles et les
 quantités sur les icônes. Bouge la souris ou presse Échap pour arrêter.
 Vérifie les résultats avant d’enregistrer. Les autres stocks restent intacts.
 Ankama peut sanctionner l’automatisation. Le scan classique reste disponible

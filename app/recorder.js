@@ -37,7 +37,7 @@ const Recorder=(()=>{
       el('p','','Passe sur la fenêtre de ce personnage. Fais défiler lentement, avec des pauses de 3 secondes par page. Reviens ici pour vérifier avant d’enregistrer.'),
       V.label('Ou lire une ou plusieurs captures locales',files));
     guided.append(V.label('Grilles à survoler',scope),
-      el('p','vnote','Choisis le filtre Ressources dans DOFUS. Le scan remonte chaque grille puis la parcourt jusqu’en bas. Pour le sac seul, tu peux aussi ouvrir l’inventaire complet.'),
+      el('p','vnote','Choisis le filtre Ressources dans DOFUS. En mode Banque + sac, le scan parcourt toute la banque de haut en bas, puis fait de même dans le sac. Pour le sac seul, tu peux aussi ouvrir l’inventaire complet.'),
       el('p','','Après le démarrage, passe sur le personnage choisi avec Alt + Tab. Le widget déplace la souris et fait défiler les grilles sans cliquer. « Tester une case » vérifie la première infobulle visible sans défilement ni sauvegarde.'),
       el('b','','Bouge la souris ou appuie sur Échap pour arrêter.'),
       el('p','vwarn','L’automatisation peut entraîner une sanction en jeu. Utilise le scan classique si tu souhaites garder le contrôle.'));

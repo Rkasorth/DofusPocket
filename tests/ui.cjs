@@ -481,7 +481,7 @@ const server=require('node:http').createServer((req,res)=>{
       const tip=raw(),log=[];
       window.hoverFixture={inv,tip};
       let previous=0;
-      for(let t=0;t<16;t++){
+      for(let t=0;t<22;t++){
         const end=Date.now()+5000;
         let cmd;
         while(Date.now()<end){
@@ -500,8 +500,89 @@ const server=require('node:http').createServer((req,res)=>{
       }
       return log;
     });
-    assert.deepEqual(trace,['start','up','up','bank','down','down','up','up','bag','down','down','finish']);
+    assert.deepEqual(trace,['start','up','up','up','bank','down','down','down','up','up','up','bag','down','down','down','finish']);
     assert.deepEqual(await page.locator('#vaultContent .item-title').allTextContents(),Array(2).fill('Plume de Piou Rose'));
+    await $('closeVault').click();
+    await page.waitForFunction(()=>!picking);
+    // The bridge simulates two scrolled panels. Keep the real grid detector,
+    // signatures and queue, replacing only the OCR and native mouse messages.
+    await openHover();
+    const trip=await page.evaluate(async()=>{
+      const c=document.createElement('canvas');c.width=1510;c.height=850;
+      const ctx=c.getContext('2d'),start={bank:3,bag:2},limit={bank:7,bag:4};
+      const calls=[],visits=[],left={bank:40,bag:1100};
+      const ids=[...Vault.catalog.values()].filter(x=>x.kind==='resource').slice(0,40).map(x=>x.id);
+      const page=()=>{
+        ctx.fillStyle='#34395a';ctx.fillRect(0,0,c.width,c.height);
+        for(const place of ['bank','bag']){
+          const x=left[place],pos=start[place];
+          ctx.fillStyle='#9c9cee';
+          for(const dx of [-2,182]) ctx.fillRect(x+dx,76,174,25);
+          ctx.fillStyle='#fff';ctx.fillRect(x+357,121+Math.round(506*pos/limit[place]),7,98);
+          for(let i=0;i<45;i++){
+            const u=x+i%5*68,v=120+Math.floor(i/5)*68,line=pos+Math.floor(i/5);
+            ctx.fillStyle='#9ba3bb';ctx.fillRect(u,v,61,61);
+            ctx.fillStyle='#2f3143';ctx.fillRect(u+1,v+1,59,59);
+            if(i%5===line%5){
+              ctx.fillStyle=['#ff6010','#04cfee','#d9fc39'][Math.floor(line/5)%3];
+              ctx.fillRect(u+15,v+18,30,26);
+            }
+          }
+        }
+        return c.toDataURL().split(',')[1];
+      };
+      const original=HoverReader.title;
+      let missed=0,last=0,blank=false,refreshed=0;
+      try{
+        HoverReader.title=async(img,base,row)=>{
+          const line=start[row.place]+Math.round((row.box[1]-150)/68);
+          if(row.place==='bank' && [1,2].includes(line)) return {};
+          return {result:{id:ids[line+(row.place==='bag'?20:0)],exact:true}};
+        };
+        for(let t=0;t<90;t++){
+          const deadline=Date.now()+5000;
+          let cmd;
+          while(Date.now()<deadline){
+            cmd=sent.filter(x=>x.type==='hover').at(-1);
+            if(cmd.arg==='finish'||cmd.step>last) break;
+            await new Promise(r=>setTimeout(r,10));
+          }
+          const {arg,target,up,seq,step,i}=cmd;
+          if(arg==='finish') return {visits,missed,refreshed,calls,summary:$('vaultContent').innerText.split('\n')[0]};
+          if(step<=last) throw Error('Défilement bloqué');
+          last=step;
+          const msg={type:'hoverFrame',seq,step,game:'1'};
+          if(arg==='wheel'){
+            const x=(i.x+i.w/2)*c.width;
+            if(x<left[target] || x>left[target]+333) throw Error('Mauvaise grille');
+            calls.push(target+(up?'-':'+'));
+            // The first two downward ticks have no effect.
+            if(target==='bank' && !up && missed<2) missed++;
+            else start[target]=Math.max(0,Math.min(limit[target],start[target]+(up?-2:2)));
+            if(target==='bank' && !up && start.bank===2 && !blank){
+              blank=true;ctx.clearRect(0,0,c.width,c.height);
+              msg.inv=c.toDataURL().split(',')[1];
+            }
+          }
+          if(arg==='refresh') refreshed++;
+          if(arg==='slot') visits.push(target+(start[target]+Math.round(((i.y+i.h/2)*c.height-150)/68)));
+          if(['start','wheel','refresh'].includes(arg)) msg.inv ||= page();
+          else msg.tip=window.hoverFixture.tip;
+          await receive(msg);
+        }
+        throw Error('La fin des deux panneaux n’a pas été détectée');
+      }finally{HoverReader.title=original;}
+    });
+    assert.deepEqual(trip.visits,[
+      ...Array.from({length:16},(_,i)=>'bank'+i),
+      ...Array.from({length:13},(_,i)=>'bag'+i)
+    ]);
+    assert.equal(trip.missed,2);
+    assert.equal(trip.refreshed,1);
+    assert.equal(trip.calls.filter(c=>c==='bank+').length,8);
+    assert.match(trip.summary,/Banque · 16 cases \/ Sac · 13 cases/);
+    assert.match(trip.summary,/2 cases sans nom confirmé/);
+    assert.equal(await page.locator('#vaultContent .item-title').count(),27);
     await $('closeVault').click();
     await page.waitForFunction(()=>!picking);
     // Run the built-in one-cell test with an absent/late tooltip.

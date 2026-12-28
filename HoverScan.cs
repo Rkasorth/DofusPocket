@@ -154,6 +154,31 @@ namespace DofusPocket
                 throw new OperationCanceledException();
             return new Point(first.Left+first.Width/2,first.Top-first.Height);
         }
+        async Task ScrollHover(HoverSession h,Point park,bool up){
+            // Leave the previous item before checking the wheel target.
+            // Its tooltip can be over the middle of the grid.
+            await MoveHover(h,park);
+            await Task.Delay(260);
+            RequireHover(h);
+            if(!SameCell(h)) throw new OperationCanceledException();
+            await EnterSlot(h);
+            await Task.Delay(155);
+            RequireHover(h);
+            if(WindowFromPoint(h.expected)!=h.window || !SameCell(h) || !Guard(h))
+                throw new OperationCanceledException();
+            var wheel=new MouseInput{delta=up?120:-120,flags=0x0800};
+            if(SendInput(1,ref wheel,Marshal.SizeOf(typeof(MouseInput)))!=1){
+                StopHover("Molette refusée par Windows.");
+                throw new OperationCanceledException();
+            }
+            // Keep the pointer over the panel while the client handles the
+            // wheel. Then let the scroll animation and the tooltip settle.
+            await Task.Delay(380);
+            await MoveHover(h,park);
+            h.slot=Rectangle.Empty;
+            await Task.Delay(430);
+            RequireHover(h);
+        }
         async Task HoverPage(HoverSession h){
             RequireHover(h);
             h.baseline?.Dispose();
@@ -200,6 +225,12 @@ namespace DofusPocket
                 if(cmd.arg=="start"){await HoverStart(h);return;}
                 RequireHover(h);
                 if(!h.running || h.baseline==null) throw new OperationCanceledException();
+                if(cmd.arg=="refresh"){
+                    await Task.Delay(550);
+                    RequireHover(h);
+                    await HoverPage(h);
+                    return;
+                }
                 string cleared=null;
                 if(cmd.arg=="wait" || cmd.arg=="retry"){
                     if(h.slot.IsEmpty || h.attempt!=(cmd.arg=="wait"?1:2))
@@ -223,19 +254,9 @@ namespace DofusPocket
                     string panel=cmd.target=="bank"?"Banque":"Sac";
                     if(cmd.arg=="wheel"){
                         h.Show(panel+(cmd.up?" · Remontée":" · Défilement"));
-                        if(++h.scrolls>300 || !SameCell(h)) throw new OperationCanceledException();
-                        var park=ParkingPoint(h,cmd.d);
-                        await MoveHover(h,center);
-                        await Task.Delay(90);
-                        RequireHover(h);
-                        if(WindowFromPoint(center)!=h.window || !SameCell(h) || !Guard(h)) throw new OperationCanceledException();
-                        var wheel=new MouseInput{delta=cmd.up?120:-120,flags=0x0800};
-                        if(SendInput(1,ref wheel,Marshal.SizeOf(typeof(MouseInput)))!=1) throw new OperationCanceledException();
-                        await Task.Delay(155);
-                        // Park over the panel's filter strip to clear the tooltip.
-                        await MoveHover(h,park);
-                        h.slot=Rectangle.Empty;
-                        await Task.Delay(490);
+                        // Up to 2 000 wheel events per direction and panel.
+                        if(++h.scrolls>8000) throw new OperationCanceledException();
+                        await ScrollHover(h,ParkingPoint(h,cmd.d),cmd.up);
                         await HoverPage(h);
                         return;
                     }

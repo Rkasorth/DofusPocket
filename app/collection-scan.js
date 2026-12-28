@@ -202,7 +202,44 @@
     });
   }
 
-  function bank(frame){
+  // The scroll thumb is a narrow, bright strip *inside* the panel.
+  // Derive the track from the stationary filters, never from a clipped row.
+  function scrollTrack({width,height,data},{cx,cy,pitch:p}){
+    const origin=[cx,cy,p*.89];
+    const top=Math.round(cy-.45*p),bottom=Math.round(cy+8.45*p);
+    const result={origin,thumb:null};
+    if(top<0 || bottom>height || cx+5*p>=width) return result;
+    const x0=Math.round(cx+4.65*p),x1=Math.round(cx+4.99*p);
+    const light=k=>Math.min(data[k],data[k+1],data[k+2]);
+    let start=-1,end=-1,run=-1,last=-1;
+    for(let y=top;y<bottom;y++){
+      // A bright game background can be visible just beyond the track.
+      // Consider separate white spans, ignoring those cut by the edges.
+      let left=-1;
+      for(let x=x0;x<=x1;x++){
+        if(light(4*(width*y+x))>=172){
+          if(left<0) left=x;
+          continue;
+        }
+        if(left<0) continue;
+        const w=x-left,mid=(x+left-1)/2;
+        const valid=left>x0 && w>=.04*p && w<=.18*p && Math.abs(mid-cx-4.85*p)<=.095*p;
+        left=-1;
+        if(!valid) continue;
+        if(run<0 || y-last>Math.max(2,.04*p)) run=y;
+        last=y;
+        if(last-run>end-start){start=run;end=last;}
+        break;
+      }
+    }
+    if(start<0 || end-start<.15*p || end-start>8.85*p) return result;
+    const margin=.085*p;
+    result.thumb={top:start-top<=margin,bottom:bottom-1-end<=margin,
+      offset:start-top,range:bottom-top-1-(end-start)};
+    return result;
+  }
+
+  function bank(frame,hover=false){
     const grids=[];
     const visible=boxes=>boxes.filter(box=>complete(frame,box,true));
     function fit({cx,cy,pitch},header){
@@ -239,7 +276,9 @@
            (!left.header || !right.header || Math.abs(left.cy-right.cy)>left.pitch*.25 ||
             Math.abs(left.pitch-right.pitch)>left.pitch*.025)) continue;
         const balance=({cx,cy,pitch})=>[cx+1.36*pitch,cy+8.75*pitch,3.10*pitch,.4*pitch];
-        pairs.push({bank:left.boxes,bag:right.boxes,wallets:{bank:balance(left),bag:balance(right)}});
+        const tracks=hover?{bank:left.header?scrollTrack(frame,left):null,
+          bag:right.header?scrollTrack(frame,right):null}:undefined;
+        pairs.push({bank:left.boxes,bag:right.boxes,wallets:{bank:balance(left),bag:balance(right)},tracks});
       }
       return pairs.length===1?pairs[0]:null;
     }
@@ -386,6 +425,6 @@
     return {n:n||1,unsure:worst>=13 || n===1 || ink>=14 || n>=100000};
   }
 
-  const api={quantity,darkQuantity,complete,journal,questMatches,readJournal,bank};
+  const api={quantity,darkQuantity,complete,journal,questMatches,readJournal,bank,scrollTrack};
   if(node) module.exports=api;else root.CollectionScan=api;
 })(globalThis);

@@ -160,6 +160,52 @@
     return {queue:after.filter(b=>!best.seen.has(b)),matched,
       stationary:Math.abs(best.dy)<1.6 && matched===before.length && matched===after.length};
   }
+  // Keep one independent traversal per panel. A wheel event can be lost
+  // or the thumb can advance by less than a pixel on a very large bank.
+  // Always compare the cells too, even when the thumb looks at the end.
+  function traversal(){
+    let previous=[],lastThumb=null,still=0,seeking=true,turns=0,advanced=false;
+    function observe(rows,thumb){
+      if(!rows.length) return {done:true,warning:previous.length || thumb?'Grille momentanément vide.':''};
+      const diff=overlap(previous,rows);
+      const moved=thumb && lastThumb && Math.abs(thumb.offset-lastThumb.offset)>1;
+      const unchanged=diff.stationary && !moved;
+      still=unchanged?still+1:0;
+      lastThumb=thumb || lastThumb;
+      const atEdge=seeking?lastThumb?.top:lastThumb?.bottom;
+      const blocked=still>=5 || turns>=2000;
+      const reached=still>=(atEdge?2:3) && (!lastThumb || atEdge);
+      let queue=diff.queue,warning='';
+      if(seeking){
+        if(!reached && !blocked){
+          previous=rows;turns++;
+          return {up:true,retry:still};
+        }
+        if(blocked) warning='Haut de la grille non confirmé.';
+        seeking=false;still=turns=0;
+        queue=rows.slice();
+      }else{
+        if(reached || blocked){
+          if(blocked) warning='Défilement bloqué avant la fin de la grille.';
+          else if(!lastThumb && !advanced && rows.length>=40) warning='Aucun déplacement visible. Bas de grille non confirmé.';
+          return {done:true,warning};
+        }
+        if(!unchanged){
+          advanced=true;
+          // No visual overlap after a large scroll: inspect every visible
+          // item and keep both this page and the previous observations.
+          if((moved && diff.stationary) || !diff.matched){
+            queue=rows.slice();
+            if(!diff.matched && previous.length>6 && rows.length>6)
+              warning='Deux vues sans rangée commune. Vérifie les éventuels manques.';
+          }
+        }
+      }
+      previous=rows;turns++;
+      return {up:false,queue,retry:still,warning};
+    }
+    return {observe};
+  }
   function resolve(row,result,count,stale=false){
     if(stale || !result?.exact || !result.id) return null;
     const item=result.id,agrees=!row.recognized || item===row.item;
@@ -167,6 +213,6 @@
       recognized:true,confident:agrees && count.known,
       note:!agrees?'Nom et icône différents':!count.known?'Quantité à vérifier':''};
   }
-  const api={match,locate,title,quantity,overlap,resolve};
+  const api={match,locate,title,quantity,overlap,traversal,resolve};
   if(node) module.exports=api;else root.HoverReader=api;
 })(globalThis);

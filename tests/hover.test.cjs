@@ -57,3 +57,75 @@ test('Relectures de piles sur deux panneaux puis enregistrement sans addition ab
   assert.equal(p.bank[rose],3);
   assert.equal(p.bag[rose],7);
 });
+
+test('Barre indépendante des objets, du fond de carte clair et des bords coupés',()=>{
+  const {scrollTrack}=require('../app/collection-scan');
+  const width=470,height=775,data=new Uint8ClampedArray(width*height*4);
+  const panel={cx:100,cy:90,pitch:68};
+  const read=(start,len)=>{
+    data.fill(68);
+    for(let y=0;y<height;y++){
+      const paint=(x,w)=>data.fill(246,4*(x+width*y),4*(x+w+width*y));
+      paint(439,30);
+      if(y>=start && y<start+len) paint(426,7);
+    }
+    return scrollTrack({width,height,data},panel).thumb;
+  };
+  assert.equal(read(0,0),null);
+  assert.equal(read(90,5),null);
+  assert.equal(read(59,25).top,true);
+  assert.equal(read(165,75).top,false);
+  assert.equal(read(165,75).bottom,false);
+  assert.equal(read(640,25).bottom,true);
+});
+
+test('Deux crans perdus en milieu de liste, puis une nouvelle rangée et le bas',()=>{
+  const page=Array.from({length:15},(_,i)=>slot(i,'bank',Math.floor(i/5)));
+  const last=Array.from({length:15},(_,i)=>slot(i+5,'bank',Math.floor(i/5)));
+  const scan=H.traversal();
+  const top={top:true,bottom:false,offset:0},end={top:false,bottom:true,offset:9};
+  for(let i=0;i<2;i++) assert.ok(scan.observe(page,top).up);
+  assert.deepEqual(scan.observe(page,top).queue,page);
+  for(let i=1;i<=2;i++){
+    const tick=scan.observe(page,top);
+    assert.deepEqual(tick.queue,[]);
+    assert.equal(tick.retry,i);
+  }
+  assert.deepEqual(scan.observe(last,end).queue,last.slice(-5));
+  assert.equal(scan.observe(last,end).retry,1);
+  assert.deepEqual(scan.observe(last,end),{done:true,warning:''});
+});
+
+test('La molette bloquée en milieu de liste ne valide pas une lecture complète',()=>{
+  const scan=H.traversal(),rows=[slot(1)];
+  const thumb={top:false,bottom:false,offset:12};
+  for(let i=0;i<5;i++) assert.ok(scan.observe(rows,thumb).up);
+  const partial=scan.observe(rows,thumb);
+  assert.match(partial.warning,/Haut/);
+  assert.deepEqual(partial.queue,rows);
+  for(let i=0;i<4;i++) assert.deepEqual(scan.observe(rows,thumb).queue,[]);
+  const result=scan.observe(rows,thumb);
+  assert.ok(result.done);
+  assert.match(result.warning,/bloqué/);
+});
+
+test('Une longue banque sans barre peut dépasser 300 crans sans épuiser le sac',()=>{
+  for(const place of ['bank','bag']){
+    const scan=H.traversal();
+    const row=i=>({...slot(0,place),signature:[Number(i%2===0),Number(i%2!==0)]});
+    for(let i=0;i<3;i++) assert.ok(scan.observe([row(0)]).up);
+    for(let i=0;i<=350;i++) assert.equal(scan.observe([row(i)]).queue.length,1);
+    for(let i=0;i<2;i++) assert.deepEqual(scan.observe([row(350)]).queue,[]);
+    assert.equal(scan.observe([row(350)]).done,true);
+  }
+});
+
+test('Une page entièrement nouvelle est inspectée au lieu de terminer la session',()=>{
+  const scan=H.traversal(),page=Array.from({length:10},(_,i)=>slot(i,'bank',Math.floor(i/5)));
+  for(let i=0;i<4;i++) scan.observe(page);
+  const jump=page.map(r=>({...r,signature:[-100,-100,-100,-100,-100,-100]}));
+  const result=scan.observe(jump);
+  assert.deepEqual(result.queue,jump);
+  assert.match(result.warning,/rangée commune/);
+  assert.equal(H.traversal().observe([]).done,true);
+});

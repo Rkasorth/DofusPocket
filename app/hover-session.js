@@ -8,8 +8,9 @@ const HoverSession=(()=>{
     const places=scope==='both'?['bank','bag']:[scope];
     const worker=new Worker('stock-worker.js');
     let step=0,received=0,waiting,game,layout,stopped=false,timer;
-    let tipBox,lastTitle,missing=0,inspected=0,failures=0;
-    let completed=[],page,rows,queue,previous=[],stationary=0,scrolled=0,seeking=!s.test;
+    let tipBox,lastTitle,missing=0,inspected=0,emptyFrames=0;
+    const warnings=new Set(),counts={bank:0,bag:0};
+    let completed=[],page,rows,queue,origin,route=H.traversal(),stepPlan;
     const bar=el('progress','hover-progress'),detail=el('p','quiet');
     bar.setAttribute('aria-label','Cases de la page');
     s.status.after(bar,detail);
@@ -30,9 +31,11 @@ const HoverSession=(()=>{
       if(stopped) return;
       stop(true);flush();
       if(s.test) return s.test(null,error||'Aucune case occupée détectée dans la sélection.');
-      s.summary=[error,plural(inspected,'case')+' parcourue'+(inspected>1?'s':'')+'.',
+      const totals=Object.keys(counts).filter(p=>scope==='both'||scope===p)
+        .map(p=>Accounts.places[p]+' · '+plural(counts[p],'case')).join(' / ');
+      s.summary=[error,...warnings,totals+'.',
         missing?plural(missing,'case')+' sans nom confirmé.':''].filter(Boolean).join(' ');
-      s.partial=!!error || !!missing;
+      s.partial=!!error || !!missing || warnings.size>0;
       if(s.rows.size) review(s);
       else{
         s.total.textContent='Aucune ligne à enregistrer';
@@ -53,11 +56,13 @@ const HoverSession=(()=>{
       return {x:(x-d/2)/page.width,y:(y-d/2)/page.height,w:d/page.width,h:d/page.height};
     }
     function scroll(){
-      previous=rows;
-      if(++scrolled>300) return done('Limite de défilement atteinte. Affine le filtre dans DOFUS.');
-      const row=rows[Math.floor(rows.length/2)];
-      s.status.textContent=(seeking?'Retour en haut':'Défilement')+' · '+Accounts.places[places[0]];
-      request('wheel',{i:region(row.box),d:region(rows[0].box),up:seeking});
+      const {up,retry}=stepPlan;
+      // Try another part of the same panel if the wheel did not move it.
+      const fraction=[.5,.28,.72,.4,.6][retry];
+      const row=rows[Math.floor(rows.length*fraction)];
+      s.status.textContent=(up?'Retour en haut':'Défilement')+' · '+Accounts.places[places[0]]+
+        (retry?' · vérification '+retry:'');
+      request('wheel',{i:region(row.box),d:region(origin),up});
     }
     function next(){
       if(stopped) return;
@@ -67,29 +72,33 @@ const HoverSession=(()=>{
       }
       bar.value=bar.max-queue.length;
       s.status.textContent=Accounts.places[places[0]]+' · case '+(bar.value+1)+' sur '+bar.max+' de cette page';
-      request('slot',{i:region(queue[0].box),a:region(rows[0].box),d:tipBox});
+      request('slot',{i:region(queue[0].box),a:region(origin),d:tipBox});
     }
-    function plan(all){
-      if(stopped) return;
-      rows=all.filter(row=>row.place===places[0]);
-      let overlap=H.overlap(previous,rows);
-      stationary=overlap.stationary?stationary+1:0;
-      if(rows.length && seeking){
-        if(stationary<2) return scroll();
-        seeking=false;stationary=0;previous=[];
-        overlap=H.overlap(previous,rows);
-      }
-      if(!rows.length || stationary>=2){
+    function plan(data){
+      const place=places[0],track=data.tracks?.[place];
+      rows=data.rows.filter(row=>row.place===place);
+      // A clipped frame during animation is not evidence for an empty bag.
+      if(!s.test && !rows.length && (track?.thumb || waiting==='wheel' || waiting==='refresh') && emptyFrames++<2)
+        return request('refresh');
+      emptyFrames=0;
+      if(s.test){
+        stepPlan={done:!rows.length,queue:rows};
+      }else stepPlan=route.observe(rows,track?.thumb);
+      if(stepPlan.warning) warnings.add(Accounts.places[place]+' · '+stepPlan.warning);
+      if(stepPlan.done){
         places.shift();
         if(!places.length) return done();
-        tipBox=lastTitle=null;previous=[];stationary=0;seeking=!s.test;
-        return plan(all);
+        tipBox=lastTitle=null;route=H.traversal();
+        return plan(data);
       }
-      if(previous.length && !overlap.matched && rows.length>6 && previous.length>6){
-        return done('La grille a changé sans ligne commune. Reprends depuis la dernière page vérifiée.');
-      }
-      queue=overlap.queue;
-      bar.max=queue.length||1;
+      // Keep the parking point above the viewport even if the first
+      // visible row is lower than usual after a fractional scroll.
+      origin=rows[0].box.slice();
+      if(track && origin[1]-track.origin[1]<1.3*origin[2])
+        origin[1]=Math.min(origin[1],track.origin[1]);
+      if(stepPlan.up) return scroll();
+      queue=stepPlan.queue;
+      bar.max=Math.max(1,queue.length);
       next();
     }
     function grid(img){
@@ -97,12 +106,13 @@ const HoverSession=(()=>{
       const frame=img.getContext('2d').getImageData(0,0,img.width,img.height);
       worker.onmessage=({data})=>{
         if(stopped) return;
+        if(!data.rows && !s.test && !data.error && emptyFrames++<2) return request('refresh');
         if(!data.rows || layout!=null && layout!==data.paired ||
             !data.paired && places[0]==='bank'){
           return done('Grille introuvable. Ouvre les panneaux entiers et garde les filtres visibles.');
         }
         layout=data.paired;
-        plan(data.rows);
+        plan(data);
       };
       worker.postMessage({frame,paired:true,job:'hover'},[frame.data.buffer]);
     }
@@ -138,22 +148,23 @@ const HoverSession=(()=>{
           s.status.textContent='Nouvel essai sur la même case…';
           return request('retry');
         }
-        inspected++;missing++;failures++;
+        inspected++;missing++;
         tipBox=null;
         const why=stale?'L’infobulle précédente est restée affichée.':
           area?'Le titre de l’infobulle est illisible ou absent du catalogue.':'Aucune nouvelle infobulle détectée.';
         detail.textContent=why+' Case ignorée.';
-        if(s.test || failures>=2) return done(why+' Vérifie le survol manuel dans DOFUS.');
+        if(s.test) return done(why+' Vérifie le survol manuel dans DOFUS.');
       }else{
         const count=await H.quantity(page,row,digits);
         if(stopped) return;
         const found=H.resolve(row,result,count);
         if(s.test){stop(true);return s.test(found);}
         lastTitle=result.id;
-        inspected++;failures=0;
+        inspected++;
         completed.push(found);
         detail.textContent=fmt(found.n)+' × '+Vault.catalog.get(found.item).name+(found.confident?'':' · À vérifier');
       }
+      counts[places[0]]++;
       s.total.textContent=plural(inspected,'case')+' parcourue'+(inspected>1?'s':'');
       queue.shift();next();
     }
@@ -172,7 +183,7 @@ const HoverSession=(()=>{
       received=step;
       if(Vault.connected(msg.game)!==s.person || game && game!==msg.game) return done('Personnage ou fenêtre modifié.');
       game=msg.game;
-      const isGrid=waiting==='start' || waiting==='wheel';
+      const isGrid=waiting==='start' || waiting==='wheel' || waiting==='refresh';
       if(isGrid?!msg.inv:!msg.tip) return done('Capture incomplète.');
       try{
         const c=await decode(msg.inv||msg.tip);

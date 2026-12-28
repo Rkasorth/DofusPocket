@@ -77,6 +77,32 @@ namespace DofusPocket
                         throw new Exception("Windows hover failed: moves="+events.Count+", hover="+hovered+
                             ", armed="+armed+", error="+trackingError);
                     Console.WriteLine("Windows hover OK: two mouse moves and MouseHover received on test form.");
+                    // Run the same wheel path as the scanner on two separate
+                    // drawn panels. The window must receive each tick over the
+                    // intended slot, before the pointer leaves for the header.
+                    var left=new Rectangle(70,140,60,60);
+                    var right=new Rectangle(360,140,60,60);
+                    form.Paint+=(o,e)=>{
+                        e.Graphics.FillEllipse(Brushes.DarkBlue,left);
+                        e.Graphics.FillEllipse(Brushes.DarkRed,right);
+                    };
+                    var ticks=new List<MouseEventArgs>();
+                    form.MouseWheel+=(o,e)=>ticks.Add(e);
+                    form.Refresh();
+                    await Task.Delay(160);
+                    h.baseline=Game.Copy(handle,area);
+                    foreach(var panel in new[]{left,right}){
+                        foreach(bool up in new[]{true,false,false}){
+                            var park=form.PointToScreen(new Point(panel.X+30,80));
+                            h.slot=form.RectangleToScreen(panel);
+                            int before=ticks.Count;
+                            await ScrollHover(h,park,up);
+                            if(ticks.Count!=before+1 || !panel.Contains(ticks[before].Location) ||
+                               ticks[before].Delta!=(up?120:-120) || Cursor.Position!=park)
+                                throw new Exception("Wheel tick lost or delivered over the wrong panel.");
+                        }
+                    }
+                    Console.WriteLine("Windows wheel OK: bank then bag, six wheel events received on the correct panel.");
                 }finally{
                     StopHover(null,true);
                     RotationSmoke.Handles.Remove(handle);
