@@ -25,6 +25,9 @@
 <script defer src="party.js"></script>
 <link rel="stylesheet" href="collections.css">
 <script defer src="accounts.js"></script>
+<script defer src="economy.js"></script>
+<script defer src="market-watch.js"></script>
+<script defer src="patrimoine.js"></script>
 <script defer src="hunts.js"></script>
 <script defer src="collection-scan.js"></script>
 <script defer src="collections.js"></script>
@@ -164,6 +167,7 @@
     <div id="receipt" hidden>
       <div class="row">
         <h2>Mes ressources</h2>
+        <button id="listRadar" class="subtle">Radar</button>
         <button class="subtle accent" id="add"><svg><use href="#i-plus"/></svg>Ajouter</button>
       </div>
       <div class="progress"><i id="bar"></i></div>
@@ -263,6 +267,13 @@
     <div id="questBody" class="vbody"></div>
   </section>
   <section id="bank" class="vault" hidden>
+    <div class="vbar estate-tabs" aria-label="Banque et ressources">
+      <button data-bank="stock" aria-pressed="true">Inventaires</button>
+      <button data-bank="portfolio">Patrimoine</button>
+      <button data-bank="radar">Radar</button>
+      <button data-bank="activity">Activité</button>
+    </div>
+    <div id="bankStock">
     <div class="vbar"><h2>Inventaires</h2><button id="rosterBank">Personnages</button>
       <button id="historyBank">Transferts</button><button id="addStock">+ Ajouter</button>
       <button id="scanStock" class="primary">Scanner</button></div>
@@ -276,6 +287,8 @@
     <div class="vbar"><p id="stockTotal"></p>
       <button id="wipeStock" class="subtle danger" aria-haspopup="dialog" disabled><svg><use href="#i-bin"/></svg>Vider tous les stocks</button></div>
     <div id="stockBody" class="vbody"></div>
+    </div>
+    <div id="estateBody" class="vbody" hidden></div>
   </section>
   <section id="party" hidden>
     <div class="row"><h2>Ordre des fenêtres</h2><span id="partySize"></span><button id="finishFight" hidden>Fin du combat</button></div>

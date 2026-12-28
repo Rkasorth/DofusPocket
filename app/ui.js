@@ -25,6 +25,7 @@ function toast(text) {
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
 const settings={hare:false,hareAction:'aim',h:null,t:null,mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,soundVolume:70,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
+Object.assign(settings,{monitorTrade:true,monitorRecipe:true,monitorLoot:true});
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -352,6 +353,7 @@ async function onHost(msg) {
   if(msg.type==='party') Vault.party(msg);
   if(msg.type==='collectionFrame'||msg.type==='idle'&&msg.seq<0) return Recorder.frame(msg);
   if(msg.type==='combatFrame'){Combat.frame(msg);return;}
+  if(msg.type==='marketFrame'){MarketWatch.receive(msg);return;}
   if(msg.type==='hareFrame'){Harebourg.receive(msg);return;}
   if(Team.handle(msg) || Huz.handle(msg)) return;
   if(msg.type==='picked') {finishPick(msg);return;}
@@ -442,7 +444,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.ctrlKey && e.key.toLowerCase()==='f') {
     e.preventDefault();
-    if(view==='bank') $('stockQuery').select();
+    if(view==='bank') ($('bankStock').hidden?$('estateBody').querySelector('input[type=search]'):$('stockQuery'))?.select();
     else if(view==='progress') $('questQuery').select();
     else {show('guides');$('query').select();}
   }

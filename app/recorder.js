@@ -70,7 +70,7 @@ const Recorder=(()=>{
     s.worker ||= new Worker('stock-worker.js');
     return new Promise((resolve,reject)=>{
       const failed=()=>{s.worker.terminate();s.worker=null;reject();};
-      s.worker.onmessage=e=>e.data.error?failed():resolve(e.data.rows);
+      s.worker.onmessage=e=>e.data.error?failed():resolve(e.data);
       s.worker.onerror=failed;
       s.worker.postMessage({frame,paired:s.mode==='bank'},[frame.data.buffer]);
     });
@@ -101,7 +101,7 @@ const Recorder=(()=>{
         for(const item of result.ids) s.rows.set(item,{item,confident:true});
         s.status.textContent=result.ids.length+' / '+result.count+' titres reconnus sur cette page.';
       }else{
-        const rows=await items(s,frame);
+        const {rows,wallets}=await items(s,frame);
         if(!rows){
           s.status.textContent=(s.mode==='bank'?'Les deux grilles sont introuvables. ':'Inventaire introuvable. ')+instructions[s.mode];
           return;
@@ -110,6 +110,17 @@ const Recorder=(()=>{
           s.status.textContent='Grille détectée, aucun objet lisible. Retire la souris des cases et vérifie les filtres du jeu.';
           return;
         }
+        if(wallets && !s.wallets){
+          s.wallets={};
+          const reader=Vision.lines('0123456789');
+          try{
+            for(const [place,box] of Object.entries(wallets)){
+              const amount=await MarketWatch.amount(canvas,box,reader);
+              if(amount!=null) s.wallets[place]=amount;
+            }
+          }catch{}finally{reader.stop();}
+        }
+        if(current!==s) return;
         addPage(s,rows,canvas);
         const count=place=>rows.filter(row=>row.place===place).length;
         const page=s.mode==='bank'?count('bank')+' en banque et '+count('bag')+' dans le sac. ':'Lecture effectuée. ';
@@ -137,7 +148,7 @@ const Recorder=(()=>{
     }
     const pending=rows.filter(r=>!r.confident).length;
     for(const row of rows) row.use=row.confident;
-    const replace=el('input');replace.type='checkbox';
+    const replace=el('input'),balances=[];replace.type='checkbox';
     const save=V.button('Enregistrer',()=>{
       const accepted=rows.filter(r=>r.use);
       if(!accepted.length) return V.error('Sélectionne au moins une ligne.');
@@ -145,6 +156,10 @@ const Recorder=(()=>{
         const p=next.people[s.person];
         if(s.quests) Accounts.learn(p,accepted.map(row=>row.item),s.mode==='done'?2:1);
         else Accounts.applyStock(p,accepted,replace.checked);
+        for(const {check,input,place} of balances) if(check.checked){
+          if(!input.value || !input.checkValidity()) throw Error('Vérifie le solde en kamas.');
+          Economy.balance(p,place,+input.value);
+        }
       })){
         V.close();toast('Enregistré pour '+s.name+' · '+plural(accepted.length,'ligne'));
       }
@@ -162,6 +177,13 @@ const Recorder=(()=>{
     body.append(el('p','',s.quests?'Ces quêtes seront enregistrées comme '+(s.mode==='done'?'terminées.':'en cours.'):
       'Clique sur le nom ou la quantité pour corriger une ligne. Une pile lue plusieurs fois ne compte qu’une fois par emplacement.'));
     if(!s.quests){
+      for(const [place,n] of Object.entries(s.wallets||{})){
+        const line=el('label','vline'),check=el('input'),input=V.quantity(n);
+        input.max=2000000000;input.style.width='140px';check.type='checkbox';check.checked=true;
+        input.setAttribute('aria-label','Kamas · '+Accounts.places[place]);
+        line.append(check,el('span','grow','Solde en kamas · '+Accounts.places[place]),input);
+        body.append(line);balances.push({place,input,check});
+      }
       const warning=el('label','vline vwarn');
       warning.append(replace,'Remplacer tout le contenu des emplacements cochés, y compris les objets hors écran. À utiliser après un scan complet.');
       body.append(warning);

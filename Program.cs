@@ -410,6 +410,7 @@ namespace DofusPocket
                     case "scan": await CaptureGame(msg); break;
                     case "archiScan": await CaptureArchi(msg); break;
                     case "combatScan": await CaptureCombat(msg); break;
+                    case "marketScan": await CaptureMarket(msg); break;
                     case "hareScan": await CaptureTurn(msg); break;
                 }
             } catch (Exception) {

@@ -157,6 +157,7 @@ const Session=(()=>{
     const before=tracker.live,f=tracker.observe(frame,name,place,now);
     if(credited || f) saveState();
     if(f){
+      if(frame.report?.drops && settings.monitorLoot) MarketWatch.reward(f,frame.report.drops);
       if(tracker.records()[Ledger.group(f)]===f) toast('Nouveau record · '+title(f)+' · '+Ledger.duration(f.ms));
     }
     if(credited || before!==tracker.live) draw();
@@ -191,5 +192,6 @@ const Session=(()=>{
     window.addEventListener('pagehide',saveState);
     saveState();
   }
-  return {init,focus,observe,changes,placeRead,draw,timing:()=>!!tracker?.live && !tracker.live.manual};
+  return {init,focus,observe,changes,placeRead,draw,timing:()=>
+    tracker?.live?!tracker.live.manual:!!tracker?.pending && Date.now()-tracker.pending.at<6500};
 })();

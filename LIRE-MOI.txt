@@ -1,4 +1,4 @@
-DofusPocket 1.11.1 pour Windows x64
+DofusPocket 1.12.0 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -7,11 +7,21 @@ DofusPocket 1.11.1 pour Windows x64
    permet de garder le compagnon visible. Déplace-le par son titre.
    Le numéro de version précède le point d’état en bas à gauche.
 
-Nouveautés de la v1.11.1
-Le mode Comte Harebourg détecte ton tour sans attendre la lecture du
-chat. Tu peux placer ta case dès le début du tour, même pendant la
-lecture des PV. Le repère de visée apparaît dès que l’angle est confirmé.
+Nouveautés de la v1.12.0
+Dans Banque, ouvre Patrimoine pour renseigner les kamas et les prix
+unitaires. Le scan Banque + sac propose aussi les soldes lisibles.
+Le radar compare les recettes et les courses aux stocks de ton équipe.
+Laisse la fiche Recettes visible ou cherche un objet dans Banque → Radar.
 
+Pour les échanges entre tes personnages, laisse la proposition visible
+une fois un côté vert, puis le chat après validation. Seule une nouvelle
+ligne « Échange effectué » dans le chat déclenche le mouvement.
+En combat, garde la timeline visible puis laisse le bilan de victoire
+sur Personnage quelques secondes. Le butin lisible rejoint les sacs.
+Dans Banque → Activité, vérifie les lignes incertaines et annule une
+lecture incorrecte. Tu peux aussi désactiver chaque détection.
+
+Mode Comte Harebourg
 Active le mode Comte Harebourg dans Réglages → Combat, puis ouvre Guides.
 Laisse visibles la timeline, les PV et le bouton Fin de tour. Au début
 de ton tour, vérifie la confusion. Survole le centre de ta case puis

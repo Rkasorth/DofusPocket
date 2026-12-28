@@ -25,9 +25,14 @@
     if(data.schema!==1 || !Number.isSafeInteger(data.revision) || !Array.isArray(data.moves) ||
         !data.people || Array.isArray(data.people) || typeof data.people!=='object') throw Error('Format de sauvegarde inconnu.');
     data.captures ??= {};
+    const value=n=>Number.isSafeInteger(n) && n>=0 && n<=2000000000;
+    if(data.prices && Object.values(data.prices).some(n=>!value(n))) throw Error('Prix illisible.');
+    if(data.activity && (!Array.isArray(data.activity)||data.activity.some(e=>
+      !Array.isArray(e.applied)||!Array.isArray(e.issues)))) throw Error('Opération illisible.');
     if(typeof data.captures!=='object' || Array.isArray(data.captures)) throw Error('Captures illisibles.');
     for(const [k,n] of Object.entries(data.captures)) capture(data,k,n);
     for(const [k,p] of Object.entries(data.people)){
+      if(p.money && Object.values(p.money).some(n=>!value(n))) throw Error('Solde illisible.');
       if(id(p.name)!==k || !p.dates || !p.quests || !p.eggs) throw Error('Personnage illisible.');
       for(const place in places) for(const [item,n] of Object.entries(p[place])){
         if(!Number.isInteger(+item) || !Number.isInteger(n) || n<=0 || n>core.MAX) throw Error('Stock illisible.');
@@ -97,6 +102,8 @@
     return Array.from(rows.values()).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   }
   function clearStocks(data){
+    // A movement made before a wipe must never restore an old stock.
+    if(data.activity) for(const event of data.activity) event.closed=true;
     for(const p of Object.values(data.people)){
       for(const place in places){
         p[place]={};

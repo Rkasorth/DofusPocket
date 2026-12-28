@@ -144,7 +144,8 @@
       }
     }
     const records=()=>scores([db.current,...db.history],db.older);
-    return {db,next,start,finish,cancel,focus,observe,credit,records,get live(){return live;}};
+    return {db,next,start,finish,cancel,focus,observe,credit,records,get live(){return live;},
+      get pending(){return pending;}};
   }
   const api={create,total,clock,room,duration,key,group,rewards,hasKamas};
   if(typeof module==='object') module.exports=api;else root.Ledger=api;

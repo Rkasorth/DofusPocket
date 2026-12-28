@@ -510,6 +510,34 @@ const server=require('node:http').createServer((req,res)=>{
     await $('clearStock').click();
     assert.match(await $('stockBody').innerText(),/Deux/);
     await shot('bank');
+    await page.locator('[data-bank=portfolio]').click();
+    await page.locator('#estateBody button').filter({hasText:'Estimer'}).first().click();
+    await page.locator('#vaultBox input[aria-label="Prix unitaire"]').fill('100');
+    await page.locator('#vaultActions .primary').click();
+    await page.locator('#estateBody button').filter({hasText:'Kamas'}).first().click();
+    await page.locator('#vaultBox input[aria-label="Kamas en poche"]').fill('321');
+    await page.locator('#vaultActions .primary').click();
+    assert.equal((await page.locator('.estate-hero strong').innerText()).replace(/\D/g,''),'4521');
+    await shot('portfolio');
+    await page.locator('[data-bank=radar]').click();
+    await page.locator('#estateBody input[type=search]').fill('bouclier bontarien');
+    await page.locator('#estateBody .lookups button').first().click();
+    assert.ok((await $('estateBody').innerText()).includes('Cendres de Chause'));
+    await page.locator('#estateBody .quantity').fill('2');
+    assert.equal(await page.locator('.estate-hero strong').innerText(),'100 / 100 unités');
+    await shot('radar');
+    await page.locator('#estateBody button').filter({hasText:'Copier les manquants'}).click();
+    await page.waitForFunction(async()=>(await navigator.clipboard.readText()).includes('28 x Cendres de Chause.'));
+    await page.locator('[data-bank=activity]').click();
+    await page.evaluate(()=>{
+      const person=Object.keys(Vault.data.people)[0],drop={person,items:[{item:287,n:2,confident:true}]};
+      for(let i=0;i<2;i++) MarketWatch.reward({at:51,outcome:'win'},[drop]);
+    });
+    assert.equal(await page.locator('#estateBody .stock-card').count(),1);
+    const undo=page.locator('#estateBody .stock-card button').first();
+    await undo.click();await undo.click();
+    await page.locator('[data-bank=stock]').click();
+    assert.equal(await page.locator('.stock-count').innerText(),'42');
     await $('tabProgress').click();
     assert.equal(await page.locator('.egg-card.some').count(),1);
     // Simulate a fresh WebView profile restored from the native backup.

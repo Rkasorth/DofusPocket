@@ -203,6 +203,7 @@ const Combat=(()=>{
   }
   function restart(){
     seq++;clearTimeout(watchdog);
+    MarketWatch.restart(members);
     Harebourg.restart();
     if(!running()){reader.stop();cache.clear();}
     schedule(180);
@@ -257,6 +258,6 @@ const Combat=(()=>{
       if(msg.seq===seq){clearTimeout(watchdog);schedule(msg.panel?480:700);}
     }
   }
-  return {update,restart,frame,finish,manual,inspect,pixels,timeline,bands,header,victim,endText};
+  return {update,restart,frame,finish,manual,inspect,pixels,timeline,bands,header,victim,endText,readLine};
 })();
 if(typeof module==='object') module.exports=Combat;

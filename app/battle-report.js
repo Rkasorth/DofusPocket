@@ -35,7 +35,7 @@ const BattleReport=(()=>{
     const report={ms};
     const heading=Pocket.norm(await text(37,108,95,24));
     if(!/gagnants|perdants/.test(heading)) return report;
-    const known=windows.map(w=>Pocket.norm(w.name).replaceAll(' ','')).filter(Boolean);
+    const known=windows.filter(w=>w.name).map(w=>[Accounts.id(w.name),w.name]),participants=[];
     let xp=0,kamas=0,players=0,complete=true,money=true;
     const digits=t=>/^\d{1,3}(?:[ .’']?\d{3})*$/.test(t.trim())?Number(t.replace(/\D/g,'')):null;
     for(let i=0;i<8;i++){
@@ -50,10 +50,12 @@ const BattleReport=(()=>{
         }
       if(yellow<8*s*s) break;
       const name=Pocket.norm(await text(64,cy-11,159,22,192)).replaceAll(' ','');
-      if(!known.some(k=>name===k || k.length>6 && Pocket.distance(name,k,1)<=1)) continue;
+      const person=Economy.unique(name,known);
+      if(!person || participants.some(p=>p.person===person)) continue;
       players++;
       const points=digits(await text(343,cy-10,117,20,174));
       const coins=digits(await text(486,cy-10,94,20,174));
+      participants.push({person,coins,left:l,cy:top+cy*s,scale:s});
       if(points==null) complete=false;else xp+=points;
       if(coins==null) money=false;else kamas+=coins;
     }
@@ -61,6 +63,8 @@ const BattleReport=(()=>{
       report.outcome=heading.includes('gagnants')?'win':'loss';
       if(complete) report.xp=xp;
       if(money) report.kamas=kamas;
+      if(settings.monitorLoot && report.outcome==='win')
+        report.drops=await MarketWatch.drops(image,participants).catch(()=>null);
     }
     return report;
   }

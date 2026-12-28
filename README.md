@@ -61,6 +61,21 @@ Le bouton de tour est surveillé indépendamment du chat. Pendant l’attente, l
 
 Le mode utilise le [tableau de Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/donjon-du-comte-harebourg.html). La sélection manuelle permet de corriger un état différent ou de choisir **Sans confusion**. Désactive ce mode à la sortie du donjon. Les lectures et positions restent en mémoire uniquement pendant l’utilisation. La détection visuelle peut échouer avec une interface masquée ou déplacée.
 
+## Patrimoine, radar et mouvements automatiques
+
+Dans **Banque**, quatre vues partagent les données locales de tous les personnages.
+
+- **Inventaires** garde les scans et les corrections manuelles. Le scan **Banque + sac** propose les soldes de kamas qu’il a pu lire deux fois. Vérifie les chiffres avant d’enregistrer ou décoche les soldes. Un scan remplace les quantités observées.
+- **Patrimoine** additionne les kamas en poche et en banque, l’équipement porté et les objets stockés. Utilise **Kamas** pour corriger un solde et **Estimer** pour fixer le prix unitaire d’un objet. Les prix sont communs à tes personnages et restent modifiables. Les valeurs inconnues sont exclues de l’estimation. Pour une banque partagée, conserve son contenu et son solde sur une seule fiche. Le total dépend des scans, des opérations reconnues et de tes corrections.
+- **Radar** compare les ingrédients aux sacs et aux banques, sans consommer les équipements portés. Ouvre une fiche **Recettes** en jeu ou saisis un nom dans la recherche. Le radar utilise les 4 768 recettes locales de DOFUS 3.8.4.9. Choisis le nombre de fabrications, consulte les détenteurs, copie les manquants ou ajoute-les aux courses. Le bouton **Radar** de la liste de courses vérifie les besoins de la liste sans toucher aux coches.
+- **Activité** conserve les 100 dernières opérations automatiques. **Vérifier** permet de corriger une icône ambiguë ou une quantité incertaine avant de la comptabiliser. **Annuler** restaure les valeurs précédentes si les stocks concernés n’ont pas changé depuis. Les trois lectures automatiques sont activées par défaut et peuvent être désactivées séparément.
+
+Pour un **échange** entre deux personnages connectés, laisse visibles les pseudos, les cases et un côté validé en vert. Garde le chat d’information visible sur le même personnage après validation. Le widget attend la disparition de la fenêtre et une nouvelle ligne jaune **Échange effectué** dans le chat dans les 12 secondes. Le libellé de validation de l’offre ne suffit jamais. Le transfert concerne les sacs. Si le stock de départ était incomplet, le reliquat est ramené à zéro et signalé. Seules les cases visibles dans la grille de six colonnes et trois lignes peuvent être lues. Une annulation, une fenêtre masquée, un changement trop rapide ou une confirmation manquée peuvent empêcher la lecture. Vérifie **Activité** avant de saisir un transfert manuellement.
+
+Pour les **drops**, laisse la timeline visible et le bilan de victoire ouvert sur **Personnage** pendant quelques secondes. Chaque ligne reconnue parmi tes fenêtres est rattachée à son personnage. Le butin visible est ajouté une seule fois par combat détecté automatiquement. Les gains en kamas du bilan alimentent les soldes déjà renseignés. Les prix de l’hôtel de vente et les achats ne sont pas suivis en continu. Les très petites icônes, les infobulles, une autre disposition ou un thème différent peuvent perturber la lecture. Refais un scan en cas de doute.
+
+Toutes ces lectures utilisent les pixels de la fenêtre DOFUS active en français. Les captures et le texte du chat restent temporaires. DofusPocket ne valide aucun échange dans le jeu.
+
 ## Avancée et Banque
 
 Les cartes Dofus utilisent les icônes des objets du jeu. Tape « veilleurs » pour ouvrir le Dofus des Veilleurs et ses 15 quêtes. La carte Réunification rassemble les six Dofus primordiaux.
@@ -167,6 +182,8 @@ Le catalogue du 17 décembre 2026 contient 144 entrées de donjons ou boss et 1 
 
 L’index de 3 877 équipements utilise les données de [DofusDude](https://dofusdu.de/). Les empreintes visuelles sont des grilles de 12 × 12 valeurs quantifiées. Le moteur recherche d’abord la géométrie des emplacements, puis compare chaque case aux objets du même type. La luminosité et l’échelle varient pendant cette comparaison. Les captures des utilisateurs ne font pas partie de cet index.
 
+`python tools/index_recipes.py` reconstruit le catalogue des recettes à partir de [DofusDude 3.8.4.9](https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9) et vérifie chaque identifiant d’ingrédient.
+
 Le moteur Tesseract français est fourni localement. Les images des zones visibles passent en mémoire et ne sont ni archivées ni envoyées. La sélection d’une zone utilise temporairement une image de la fenêtre du jeu. Les autres fenêtres au-dessus du jeu peuvent apparaître dans les pixels. Le dernier résultat reste affiché quand DOFUS perd le focus. L’application ne pilote aucune action du jeu et n’accède ni à sa mémoire ni à son trafic réseau.
 
 Les préférences, le profil WebView2, le build cible et le ticket restent dans `%LOCALAPPDATA%\DofusPocket`. Le dernier texte OCR est conservé en mémoire pendant la session. Fermer le programme avant d’effacer le dossier de profil pour une remise à zéro.
@@ -186,7 +203,7 @@ npm run test:daylight
 python tools/package.py
 ```
 
-Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.11.1</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
+Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.12.0</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
 
 Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, lance les commandes suivantes. Ce test utilise un profil temporaire et quatre fenêtres de démonstration. Il simule la réception des messages de raccourci Windows pour contrôler le changement de fenêtre, la reconnexion et la sauvegarde.
 

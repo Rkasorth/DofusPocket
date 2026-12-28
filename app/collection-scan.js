@@ -238,7 +238,8 @@
         if(Math.min(left.boxes.length,right.boxes.length)<6 &&
            (!left.header || !right.header || Math.abs(left.cy-right.cy)>left.pitch*.25 ||
             Math.abs(left.pitch-right.pitch)>left.pitch*.025)) continue;
-        pairs.push({bank:left.boxes,bag:right.boxes});
+        const balance=({cx,cy,pitch})=>[cx+1.36*pitch,cy+8.75*pitch,3.10*pitch,.4*pitch];
+        pairs.push({bank:left.boxes,bag:right.boxes,wallets:{bank:balance(left),bag:balance(right)}});
       }
       return pairs.length===1?pairs[0]:null;
     }

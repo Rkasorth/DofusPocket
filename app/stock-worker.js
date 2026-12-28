@@ -1,5 +1,5 @@
 'use strict';
-importScripts('core.js','inventory.js','bag.js','collection-scan.js');
+importScripts('core.js','inventory.js','bag.js','collection-scan.js','market-vision.js');
 let database;
 async function index(){
   const [gear,supplies,a,b]=await Promise.all([
@@ -55,11 +55,14 @@ function read(frame,paired,db){
         countKnown:!unsure,confident:match.confident&&!unsure});
     }
   }
-  return result;
+  return {rows:result,wallets:grid.wallets};
 }
-self.onmessage=async({data:{frame,paired}})=>{
+self.onmessage=async({data:{frame,paired,job,rows}})=>{
   try{
     database ||= index();
-    self.postMessage({rows:read(frame,paired,await database)});
+    const db=await database;
+    if(job==='trade') self.postMessage({rows:MarketVision.offer(frame,db)});
+    else if(job==='loot') self.postMessage({rows:rows.map(r=>MarketVision.loot(frame,db,r))});
+    else self.postMessage(read(frame,paired,db)||{rows:null});
   }catch{database=null;self.postMessage({error:true});}
 };

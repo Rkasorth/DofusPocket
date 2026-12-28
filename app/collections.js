@@ -47,7 +47,9 @@ const Vault=(()=>{
     let completed=0;
     for(const [k,p] of people()) for(const [q,v] of Object.entries(p.quests))
       if(v===2 && before.people[k]?.quests[q]!==2) completed++;
-    Session.changes(completed,Number(data.moves[0]?.now!==before.moves[0]?.now));
+    const first=data.moves[0];
+    Session.changes(completed,Number(!!first && first.now!==before.moves[0]?.now &&
+      !before.moves.some(m=>m.now===first.now)));
     if(redraw) draw();
     return true;
   }
@@ -297,6 +299,7 @@ const Vault=(()=>{
     cancel.focus();
   }
   function bank(){
+    if(Patrimoine.draw()) return;
     const filter=$('whose'),current=filter.value;
     filter.replaceChildren(new Option('Tous les personnages',''),...people().map(([k,p])=>new Option(p.name,k)));
     if(data.people[current]) filter.value=current;
@@ -315,7 +318,8 @@ const Vault=(()=>{
         const card=el('div','stock-card'),line=el('div','vline');
         const add=button(row.name,()=>edit(row.id),'item-title');
         add.title='Ajouter à un autre emplacement';
-        line.append(add,el('small','',kinds[row.kind]||''),el('b','stock-count',fmt(row.total)),button('+ Ajouter',()=>edit(row.id),'mini'));card.append(line);
+        line.append(add,el('small','',kinds[row.kind]||''),el('b','stock-count',fmt(row.total)),button('+ Ajouter',()=>edit(row.id),'mini'),
+          button(data.prices?.[row.id]==null?'Prix':fmt(data.prices[row.id])+' K/u',()=>Patrimoine.setPrice(row),'mini'));card.append(line);
         for(const loc of row.locations){
           const entry=el('div','vline');
           const owner=el('span','grow',loc.name);owner.title='Dernière mise à jour · '+stamp(loc.when);
@@ -345,6 +349,7 @@ const Vault=(()=>{
       try{localStorage.setItem(A.key,JSON.stringify(data));}catch{locked=true;}
     }else if(saved) data=saved;
     if(locked) toast('Sauvegarde illisible, écriture suspendue.');
+    Patrimoine.init();
     $('rosterBank').onclick=$('rosterProgress').onclick=characters;
     $('closeVault').onclick=close;
     $('vaultBox').onclose=()=>{Recorder.cancel();$('vaultContent').replaceChildren();$('vaultActions').replaceChildren();};
