@@ -20,8 +20,14 @@ namespace DofusPocket
             }){
                 var events=new HashSet<Point>();
                 bool hovered=false;
+                var elapsed=new System.Diagnostics.Stopwatch();
                 form.MouseMove+=(o,e)=>events.Add(form.PointToScreen(e.Location));
-                form.MouseHover+=(o,e)=>hovered=true;
+                form.MouseHover+=(o,e)=>{
+                    if(events.Contains(Cursor.Position)){
+                        hovered=true;
+                        Console.WriteLine("MouseHover received after "+elapsed.ElapsedMilliseconds+" ms.");
+                    }
+                };
                 var handle=form.Handle;
                 RotationSmoke.Handles.Add(handle);
                 try{
@@ -35,8 +41,13 @@ namespace DofusPocket
                     var h=hover=new HoverSession{window=handle,name="Survol-Test",area=area,
                         original=start,expected=start,slot=slot,running=true};
                     events.Clear();hovered=false;
+                    Console.WriteLine("System MouseHoverTime="+SystemInformation.MouseHoverTime+" ms.");
+                    elapsed.Start();
                     await EnterSlot(h);
-                    await Task.Delay(Math.Max(700,SystemInformation.MouseHoverTime+300));
+                    // The first Windows tracking interval may restart when
+                    // the pointer travels from the entry point to the centre.
+                    // Exercise the same stationary wait used by the scan.
+                    for(int tick=0;tick<40 && !hovered;tick++) await Task.Delay(50);
                     if(!Guard(h) || events.Count<2 || !events.Contains(center) || !hovered)
                         throw new Exception("Windows hover failed: moves="+events.Count+", hover="+hovered);
                     Console.WriteLine("Windows hover OK: two mouse moves and MouseHover received on test form.");
