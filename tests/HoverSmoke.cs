@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -10,6 +11,16 @@ namespace DofusPocket
 {
     internal sealed partial class Widget
     {
+        [StructLayout(LayoutKind.Sequential)]
+        struct MouseTracking {
+            public int size;
+            public uint flags;
+            public IntPtr window;
+            public uint delay;
+        }
+        [DllImport("user32.dll",SetLastError=true)]
+        static extern bool TrackMouseEvent(ref MouseTracking tracking);
+
         internal async Task TestHoverMovement(){
             if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true" ||
                Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted") return;
@@ -18,16 +29,6 @@ namespace DofusPocket
                 StartPosition=FormStartPosition.Manual,Location=new Point(30,40),
                 TopMost=true,ClientSize=new Size(520,320)
             }){
-                var events=new HashSet<Point>();
-                bool hovered=false;
-                var elapsed=new System.Diagnostics.Stopwatch();
-                form.MouseMove+=(o,e)=>events.Add(form.PointToScreen(e.Location));
-                form.MouseHover+=(o,e)=>{
-                    if(events.Contains(Cursor.Position)){
-                        hovered=true;
-                        Console.WriteLine("MouseHover received after "+elapsed.ElapsedMilliseconds+" ms.");
-                    }
-                };
                 var handle=form.Handle;
                 RotationSmoke.Handles.Add(handle);
                 try{
@@ -40,7 +41,31 @@ namespace DofusPocket
                     if(WindowFromPoint(center)!=handle) throw new Exception("Hover test form covered.");
                     var h=hover=new HoverSession{window=handle,name="Survol-Test",area=area,
                         original=start,expected=start,slot=slot,running=true};
-                    events.Clear();hovered=false;
+                    // WinForms may have already consumed the one-shot hover
+                    // when this form appeared under the runner's pointer.
+                    // Arm tracking on the test form only, on the actual centre move.
+                    var events=new HashSet<Point>();
+                    var entry=new Point(center.X+(start.X<center.X?-15:15),center.Y);
+                    bool armed=false,hovered=false;
+                    int trackingError=0;
+                    var elapsed=new System.Diagnostics.Stopwatch();
+                    form.MouseMove+=(o,e)=>{
+                        var position=form.PointToScreen(e.Location);
+                        events.Add(position);
+                        if(position!=center || armed) return;
+                        var tracking=new MouseTracking{
+                            size=Marshal.SizeOf(typeof(MouseTracking)),flags=1, // TME_HOVER
+                            window=handle,delay=(uint)SystemInformation.MouseHoverTime
+                        };
+                        armed=TrackMouseEvent(ref tracking);
+                        if(!armed) trackingError=Marshal.GetLastWin32Error();
+                    };
+                    form.MouseHover+=(o,e)=>{
+                        if(armed && Cursor.Position==center){
+                            hovered=true;
+                            Console.WriteLine("MouseHover received after "+elapsed.ElapsedMilliseconds+" ms.");
+                        }
+                    };
                     Console.WriteLine("System MouseHoverTime="+SystemInformation.MouseHoverTime+" ms.");
                     elapsed.Start();
                     await EnterSlot(h);
@@ -48,8 +73,9 @@ namespace DofusPocket
                     // the pointer travels from the entry point to the centre.
                     // Exercise the same stationary wait used by the scan.
                     for(int tick=0;tick<40 && !hovered;tick++) await Task.Delay(50);
-                    if(!Guard(h) || events.Count<2 || !events.Contains(center) || !hovered)
-                        throw new Exception("Windows hover failed: moves="+events.Count+", hover="+hovered);
+                    if(!Guard(h) || !events.Contains(entry) || !events.Contains(center) || !hovered)
+                        throw new Exception("Windows hover failed: moves="+events.Count+", hover="+hovered+
+                            ", armed="+armed+", error="+trackingError);
                     Console.WriteLine("Windows hover OK: two mouse moves and MouseHover received on test form.");
                 }finally{
                     StopHover(null,true);
