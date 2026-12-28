@@ -38,7 +38,16 @@ namespace DofusPocket
                     var game = new Rectangle(-1600,20,1440,900);
                     var crop = RegionBox.From(new Rectangle(300,90,450,180),game.Size).At(game);
                     if(crop != new Rectangle(-1300,110,450,180)) throw new Exception("Bad client crop.");
-                    // Hover scan guards only. No actual pointer or wheel input in CI.
+                    // Off-centre and negative monitor coordinates must round-trip.
+                    var desktop=new Rectangle(-5120,-300,7680,1800);
+                    foreach(var point in new[]{desktop.Location,new Point(-2805,170),new Point(0,0),new Point(2559,1499)}){
+                        var mouse=Widget.MouseMoveAt(point,desktop);
+                        var actual=new Point(desktop.Left+(int)((long)mouse.x*desktop.Width/65536),
+                                             desktop.Top+(int)((long)mouse.y*desktop.Height/65536));
+                        if(actual!=point || mouse.flags!=0xe001 || mouse.type!=0 || mouse.delta!=0 ||
+                           System.Runtime.InteropServices.Marshal.SizeOf(mouse)!=40)
+                            throw new Exception("Wrong virtual-desktop mouse event.");
+                    }
                     var slot=new Rectangle(240,200,55,55);
                     if(!Widget.HoverCell(RegionBox.From(slot,game.Size),game,out var mapped) ||
                         mapped.Location!=new Point(-1360,220) ||
@@ -212,6 +221,7 @@ namespace DofusPocket
                     await web.ExecuteScriptAsync("$('tabGuides').click()");
                     Console.WriteLine("Update checks, mini mode, transparency, shared shopping pane OK.");
                     await RotationSmoke.Run(widget,web,profile);
+                    await widget.TestHoverMovement();
                     result=0;
                 } catch(Exception ex) {
                     Console.Error.WriteLine(ex);

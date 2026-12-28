@@ -14,23 +14,37 @@ namespace DofusPocket
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x,int y);
         // x64 INPUT with MOUSEINPUT. This path never generates a button or key event.
         [StructLayout(LayoutKind.Sequential)]
-        struct WheelInput {
+        internal struct MouseInput {
             public uint type;
             public int padding,x,y,delta;
             public uint flags,time;
             public UIntPtr extra;
         }
-        [DllImport("user32.dll")] static extern uint SendInput(uint count, ref WheelInput input, int size);
+        [DllImport("user32.dll")] static extern uint SendInput(uint count, ref MouseInput input, int size);
 
+        // Map the centre of a physical pixel across every monitor, including
+        // displays to the left of the primary. Windows uses 16-bit coordinates.
+        internal static Point AbsolutePoint(Point p,Rectangle screen){
+            if(!screen.Contains(p)) throw new ArgumentOutOfRangeException(nameof(p));
+            int Scale(int n,int span) => (int)(((long)n*65536+32768)/span);
+            return new Point(Scale(p.X-screen.Left,screen.Width),Scale(p.Y-screen.Top,screen.Height));
+        }
+        internal static MouseInput MouseMoveAt(Point p,Rectangle screen){
+            var q=AbsolutePoint(p,screen);
+            const uint move=0x0001, noCoalesce=0x2000, virtualDesk=0x4000, absolute=0x8000;
+            return new MouseInput{x=q.X,y=q.Y,flags=move|noCoalesce|virtualDesk|absolute};
+        }
         sealed class HoverSession : IDisposable
         {
             public int seq,step,slots,scrolls;
             public IntPtr window;
             public string name;
             public Rectangle area,slot;
-            public Point original,expected;
+            public Point original,expected,park;
+            public Point? arriving;
             public Bitmap baseline;
-            public bool running,busy,retried;
+            public bool running,busy;
+            public int attempt;
             public DateTime deadline;
             public readonly SpellHint badge=new SpellHint();
             public void Show(string text){
@@ -46,7 +60,11 @@ namespace DofusPocket
         static bool Interrupted() => Pressed(27) || Pressed(1) || Pressed(2) || Pressed(4) ||
             Pressed(5) || Pressed(6) || Pressed(16) || Pressed(17) || Pressed(18);
         static bool Guard(HoverSession h) => !Interrupted() &&
-            Game.ClientArea(h.window,out var area) && area==h.area && Cursor.Position==h.expected;
+            Game.ClientArea(h.window,out var area) && area==h.area && AtExpectedPoint(h);
+        static bool AtExpectedPoint(HoverSession h){
+            var position=Cursor.Position;
+            return position==h.expected || position==h.arriving;
+        }
         static bool Target(HoverSession h){
             var players=Game.Windows().Where(w=>string.Equals(h.name,w.name,StringComparison.OrdinalIgnoreCase)).ToArray();
             return players.Length==1 && players[0].Handle==h.window;
@@ -94,17 +112,53 @@ namespace DofusPocket
         void RequireHover(HoverSession h){
             if(hover!=h || !Guard(h) || !Target(h) || pending!=null) throw new OperationCanceledException();
         }
-        void MoveHover(HoverSession h,Point p){
+        async Task MoveHover(HoverSession h,Point p){
             RequireHover(h);
-            if(!h.area.Contains(p) || WindowFromPoint(p)!=h.window || !Guard(h) ||
-                !SetCursorPos(p.X,p.Y) || Cursor.Position!=p) throw new OperationCanceledException();
-            h.expected=p;
+            var screen=SystemInformation.VirtualScreen;
+            if(!h.area.Contains(p) || !screen.Contains(p) || WindowFromPoint(p)!=h.window || !Guard(h))
+                throw new OperationCanceledException();
+            // Moving the system pointer alone can leave the in-game hover
+            // target unchanged. Deliver an actual Windows mouse move event.
+            var input=MouseMoveAt(p,screen);
+            h.arriving=p;
+            if(SendInput(1,ref input,Marshal.SizeOf(typeof(MouseInput)))!=1){
+                StopHover("Mouvement de souris refusé par Windows.");
+                throw new OperationCanceledException();
+            }
+            // Input delivery can lag SendInput. Only tolerate the old position
+            // while waiting, never chase a pointer that the user has moved.
+            for(int i=0;i<6;i++){
+                if(hover!=h) throw new OperationCanceledException();
+                var pos=Cursor.Position;
+                if(pos==p){
+                    h.expected=p;h.arriving=null;
+                    if(!Guard(h) || WindowFromPoint(p)!=h.window) throw new OperationCanceledException();
+                    return;
+                }
+                if(pos!=h.expected || !Guard(h)) break;
+                await Task.Delay(10);
+            }
+            throw new OperationCanceledException();
+        }
+        async Task EnterSlot(HoverSession h){
+            var r=h.slot;
+            var center=new Point(r.Left+r.Width/2,r.Top+r.Height/2);
+            int side=h.expected.X<center.X ? -1 : 1;
+            await MoveHover(h,new Point(center.X+side*r.Width/4,center.Y));
+            await Task.Delay(75);
+            await MoveHover(h,center);
+        }
+        static Point ParkingPoint(HoverSession h,RegionBox box){
+            if(!HoverCell(box,h.area,out var first) || Math.Abs(first.Left-h.slot.Left)>5.1*h.slot.Width ||
+               first.Top>h.slot.Top+3 || h.slot.Top-first.Top>9.6*h.slot.Height)
+                throw new OperationCanceledException();
+            return new Point(first.Left+first.Width/2,first.Top-first.Height);
         }
         async Task HoverPage(HoverSession h){
             RequireHover(h);
             h.baseline?.Dispose();
             h.baseline=Game.Copy(h.window,h.area,Covers());
-            h.slots=0;h.retried=false;
+            h.slots=0;h.attempt=0;
             // Encode a separate copy so cancellation can dispose the session immediately.
             string inv;
             using(var image=(Bitmap)h.baseline.Clone()) inv=await Task.Run(()=>Game.Equipment(image));
@@ -146,9 +200,23 @@ namespace DofusPocket
                 if(cmd.arg=="start"){await HoverStart(h);return;}
                 RequireHover(h);
                 if(!h.running || h.baseline==null) throw new OperationCanceledException();
-                if(cmd.arg=="retry"){
-                    if(h.retried || h.slot.IsEmpty) throw new OperationCanceledException();
-                    h.retried=true;
+                string cleared=null;
+                if(cmd.arg=="wait" || cmd.arg=="retry"){
+                    if(h.slot.IsEmpty || h.attempt!=(cmd.arg=="wait"?1:2))
+                        throw new OperationCanceledException();
+                    h.attempt++;
+                    if(cmd.arg=="retry"){
+                        h.Show("Nouvel essai");
+                        // Re-enter from the filter strip, outside the grid.
+                        await MoveHover(h,h.park);
+                        await Task.Delay(300);
+                        RequireHover(h);
+                        if(!SameCell(h)) throw new OperationCanceledException();
+                        // The initial frame may itself contain an old tooltip.
+                        using(var clean=Game.Copy(h.window,h.area,Covers()))
+                            cleared=await Task.Run(()=>Game.Equipment(clean));
+                        await EnterSlot(h);
+                    }
                 }else{
                     if(!HoverCell(cmd.i,h.area,out h.slot)) throw new OperationCanceledException();
                     var center=new Point(h.slot.X+h.slot.Width/2,h.slot.Y+h.slot.Height/2);
@@ -156,17 +224,16 @@ namespace DofusPocket
                     if(cmd.arg=="wheel"){
                         h.Show(panel+(cmd.up?" · Remontée":" · Défilement"));
                         if(++h.scrolls>300 || !SameCell(h)) throw new OperationCanceledException();
-                        MoveHover(h,center);
+                        var park=ParkingPoint(h,cmd.d);
+                        await MoveHover(h,center);
                         await Task.Delay(90);
                         RequireHover(h);
                         if(WindowFromPoint(center)!=h.window || !SameCell(h) || !Guard(h)) throw new OperationCanceledException();
-                        var wheel=new WheelInput{delta=cmd.up?120:-120,flags=0x0800};
-                        if(SendInput(1,ref wheel,Marshal.SizeOf(typeof(WheelInput)))!=1) throw new OperationCanceledException();
+                        var wheel=new MouseInput{delta=cmd.up?120:-120,flags=0x0800};
+                        if(SendInput(1,ref wheel,Marshal.SizeOf(typeof(MouseInput)))!=1) throw new OperationCanceledException();
                         await Task.Delay(155);
                         // Park over the panel's filter strip to clear the tooltip.
-                        if(!HoverCell(cmd.d,h.area,out var first) || Math.Abs(first.Left-h.slot.Left)>5.1*h.slot.Width ||
-                           first.Top>h.slot.Top+3 || h.slot.Top-first.Top>9.6*h.slot.Height) throw new OperationCanceledException();
-                        MoveHover(h,new Point(first.Left+first.Width/2,first.Top-first.Height));
+                        await MoveHover(h,park);
                         h.slot=Rectangle.Empty;
                         await Task.Delay(490);
                         await HoverPage(h);
@@ -174,23 +241,26 @@ namespace DofusPocket
                     }
                     if(cmd.arg!="slot" || ++h.slots>90) throw new OperationCanceledException();
                     h.Show(panel+" · Case "+(cmd.index+1));
-                    h.retried=false;
-                    MoveHover(h,center);
+                    h.attempt=1;
+                    h.park=ParkingPoint(h,cmd.a);
+                    await EnterSlot(h);
                 }
-                await Task.Delay(h.retried?510:350);
+                // The second check keeps the mouse completely still. Only
+                // retry the entry after the first two seconds have elapsed.
+                await Task.Delay(h.attempt==1?580:h.attempt==2?1450:2250);
                 RequireHover(h);
                 if(WindowFromPoint(h.expected)!=h.window || !SameCell(h)){
                     StopHover("La case a changé. Vérifie la grille et relance le survol.",true);return;
                 }
                 // Reuse the last tooltip location. A full frame is requested
                 // again if the panel swaps sides or its title is slow to appear.
-                bool crop=!h.retried && cmd.d!=null && cmd.d.Valid() && cmd.d.w*h.area.Width<9*h.slot.Width &&
+                bool crop=h.attempt==1 && cmd.d!=null && cmd.d.Valid() && cmd.d.w*h.area.Width<9*h.slot.Width &&
                     cmd.d.h*h.area.Height<2.6*h.slot.Height;
                 var region=crop?cmd.d.At(h.area):h.area;
                 using(var shot=Game.Copy(h.window,region,Covers())){
                     var tip=await Task.Run(()=>crop?Game.Encode(shot):Game.Equipment(shot));
                     RequireHover(h);
-                    Send(new {type="hoverFrame",seq=h.seq,step=h.step,game=h.window.ToInt64().ToString(),tip,crop});
+                    Send(new {type="hoverFrame",seq=h.seq,step=h.step,game=h.window.ToInt64().ToString(),tip,crop,cleared});
                 }
             }catch(OperationCanceledException){
                 if(hover==h) StopHover("Survol interrompu. Vérifie le personnage, la fenêtre et la grille.");

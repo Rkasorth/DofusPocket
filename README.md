@@ -86,6 +86,10 @@ Les cartes Dofus utilisent les icônes des objets du jeu. Tape « veilleurs » p
 
 ### Survol automatique des ressources
 
+Dans **Banque → Inventaires → Scanner → Survol automatique**, commence par **Tester une case**. Passe sur DOFUS avec Alt + Tab. Le test lit le premier objet visible de la sélection sans faire défiler la grille ni enregistrer de stock. Vérifie le nom et le nombre, puis lance le scan complet.
+
+Depuis la v1.13.1, le curseur entre dans la case en deux mouvements. Si le titre tarde à apparaître, le widget attend environ deux secondes sur place. Il peut ensuite sortir de la grille puis revenir sur la même case pour un dernier essai. Une case sans titre confirmé est ignorée. Deux échecs consécutifs interrompent le scan en conservant les propositions précédentes. Si le test échoue, vérifie que l’infobulle apparaît quand tu survoles la ressource à la main. Le scan classique reste disponible.
+
 1. Dans DOFUS, ouvre les deux grilles ou l’inventaire complet pour le sac seul. Sélectionne les **Ressources** et laisse les infobulles activées. Les filtres en jeu déterminent les objets visibles.
 2. Dans **Banque → Inventaires → Scanner → Survol automatique**, choisis ton personnage et les grilles. Clique sur **Démarrer le survol**. Passe sur ce personnage avec Alt + Tab sous 25 secondes, le pointeur hors des cases.
 3. Le widget remonte la première grille avec la molette, survole les cases occupées puis descend d’un cran à la fois. Il compare les icônes des rangées communes et passe au sac après deux défilements sans changement en banque. Il lit les noms en français dans les infobulles et les quantités sur les cases. Un repère affiche l’emplacement et le numéro de la case.

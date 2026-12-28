@@ -12,20 +12,22 @@ test('Le titre est indépendant du niveau, du poids, du prix et du lot',()=>{
   const raw='Plume de Piou Rose\nNiveau 14 • Plume\nPOIDS 1 - LOT 3\nPRIX MOYEN 14\nLOT 42';
   assert.deepEqual(H.match(catalog,raw),{id:rose,exact:true});
   assert.equal(H.match(catalog,'Plume de\nPiou Rose\nNiveau 14').id,rose);
-  assert.equal(H.match(catalog,'Plume de Pïou R0se',[rose]).exact,false);
+  assert.equal(H.match(catalog,'Plume de Pïou R0se',[rose]),null);
   assert.equal(H.match(catalog,'Plume de Pïou R0se'),null);
   assert.equal(H.match(catalog,'Niveau 14 • Plume\nPrix moyen 3'),null);
   const dup=new Map([[1,{id:1,name:'Œil'}],[2,{id:2,name:'Oeil'}]]);
   assert.equal(H.match(dup,'Œil'),null);
 });
 
-test('Un nom contradictoire, une infobulle absente ou un chiffre incertain reste décoché',()=>{
+test('Une case sans titre fiable est exclue. Un chiffre ou une icône en conflit exige une validation',()=>{
   const count={known:true,n:3},item=slot(1),result={id:rose,exact:true};
   assert.equal(H.resolve(item,result,count).confident,true);
   assert.equal(H.resolve(item,{...result,id:100},count).confident,false);
   assert.equal(H.resolve(item,result,{...count,known:false}).confident,false);
-  assert.equal(H.resolve(item,result,count,true).confident,false);
-  assert.equal(H.resolve(item,null,count).confident,false);
+  assert.equal(H.resolve(item,result,count,true),null);
+  assert.equal(H.resolve(item,null,count),null);
+  assert.equal(H.resolve(item,{id:rose,exact:false},count),null);
+  assert.equal(H.match(catalog,'Plume de Piou Rose\nObjet différent\nNiveau 12'),null);
   const row=H.resolve({...item,item:null,recognized:false,options:[]},result,count);
   assert.equal(row.confident,true);
   assert.equal(row.item,rose);

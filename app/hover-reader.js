@@ -5,7 +5,7 @@
   const core=node?require('./core'):root.Pocket;
   const compact=s=>core.norm(s).replaceAll(' ','');
   const indexes=new WeakMap();
-  function match(catalog,raw,options=[]){
+  function match(catalog,raw){
     const title=raw.split(/\b(?:niv(?:eau)?\.?\s*\d|poids\b|prix moyen\b)/i)[0].trim();
     const lines=title.split(/\r?\n/).map(compact).filter(Boolean).slice(0,2);
     if(!lines.length) return null;
@@ -18,22 +18,10 @@
       }
       indexes.set(catalog,index);
     }
-    const index=indexes.get(catalog);
-    for(const key of new Set([lines.join(''),lines[0]])){
-      if(key.length<3) continue;
-      const exact=index.get(key);
-      if(exact) return exact.length===1?{id:exact[0],exact:true}:null;
-    }
-    // Small OCR errors are only useful when supported by the picture.
-    const key=lines.join(''),limit=Math.min(3,Math.floor(key.length/7));
-    let best=limit+1,id=null;
-    for(const option of new Set(options)){
-      const row=catalog.get(option);
-      if(!row) continue;
-      const d=core.distance(compact(row.name),key,limit);
-      if(d<best){id=option;best=d;}else if(d===best) id=null;
-    }
-    return id?{id,exact:false}:null;
+    // The icon and a partial OCR prefix cannot identify a tooltip.
+    const key=lines.join('');
+    const exact=key.length>=3 && indexes.get(catalog).get(key);
+    return exact?.length===1?{id:exact[0],exact:true}:null;
   }
 
   // The info card spans ~6.35 slot widths and can open on either side.
@@ -105,10 +93,10 @@
     const area=crop(rect,canvas);
     const img=prepare(canvas,x+109*s,y+9*s,269*s,61*s,3/s,145);
     const raw=await reader.read(img,'6');
-    const result=match(catalog,raw,row.options);
+    const result=match(catalog,raw);
     if(result?.exact) return {result,area};
-    const retry=prepare(canvas,x+109*s,y+11*s,269*s,24*s,4/s,180);
-    return {result:match(catalog,await reader.read(retry),row.options)||result,area};
+    const retry=prepare(canvas,x+109*s,y+9*s,269*s,61*s,4/s,180);
+    return {result:match(catalog,await reader.read(retry,'6')),area};
   }
   // Isolate the upper-left counter. A clean corner means one object.
   // A numeric OCR pass checks the existing small-glyph recogniser.
@@ -173,13 +161,11 @@
       stationary:Math.abs(best.dy)<1.6 && matched===before.length && matched===after.length};
   }
   function resolve(row,result,count,stale=false){
-    const item=result?.id||row.item;
-    const agrees=!row.recognized || item===row.item;
-    const reliable=!!result?.exact && agrees && !stale;
+    if(stale || !result?.exact || !result.id) return null;
+    const item=result.id,agrees=!row.recognized || item===row.item;
     return {...row,item,options:[...new Set([item,...row.options])],n:count.n,countKnown:count.known,
-      recognized:reliable,confident:reliable && count.known,
-      note:!result?'Infobulle illisible':!agrees?'Nom et icône différents':stale?'Infobulle inchangée':
-        !result.exact?'Nom à confirmer':!count.known?'Quantité à vérifier':''};
+      recognized:true,confident:agrees && count.known,
+      note:!agrees?'Nom et icône différents':!count.known?'Quantité à vérifier':''};
   }
   const api={match,locate,title,quantity,overlap,resolve};
   if(node) module.exports=api;else root.HoverReader=api;

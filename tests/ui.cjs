@@ -454,10 +454,10 @@ const server=require('node:http').createServer((req,res)=>{
     await $('tabBank').click();
     // Simulate the pointer bridge with two stationary grids and a real OCR
     // tooltip. A repeated frame cannot advance the pointer a second time.
-    const openHover=async()=>{
+    const openHover=async(test=false)=>{
       await $('scanStock').click();
       await page.getByRole('button',{name:'Survol automatique'}).click();
-      await page.getByRole('button',{name:'Démarrer le survol'}).click();
+      await page.getByRole('button',{name:test?'Tester une case':'Démarrer le survol'}).click();
       return bridge('hover');
     };
     const firstHover=await openHover();
@@ -479,6 +479,7 @@ const server=require('node:http').createServer((req,res)=>{
       ctx.fillText('Plume de Piou Rose',686,82);
       ctx.font='14px Arial';ctx.fillText('Niveau 14  •  Plume',686,103);
       const tip=raw(),log=[];
+      window.hoverFixture={inv,tip};
       let previous=0;
       for(let t=0;t<16;t++){
         const end=Date.now()+5000;
@@ -503,6 +504,46 @@ const server=require('node:http').createServer((req,res)=>{
     assert.deepEqual(await page.locator('#vaultContent .item-title').allTextContents(),Array(2).fill('Plume de Piou Rose'));
     await $('closeVault').click();
     await page.waitForFunction(()=>!picking);
+    // Run the built-in one-cell test with an absent/late tooltip.
+    // Even a plausible inventory icon must never stand in for the title.
+    const simulateHover=async(appearsAt)=>{
+      await openHover(true);
+      const log=await page.evaluate(async appearsAt=>{
+        const {inv,tip}=window.hoverFixture,log=[];
+        let last=0;
+        for(let i=0;i<6;i++){
+          const end=Date.now()+4500;
+          let cmd;
+          while(Date.now()<end){
+            cmd=sent.filter(x=>x.type==='hover').at(-1);
+            if(cmd.arg==='finish'||cmd.step>last) break;
+            await new Promise(resolve=>setTimeout(resolve,25));
+          }
+          const {arg,seq,step}=cmd;
+          log.push(arg);
+          if(arg==='finish') break;
+          if(step<=last || arg==='wheel') throw Error('Test unitaire bloqué ou défilement inattendu');
+          last=step;
+          await receive({type:'hoverFrame',game:'1',seq,step,...(arg==='start'?{inv}:{tip:arg===appearsAt?tip:inv,cleared:arg==='retry'?inv:null})});
+        }
+        return log;
+      },appearsAt);
+      const text=await $('vaultContent').innerText();
+      assert.match(text,/Aucun stock modifié/);
+      assert.equal(await page.locator('.stock-card').count(),0);
+      await $('closeVault').click();
+      await page.waitForFunction(()=>!picking);
+      return {log,text};
+    };
+    const absent=await simulateHover('never');
+    assert.deepEqual(absent.log,['start','slot','wait','retry','finish']);
+    assert.match(absent.text,/Aucune nouvelle infobulle/);
+    assert.doesNotMatch(absent.text,/Plume de Piou Rose/);
+    for(const when of ['wait','retry']){
+      const late=await simulateHover(when);
+      assert.deepEqual(late.log,['start','slot','wait',...(when==='retry'?['retry']:[]),'finish']);
+      assert.match(late.text,/Plume de Piou Rose/);
+    }
     const cancelled=await openHover();
     await $('closeVault').click();
     await page.waitForFunction(()=>!picking);

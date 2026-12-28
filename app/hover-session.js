@@ -8,8 +8,8 @@ const HoverSession=(()=>{
     const places=scope==='both'?['bank','bag']:[scope];
     const worker=new Worker('stock-worker.js');
     let step=0,received=0,waiting,game,layout,stopped=false,timer;
-    let tipBox,lastTitle,missing=0,inspected=0;
-    let completed=[],page,rows,queue,previous=[],stationary=0,scrolled=0,seeking=true;
+    let tipBox,lastTitle,missing=0,inspected=0,failures=0;
+    let completed=[],page,rows,queue,previous=[],stationary=0,scrolled=0,seeking=!s.test;
     const bar=el('progress','hover-progress'),detail=el('p','quiet');
     bar.setAttribute('aria-label','Cases de la page');
     s.status.after(bar,detail);
@@ -29,8 +29,9 @@ const HoverSession=(()=>{
     function done(error){
       if(stopped) return;
       stop(true);flush();
+      if(s.test) return s.test(null,error||'Aucune case occupée détectée dans la sélection.');
       s.summary=[error,plural(inspected,'case')+' parcourue'+(inspected>1?'s':'')+'.',
-        missing?plural(missing,'objet')+' sans nom identifiable.':''].filter(Boolean).join(' ');
+        missing?plural(missing,'case')+' sans nom confirmé.':''].filter(Boolean).join(' ');
       s.partial=!!error || !!missing;
       if(s.rows.size) review(s);
       else{
@@ -66,7 +67,7 @@ const HoverSession=(()=>{
       }
       bar.value=bar.max-queue.length;
       s.status.textContent=Accounts.places[places[0]]+' · case '+(bar.value+1)+' sur '+bar.max+' de cette page';
-      request('slot',{i:region(queue[0].box),d:tipBox});
+      request('slot',{i:region(queue[0].box),a:region(rows[0].box),d:tipBox});
     }
     function plan(all){
       if(stopped) return;
@@ -81,7 +82,7 @@ const HoverSession=(()=>{
       if(!rows.length || stationary>=2){
         places.shift();
         if(!places.length) return done();
-        tipBox=lastTitle=null;previous=[];stationary=0;seeking=true;
+        tipBox=lastTitle=null;previous=[];stationary=0;seeking=!s.test;
         return plan(all);
       }
       if(previous.length && !overlap.matched && rows.length>6 && previous.length>6){
@@ -107,24 +108,62 @@ const HoverSession=(()=>{
     }
     async function item(msg,img){
       const row=queue[0];
-      const base=msg.crop?null:page.getContext('2d').getImageData(0,0,page.width,page.height);
+      let base;
+      if(msg.crop){
+        // A cached title area may show an unrelated static panel. Require
+        // newly appeared text just as on the first full-window capture.
+        const c=el('canvas');c.width=img.width;c.height=img.height;
+        const g=c.getContext('2d');
+        g.drawImage(page,tipBox.x*page.width,tipBox.y*page.height,tipBox.w*page.width,tipBox.h*page.height,0,0,c.width,c.height);
+        base=g.getImageData(0,0,c.width,c.height);
+      }else{
+        const reference=msg.cleared?await decode(msg.cleared):page;
+        if(stopped) return;
+        base=reference.getContext('2d').getImageData(0,0,reference.width,reference.height);
+      }
       img.scale=msg.crop?img.width/(tipBox.w*page.width):1;
       const {result,area}=await H.title(img,base,row,reader,Vault.catalog);
       if(stopped) return;
       if(!msg.crop) tipBox=area;
-      const stale=!!result && lastTitle===result.id && row.item!==result.id;
-      if((!result || stale) && waiting==='slot') return request('retry');
-      const count=await H.quantity(page,row,digits);
-      if(stopped) return;
-      const found=H.resolve(row,result,count,stale);
-      lastTitle=result?.id;
-      inspected++;
-      if(found.item){
+      // Distinct copies of the same equipment need proof that its title
+      // disappeared when leaving the first cell, then appeared again.
+      const repeatGear=msg.cleared && Vault.catalog.get(result?.id)?.kind==='gear' && row.item===result?.id;
+      const stale=!!result && lastTitle===result.id && !repeatGear;
+      if(!result || stale){
+        if(waiting==='slot'){
+          s.status.textContent='En attente de l’infobulle…';
+          return request('wait');
+        }
+        if(waiting==='wait'){
+          s.status.textContent='Nouvel essai sur la même case…';
+          return request('retry');
+        }
+        inspected++;missing++;failures++;
+        tipBox=null;
+        const why=stale?'L’infobulle précédente est restée affichée.':
+          area?'Le titre de l’infobulle est illisible ou absent du catalogue.':'Aucune nouvelle infobulle détectée.';
+        detail.textContent=why+' Case ignorée.';
+        if(s.test || failures>=2) return done(why+' Vérifie le survol manuel dans DOFUS.');
+      }else{
+        const count=await H.quantity(page,row,digits);
+        if(stopped) return;
+        const found=H.resolve(row,result,count);
+        if(s.test){stop(true);return s.test(found);}
+        lastTitle=result.id;
+        inspected++;failures=0;
         completed.push(found);
         detail.textContent=fmt(found.n)+' × '+Vault.catalog.get(found.item).name+(found.confident?'':' · À vérifier');
-      }else missing++;
+      }
       s.total.textContent=plural(inspected,'case')+' parcourue'+(inspected>1?'s':'');
       queue.shift();next();
+    }
+    async function decode(encoded){
+      const img=new Image();
+      img.src='data:image/'+(encoded.startsWith('/9j')?'jpeg':'png')+';base64,'+encoded;
+      await img.decode();
+      const c=el('canvas');c.width=img.width;c.height=img.height;
+      c.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0);
+      return c;
     }
     async function receive(msg){
       if(stopped || msg.seq!==seq) return;
@@ -136,12 +175,8 @@ const HoverSession=(()=>{
       const isGrid=waiting==='start' || waiting==='wheel';
       if(isGrid?!msg.inv:!msg.tip) return done('Capture incomplète.');
       try{
-        const img=new Image();
-        img.src='data:image/'+((msg.inv||msg.tip).startsWith('/9j')?'jpeg':'png')+';base64,'+(msg.inv||msg.tip);
-        await img.decode();
+        const c=await decode(msg.inv||msg.tip);
         if(stopped) return;
-        const c=el('canvas');c.width=img.width;c.height=img.height;
-        c.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0);
         if(isGrid) grid(c);else await item(msg,c);
       }catch{done('Lecture impossible. Vérifie que les infobulles sont visibles.');}
     }

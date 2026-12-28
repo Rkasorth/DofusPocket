@@ -17,7 +17,8 @@ const Recorder=(()=>{
     const note=el('p','vnote');
     const live=V.button('Démarrer le scan',()=>start(), 'primary');
     live.disabled=!host;
-    const body=V.modal(quests?'Scanner les quêtes':'Scanner les inventaires',V.button('Annuler',V.close),live);
+    const test=V.button('Tester une case',()=>start(null,true));
+    const body=V.modal(quests?'Scanner les quêtes':'Scanner les inventaires',V.button('Annuler',V.close),test,live);
     const passive=el('div'),guided=el('div','hover-info');
     const scope=V.choose([['both','Banque + sac'],['bank','Banque uniquement'],['bag','Sac uniquement']],'both','Grilles à survoler');
     const auto=V.button('Survol automatique',()=>select(true));
@@ -27,7 +28,7 @@ const Recorder=(()=>{
     auto.disabled=!host;
     let hover=false;
     function select(on){
-      hover=on;passive.hidden=on;guided.hidden=!on;
+      hover=on;passive.hidden=on;guided.hidden=test.hidden=!on;
       normal.setAttribute('aria-pressed',!on);auto.setAttribute('aria-pressed',on);
       live.textContent=on?'Démarrer le survol':'Démarrer le scan';
     }
@@ -37,14 +38,26 @@ const Recorder=(()=>{
       V.label('Ou lire une ou plusieurs captures locales',files));
     guided.append(V.label('Grilles à survoler',scope),
       el('p','vnote','Choisis le filtre Ressources dans DOFUS. Le scan remonte chaque grille puis la parcourt jusqu’en bas. Pour le sac seul, tu peux aussi ouvrir l’inventaire complet.'),
-      el('p','','Après le démarrage, passe sur le personnage choisi avec Alt + Tab. Le widget déplace la souris et fait défiler les grilles sans cliquer. Garde les infobulles actives.'),
+      el('p','','Après le démarrage, passe sur le personnage choisi avec Alt + Tab. Le widget déplace la souris et fait défiler les grilles sans cliquer. « Tester une case » vérifie la première infobulle visible sans défilement ni sauvegarde.'),
       el('b','','Bouge la souris ou appuie sur Échap pour arrêter.'),
       el('p','vwarn','L’automatisation peut entraîner une sanction en jeu. Utilise le scan classique si tu souhaites garder le contrôle.'));
     if(!quests) body.append(methods);
     body.append(V.label('Personnage',person),passive,guided);
     select(false);
     files.onchange=()=>{if(files.files.length) start(Array.from(files.files));};
-    function start(images){
+    function showTest(row,reason){
+      cancel();
+      const buttons=[V.button('Fermer',V.close),V.button('Retester',()=>start(null,true))];
+      if(row) buttons.push(V.button('Démarrer le survol',()=>start(),'primary'));
+      const panel=V.modal('Test du survol',...buttons);
+      if(row){
+        panel.append(el('p','vnote','Infobulle lue · '+Accounts.places[row.place]),
+          el('h2','',fmt(row.n)+' × '+V.catalog.get(row.item).name));
+        if(row.note) panel.append(el('p','vwarn',row.note));
+      }else panel.append(el('p','vwarn',reason));
+      panel.append(el('p','','Aucun stock modifié.'));
+    }
+    function start(images,testing=false){
       const session=current={person:person.value,name:V.data.people[person.value].name,mode:mode.value,
         quests,reader:Vision.lines(),files:!!images,rows:new Map(),pages:0};
       const stop=V.button('Vérifier',()=>review(session),'primary');stop.disabled=true;
@@ -56,6 +69,7 @@ const Recorder=(()=>{
       if(hover){
         stop.remove();
         send('pin','off');
+        if(testing) session.test=showTest;
         session.hover=HoverSession.run(session,--seq,scope.value,addPage,review);
       }else if(images){
         (async()=>{
