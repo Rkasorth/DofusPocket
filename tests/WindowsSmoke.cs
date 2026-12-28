@@ -38,6 +38,24 @@ namespace DofusPocket
                     var game = new Rectangle(-1600,20,1440,900);
                     var crop = RegionBox.From(new Rectangle(300,90,450,180),game.Size).At(game);
                     if(crop != new Rectangle(-1300,110,450,180)) throw new Exception("Bad client crop.");
+                    // Hover scan guards only. No actual pointer or wheel input in CI.
+                    var slot=new Rectangle(240,200,55,55);
+                    if(!Widget.HoverCell(RegionBox.From(slot,game.Size),game,out var mapped) ||
+                        mapped.Location!=new Point(-1360,220) ||
+                        Widget.HoverCell(new RegionBox{x=.9,y=.9,w=.4,h=.4},game,out _) ||
+                        Widget.HoverCell(new RegionBox{x=.2,y=.2,w=.1,h=.01},game,out _))
+                        throw new Exception("Invalid pointer target.");
+                    using(var page=new Bitmap(game.Width,game.Height))
+                    using(var paint=Graphics.FromImage(page)){
+                        paint.Clear(Color.DarkSlateBlue);
+                        paint.FillEllipse(Brushes.Gold,248,209,35,35);
+                        using(var live=page.Clone(slot,page.PixelFormat)){
+                            if(!Widget.StillHere(page,slot,live)) throw new Exception("Stable slot rejected.");
+                            using(var changed=Graphics.FromImage(live)) changed.Clear(Color.DarkSlateBlue);
+                            if(Widget.StillHere(page,slot,live)) throw new Exception("Changed slot accepted.");
+                        }
+                    }
+                    Console.WriteLine("Hover window mapping and slot checks OK.");
                     // Concrete DPLN diagram: hover above the player, aim left.
                     var origin=new Point(291,238);
                     var now=DateTime.UtcNow;

@@ -18,10 +18,31 @@ const Recorder=(()=>{
     const live=V.button('Démarrer le scan',()=>start(), 'primary');
     live.disabled=!host;
     const body=V.modal(quests?'Scanner les quêtes':'Scanner les inventaires',V.button('Annuler',V.close),live);
+    const passive=el('div'),guided=el('div','hover-info');
+    const scope=V.choose([['both','Banque + sac'],['bank','Banque uniquement'],['bag','Sac uniquement']],'both','Grilles à survoler');
+    const auto=V.button('Survol automatique',()=>select(true));
+    const normal=V.button('Scan classique',()=>select(false));
+    const methods=el('div','vbar scan-methods');
+    methods.append(normal,auto);
+    auto.disabled=!host;
+    let hover=false;
+    function select(on){
+      hover=on;passive.hidden=on;guided.hidden=!on;
+      normal.setAttribute('aria-pressed',!on);auto.setAttribute('aria-pressed',on);
+      live.textContent=on?'Démarrer le survol':'Démarrer le scan';
+    }
     mode.onchange=()=>note.textContent=instructions[mode.value];mode.onchange();
-    body.append(V.label('Personnage',person),V.label('Lecture',mode),note,
+    passive.append(V.label('Lecture',mode),note,
       el('p','','Passe sur la fenêtre de ce personnage. Fais défiler lentement, avec des pauses de 3 secondes par page. Reviens ici pour vérifier avant d’enregistrer.'),
       V.label('Ou lire une ou plusieurs captures locales',files));
+    guided.append(V.label('Grilles à survoler',scope),
+      el('p','vnote','Choisis le filtre Ressources dans DOFUS. Le scan remonte chaque grille puis la parcourt jusqu’en bas. Pour le sac seul, tu peux aussi ouvrir l’inventaire complet.'),
+      el('p','','Après le démarrage, passe sur le personnage choisi avec Alt + Tab. Le widget déplace la souris et fait défiler les grilles sans cliquer. Garde les infobulles actives.'),
+      el('b','','Bouge la souris ou appuie sur Échap pour arrêter.'),
+      el('p','vwarn','L’automatisation peut entraîner une sanction en jeu. Utilise le scan classique si tu souhaites garder le contrôle.'));
+    if(!quests) body.append(methods);
+    body.append(V.label('Personnage',person),passive,guided);
+    select(false);
     files.onchange=()=>{if(files.files.length) start(Array.from(files.files));};
     function start(images){
       const session=current={person:person.value,name:V.data.people[person.value].name,mode:mode.value,
@@ -29,10 +50,14 @@ const Recorder=(()=>{
       const stop=V.button('Vérifier',()=>review(session),'primary');stop.disabled=true;
       const status=el('p','vnote'),total=el('h2');
       Object.assign(session,{stop,status,total});
-      const body=V.modal(session.name+' · '+mode.selectedOptions[0].text,V.button('Annuler',V.close),stop);
-      body.append(total,status,el('p','',instructions[session.mode]));
+      const body=V.modal(session.name+' · '+(hover?'Survol automatique':mode.selectedOptions[0].text),V.button('Annuler',V.close),stop);
+      body.append(total,status,el('p','',hover?'Bouge la souris ou appuie sur Échap pour arrêter. Vérifie les lignes avant d’enregistrer.':instructions[session.mode]));
       picking=true;cancelScan();Combat.restart();Alerts.restart();
-      if(images){
+      if(hover){
+        stop.remove();
+        send('pin','off');
+        session.hover=HoverSession.run(session,--seq,scope.value,addPage,review);
+      }else if(images){
         (async()=>{
           for(const image of images){
             if(current!==session) return;
@@ -135,7 +160,7 @@ const Recorder=(()=>{
     const previous=current;
     if(!previous) return;
     current=null;clearTimeout(previous.timer);
-    previous.reader.stop();previous.worker?.terminate();
+    previous.hover?.stop();previous.reader.stop();previous.worker?.terminate();
     picking=false;later(400);Combat.restart();Alerts.restart();
     if(!previous.files) send('pin',settings.pinned?'on':'off');
   }
@@ -165,6 +190,7 @@ const Recorder=(()=>{
       }
     },'primary');
     const body=V.modal('Vérifier · '+s.name,V.button('Annuler',V.close),save);
+    if(s.summary) body.append(el('p',s.partial?'vwarn':'vnote',s.summary));
     const counter=el('p','vnote');
     const refresh=()=>{
       const n=rows.filter(r=>r.use).length;
@@ -186,7 +212,8 @@ const Recorder=(()=>{
       }
       const warning=el('label','vline vwarn');
       warning.append(replace,'Remplacer tout le contenu des emplacements cochés, y compris les objets hors écran. À utiliser après un scan complet.');
-      body.append(warning);
+      if(!s.hover) body.append(warning);
+      else body.append(el('small','','Seules les quantités cochées seront mises à jour. Les autres stocks sont conservés.'));
     }
     for(const [i,row] of rows.entries()){
       if(!s.quests && (i===0 || i===pending)){
@@ -209,7 +236,7 @@ const Recorder=(()=>{
           for(const id of row.options) box.append(V.button(V.catalog.get(id)?.name,()=>select(id),'mini'));
           sub.append(box);V.lookup(box,select);
         },'item-title');
-        const hint=row.conflict?' · Quantité à vérifier':row.confident?'':' · À vérifier';
+        const hint=row.conflict?' · Quantité à vérifier':row.confident?'':' · '+(row.note||'À vérifier');
         sub.append(change,el('small',row.confident?'':'uncertain',Accounts.places[row.place]+hint));
         const n=V.quantity(row.n,1);
         n.oninput=()=>{row.n=n.valueAsNumber;row.use=check.checked=true;refresh();};
@@ -219,5 +246,5 @@ const Recorder=(()=>{
     }
     refresh();
   }
-  return {open,cancel,frame};
+  return {open,cancel,frame,hover:msg=>current?.hover?.receive(msg)};
 })();

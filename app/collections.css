@@ -132,3 +132,8 @@
 .estate-missing{font-size:13px;color:var(--yellow)}
 #estateBody .stock-card{margin:10px 0}
 #estateBody .vline b,#estateBody .item-title{overflow-wrap:anywhere;white-space:normal}
+.scan-methods{background:#0e1c22;border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px}
+.scan-methods button{flex:1;background:none;color:var(--soft)}
+.hover-info b{display:block;color:var(--mint);font-size:13px}
+.hover-info .vwarn{font-size:12px;margin-bottom:0}
+.hover-progress{display:block;width:100%;height:8px;accent-color:var(--mint)}

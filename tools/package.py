@@ -16,7 +16,7 @@ def package():
         raise ValueError('Versions .NET et npm différentes')
     required = ['DofusPocket.exe', 'app/index.html', 'app/panel.html', 'app/archis.json',
                 'app/economy.js','app/market-watch.js','app/market-vision.js','app/patrimoine.js','app/recipes.json',
-                'app/harebourg.js', 'app/hunts.js', 'app/stock-worker.js', 'app/collection-scan.js', 'app/bag.js', 'app/inventory.js',
+                'app/harebourg.js', 'app/hunts.js', 'app/stock-worker.js','app/hover-reader.js','app/hover-session.js', 'app/collection-scan.js', 'app/bag.js', 'app/inventory.js',
                 'app/features.bin', 'app/supplies.bin', 'app/equipment.json', 'app/supplies.json',
                 'app/vendor/fra.traineddata', 'app/vendor/version.js', 'LIRE-MOI.txt', 'TIERS.txt',
                 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll',

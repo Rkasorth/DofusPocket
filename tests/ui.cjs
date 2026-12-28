@@ -452,6 +452,63 @@ const server=require('node:http').createServer((req,res)=>{
     await $('closeVault').click();
     await page.waitForFunction(()=>!picking);
     await $('tabBank').click();
+    // Simulate the pointer bridge with two stationary grids and a real OCR
+    // tooltip. A repeated frame cannot advance the pointer a second time.
+    const openHover=async()=>{
+      await $('scanStock').click();
+      await page.getByRole('button',{name:'Survol automatique'}).click();
+      await page.getByRole('button',{name:'Démarrer le survol'}).click();
+      return bridge('hover');
+    };
+    const firstHover=await openHover();
+    assert.equal(firstHover.arg,'start');
+    assert.equal(firstHover.target,'Mon-Perso');
+    const trace=await page.evaluate(async()=>{
+      const c=document.createElement('canvas');c.width=1510;c.height=850;
+      const ctx=c.getContext('2d');ctx.fillStyle='#34395a';ctx.fillRect(0,0,c.width,c.height);
+      for(const panel of [40,1100]) for(let i=0;i<45;i++){
+        const x=panel+(i%5)*68,y=120+Math.floor(i/5)*68;
+        ctx.fillStyle='#9ba3bb';ctx.fillRect(x,y,61,61);
+        ctx.fillStyle='#2f3143';ctx.fillRect(x+1,y+1,59,59);
+        if(!i){ctx.fillStyle='#ff9ca1';ctx.fillRect(x+15,y+16,30,28);}
+      }
+      const raw=()=>c.toDataURL().split(',')[1];
+      const inv=raw();
+      ctx.fillStyle='#1c1d30';ctx.fillRect(572,50,387,220);
+      ctx.fillStyle='#fff';ctx.font='bold 16px Arial';
+      ctx.fillText('Plume de Piou Rose',686,82);
+      ctx.font='14px Arial';ctx.fillText('Niveau 14  •  Plume',686,103);
+      const tip=raw(),log=[];
+      let previous=0;
+      for(let t=0;t<16;t++){
+        const end=Date.now()+5000;
+        let cmd;
+        while(Date.now()<end){
+          cmd=sent.filter(x=>x.type==='hover').at(-1);
+          if(cmd.step>previous || cmd.arg==='finish') break;
+          await new Promise(r=>setTimeout(r,20));
+        }
+        const {seq,step,arg}=cmd;
+        if(arg==='finish'){log.push(arg);break;}
+        if(step<=previous) throw Error('Survol bloqué');
+        log.push(arg==='wheel'?(cmd.up?'up':'down'):arg==='slot'?cmd.target:arg);
+        previous=step;
+        const grid=arg==='start'||arg==='wheel';
+        const msg={type:'hoverFrame',seq,step,game:'1',...(grid?{inv}:{tip})};
+        await receive(msg);await receive(msg);
+      }
+      return log;
+    });
+    assert.deepEqual(trace,['start','up','up','bank','down','down','up','up','bag','down','down','finish']);
+    assert.deepEqual(await page.locator('#vaultContent .item-title').allTextContents(),Array(2).fill('Plume de Piou Rose'));
+    await $('closeVault').click();
+    await page.waitForFunction(()=>!picking);
+    const cancelled=await openHover();
+    await $('closeVault').click();
+    await page.waitForFunction(()=>!picking);
+    await page.evaluate(({seq})=>receive({type:'hoverFrame',game:'1',seq,step:1,inv:'late'}),cancelled);
+    assert.equal((await bridge('hover')).arg,'stop');
+    assert.equal(await page.locator('.stock-card').count(),0);
     // Simulate the Windows capture bridge with a pair of grids, no coloured
     // filter headers and one occupied slot in each. Use the real stock worker.
     await $('scanStock').click();

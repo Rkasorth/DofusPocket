@@ -44,6 +44,9 @@ namespace DofusPocket
         public string type { get; set; }
         public string arg { get; set; }
         public int seq { get; set; }
+        public int step { get; set; }
+        public int index { get; set; }
+        public bool up { get; set; }
         public string target { get; set; }
         public bool resetStock { get; set; }
         public bool armed { get; set; }
@@ -111,6 +114,7 @@ namespace DofusPocket
             };
             Load += Init;
             FormClosing += (s,e) => {
+                StopHover();
                 pickerTimer.Stop();
                 StopHint(true);hint?.Dispose();spellTimer.Dispose();
                 foreground.Stop();
@@ -408,6 +412,7 @@ namespace DofusPocket
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;
                     case "scan": await CaptureGame(msg); break;
+                    case "hover": await HoverCommand(msg); break;
                     case "archiScan": await CaptureArchi(msg); break;
                     case "combatScan": await CaptureCombat(msg); break;
                     case "marketScan": await CaptureMarket(msg); break;

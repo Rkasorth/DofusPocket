@@ -84,7 +84,16 @@ Les cartes Dofus utilisent les icônes des objets du jeu. Tape « veilleurs » p
 
 **Personnages** mémorise les pseudos des fenêtres DOFUS, y compris après leur fermeture. Tu peux aussi entrer un pseudo à la main. Coche les personnages à comparer dans Avancée. La recherche Banque inclut tous les personnages mémorisés. Deux personnages homonymes sur des serveurs différents ont la même fiche, car le titre de la fenêtre ne contient pas le serveur. La lecture directe est bloquée si deux fenêtres ouvertes portent le même nom.
 
-### Lire un journal ou un inventaire
+### Survol automatique des ressources
+
+1. Dans DOFUS, ouvre les deux grilles ou l’inventaire complet pour le sac seul. Sélectionne les **Ressources** et laisse les infobulles activées. Les filtres en jeu déterminent les objets visibles.
+2. Dans **Banque → Inventaires → Scanner → Survol automatique**, choisis ton personnage et les grilles. Clique sur **Démarrer le survol**. Passe sur ce personnage avec Alt + Tab sous 25 secondes, le pointeur hors des cases.
+3. Le widget remonte la première grille avec la molette, survole les cases occupées puis descend d’un cran à la fois. Il compare les icônes des rangées communes et passe au sac après deux défilements sans changement en banque. Il lit les noms en français dans les infobulles et les quantités sur les cases. Un repère affiche l’emplacement et le numéro de la case.
+4. **Bouge la souris ou appuie sur Échap pour arrêter.** Un changement de fenêtre, de personnage ou de taille interrompt aussi la lecture. Reviens au widget pour corriger les lignes incertaines et enregistrer celles que tu coches. Un scan interrompu conserve ses propositions. Les stocks hors filtre sont préservés.
+
+Cette option déplace le pointeur et actionne la molette sans cliquer. [Ankama indique que l’automatisation en jeu peut être sanctionnée](https://support.ankama.com/hc/fr/articles/360015168678). Le scan classique reste sélectionné par défaut. Le mode automatique peut manquer des cases masquées, des infobulles retardées ou des piles dont les chiffres sont peu lisibles. Il s’arrête si les grilles ne correspondent plus ou après 300 crans. Au besoin, utilise un filtre plus précis et vérifie les quantités.
+
+### Lire un journal ou un inventaire avec le scan classique
 
 1. Clique sur **Scanner les quêtes** ou **Scanner**. Vérifie le personnage et le mode. Tu peux aussi choisir plusieurs captures locales du même personnage.
 2. Pour une lecture en direct, clique sur **Démarrer le scan** puis retourne sur la fenêtre de ce personnage. Le widget suspend temporairement l’épingle et la lecture habituelle. Fais défiler manuellement et laisse chaque page immobile environ trois secondes. Reviens au widget avec Alt + Tab.
@@ -184,7 +193,7 @@ L’index de 3 877 équipements utilise les données de [DofusDude](https://dofu
 
 `python tools/index_recipes.py` reconstruit le catalogue des recettes à partir de [DofusDude 3.8.4.9](https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9) et vérifie chaque identifiant d’ingrédient.
 
-Le moteur Tesseract français est fourni localement. Les images des zones visibles passent en mémoire et ne sont ni archivées ni envoyées. La sélection d’une zone utilise temporairement une image de la fenêtre du jeu. Les autres fenêtres au-dessus du jeu peuvent apparaître dans les pixels. Le dernier résultat reste affiché quand DOFUS perd le focus. L’application ne pilote aucune action du jeu et n’accède ni à sa mémoire ni à son trafic réseau.
+Le moteur Tesseract français est fourni localement. Les images des zones visibles passent en mémoire et ne sont ni archivées ni envoyées. La sélection d’une zone utilise temporairement une image de la fenêtre du jeu. Les autres fenêtres au-dessus du jeu peuvent apparaître dans les pixels. Le dernier résultat reste affiché quand DOFUS perd le focus. Seul le survol automatique utilise le pointeur et la molette. L’application n’accède ni à la mémoire du jeu ni à son trafic réseau.
 
 Les préférences, le profil WebView2, le build cible et le ticket restent dans `%LOCALAPPDATA%\DofusPocket`. Le dernier texte OCR est conservé en mémoire pendant la session. Fermer le programme avant d’effacer le dossier de profil pour une remise à zéro.
 
@@ -203,7 +212,7 @@ npm run test:daylight
 python tools/package.py
 ```
 
-Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.12.0</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
+Le résultat portable est dans `bin/Release/net48/`. Le script de paquetage crée le ZIP dans <code>dist</code>. Pour la publication, joins ce ZIP à une release stable dont le tag correspond à la version complète, par exemple <code>v1.13.0</code>. Le test d’interface utilise des pixels synthétiques, un serveur temporaire sur l’interface locale et une simulation de la liaison Windows. Il vérifie entre autres la lecture hors ligne, la navigation, la persistance et le presse-papiers.
 
 Pour vérifier le démarrage, la liaison native et le moteur local sur une session de test Windows avec WebView2, lance les commandes suivantes. Ce test utilise un profil temporaire et quatre fenêtres de démonstration. Il simule la réception des messages de raccourci Windows pour contrôler le changement de fenêtre, la reconnexion et la sauvegarde.
 

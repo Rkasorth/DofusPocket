@@ -351,6 +351,7 @@ async function onHost(msg) {
   if(msg.type==='archiFrame') return Alerts.frame(msg);
   if(msg.type==='requirements') return Errands.received(msg);
   if(msg.type==='party') Vault.party(msg);
+  if(msg.type==="hoverFrame") return Recorder.hover(msg);
   if(msg.type==='collectionFrame'||msg.type==='idle'&&msg.seq<0) return Recorder.frame(msg);
   if(msg.type==='combatFrame'){Combat.frame(msg);return;}
   if(msg.type==='marketFrame'){MarketWatch.receive(msg);return;}
