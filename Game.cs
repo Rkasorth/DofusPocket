@@ -291,15 +291,15 @@ namespace DofusPocket
         {
             var g=e.Graphics;
             g.DrawImageUnscaled(screen,0,0);
-            using (var shade=new SolidBrush(Color.FromArgb(93,3,16,22))) g.FillRectangle(shade,ClientRectangle);
+            using (var shade=new SolidBrush(Color.FromArgb(93,14,7,30))) g.FillRectangle(shade,ClientRectangle);
             if (box.Width>0 && box.Height>0) {
                 g.DrawImage(screen,box,box,GraphicsUnit.Pixel);
-                using(var pen=new Pen(Color.FromArgb(100,242,198),2)) g.DrawRectangle(pen,box);
+                using(var pen=new Pen(Color.FromArgb(208,173,255),2)) g.DrawRectangle(pen,box);
             }
             using(var font=new Font("Segoe UI",11,FontStyle.Bold)) {
                 var size=TextRenderer.MeasureText(instruction,font);
                 var bar=new Rectangle((Width-size.Width)/2-14,Height-size.Height-45,size.Width+28,size.Height+20);
-                using(var bg=new SolidBrush(Color.FromArgb(13,34,38))) g.FillRectangle(bg,bar);
+                using(var bg=new SolidBrush(Color.FromArgb(35,23,57))) g.FillRectangle(bg,bar);
                 TextRenderer.DrawText(g,instruction,font,bar,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
             }
         }

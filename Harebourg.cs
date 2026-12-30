@@ -102,7 +102,7 @@ namespace DofusPocket
             if(half>0){
                 var path=new[]{new Point(x-half,y),new Point(x,y-half/2),
                                new Point(x+half,y),new Point(x,y+half/2)};
-                using(var shadow=new Pen(Color.FromArgb(10,24,28),6))
+                using(var shadow=new Pen(Color.FromArgb(19,12,34),6))
                 using(var pen=new Pen(accent,3)){
                     shadow.LineJoin=pen.LineJoin=LineJoin.Round;
                     g.DrawPolygon(shadow,path);g.DrawPolygon(pen,path);
@@ -113,7 +113,7 @@ namespace DofusPocket
             using(var font=new Font("Segoe UI",13,FontStyle.Bold,GraphicsUnit.Pixel)){
                 int w=Math.Min(Width,TextRenderer.MeasureText(label,font).Width+14);
                 var box=new Rectangle(x-w/2,1,w,23);
-                using(var bg=new SolidBrush(Color.FromArgb(14,31,36))) g.FillRectangle(bg,box);
+                using(var bg=new SolidBrush(Color.FromArgb(36,23,59))) g.FillRectangle(bg,box);
                 TextRenderer.DrawText(g,label,font,box,accent,
                     TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
             }
@@ -234,9 +234,9 @@ namespace DofusPocket
             calibrating=pressed;
             if(!showProjection && !pressed){hint?.Dismiss();return;}
             if(hint==null) hint=new SpellHint();
-            var mint=Color.FromArgb(117,255,201);
+            var lavender=Color.FromArgb(221,186,255);
             if(!cell.center.HasValue){
-                hint.Display(new Point(game.Left+game.Width/2,game.Top+94),0,"Ctrl + Alt gauche sur ta case",mint);
+                hint.Display(new Point(game.Left+game.Width/2,game.Top+94),0,"Ctrl + Alt gauche sur ta case",lavender);
                 return;
             }
             var origin=cell.center.Value;
@@ -250,7 +250,7 @@ namespace DofusPocket
                 label+=quarters==1?"  ·  90° horaire":quarters==3?"  ·  90° antihoraire":
                     quarters==2?"  ·  180°":"  ·  0°";
             hint.Display(marker,(int)Math.Round(cell.width),label,
-                pressed || point==origin?Color.White:aim?mint:Color.FromArgb(255,205,98));
+                pressed || point==origin?Color.White:aim?lavender:Color.FromArgb(255,205,98));
         }
     }
 }

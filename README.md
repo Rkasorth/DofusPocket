@@ -10,6 +10,10 @@ La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 
 
 ## Fenêtres et lisibilité
 
+![Widget violet nuit avec le guide du donjon et les quêtes](docs/widget.png)
+
+Le thème violet nuit est commun au widget, aux miniatures et aux fenêtres détachées. La lavande identifie les commandes, l’or les guides et les kamas, le vert les objectifs terminés et le corail les alertes.
+
 Le bouton en forme de petit écran passe en **miniature**. Il conserve les portraits, le chrono, le lien du donjon et la cloche. Les quatre coins restaurent la fenêtre. Dans **Réglages → Affichage**, active le mode transparent et choisis une opacité de 30 à 100 %. La miniature et l’opacité sont mémorisées.
 
 Les **deux carrés** ouvrent l’onglet courant dans une fenêtre indépendante. Plusieurs onglets peuvent rester visibles. Clique sur un onglet détaché pour retrouver sa fenêtre. Ferme celle-ci pour rattacher le contenu, ou utilise **Tout rattacher** dans les réglages. Les fenêtres suivent l’épingle et l’opacité du widget. Elles partagent les mêmes données et n’exécutent aucune lecture en double.

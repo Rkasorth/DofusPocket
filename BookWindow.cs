@@ -37,7 +37,7 @@ namespace DofusPocket
             Text="DofusPocket  ·  Lecture du build public DofusBook";
             Size=new Size(1040,740);
             StartPosition=FormStartPosition.CenterScreen;
-            BackColor=Color.FromArgb(15,24,28);
+            BackColor=Color.FromArgb(23,17,40);
             Controls.Add(browser);
             Controls.Add(new Label {Text="  Lecture des équipements en cours…  Ferme cette fenêtre pour annuler.",
                 ForeColor=Color.White,Height=36,Dock=DockStyle.Top,TextAlign=ContentAlignment.MiddleLeft});

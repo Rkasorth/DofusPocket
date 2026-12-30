@@ -1,8 +1,13 @@
 <svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-<rect width="64" height="64" rx="17" fill="#123939"/>
-<circle cx="32" cy="32" r="21" fill="#0b2426" stroke="#70d0b2" stroke-width="2.8"/>
-<path fill="#57c4a9" d="M29 8h6v9h-6zM29 47h6v9h-6zM8 29h9v6H8zM47 29h9v6h-9z"/>
-<path fill="#ffdc91" d="M49 12 38 38 15 52l11-26Z"/>
-<path fill="#eb9b4e" d="M15 52l17-20 17-20-11 26Z"/>
-<circle cx="32" cy="32" r="4" fill="#102e2e"/>
+  <defs>
+    <linearGradient id="gem" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#a87aff"/><stop offset=".52" stop-color="#6837bf"/><stop offset="1" stop-color="#3d1e73"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#gem)" stroke="#c9a6ff" stroke-width="2"/>
+  <circle cx="32" cy="32" r="21" fill="#2b174e" stroke="#e2cfff" stroke-width="2.5"/>
+  <path fill="#ebddff" d="M29 7h6v10h-6zM29 47h6v10h-6zM7 29h10v6H7zM47 29h10v6H47z"/>
+  <path fill="#fff2bf" d="M49 12 38 38 15 52l11-26Z"/>
+  <path fill="#ffb75a" d="M15 52l17-20 17-20-11 26Z"/>
+  <circle cx="32" cy="32" r="4" fill="#34145c"/>
 </svg>

@@ -49,7 +49,7 @@ namespace DofusPocket
             public readonly SpellHint badge=new SpellHint();
             public void Show(string text){
                 badge.Display(new Point(area.Left+area.Width/2,area.Top+38),0,
-                    text+"   ·   Échap pour arrêter",Color.FromArgb(118,246,201));
+                    text+"   ·   Échap pour arrêter",Color.FromArgb(218,191,255));
             }
             public readonly Timer watch=new Timer{Interval=35};
             public void Dispose(){watch.Dispose();badge.Dispose();baseline?.Dispose();baseline=null;}

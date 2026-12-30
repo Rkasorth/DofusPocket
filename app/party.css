@@ -4,70 +4,70 @@ nav button{flex:1 1 0;gap:5px;font-size:13px}
 #tabStuff{flex-grow:.83}
 #tabParty{flex-grow:1.04}
 #partyStrip{display:flex;align-items:center;gap:10px;flex:none;margin:10px 14px -4px}
-#faces{display:flex;align-items:center;gap:7px;flex:0 1 auto;overflow-x:auto;position:relative;padding:2px;scrollbar-width:thin;scrollbar-color:#365256 transparent}
-#faces::-webkit-scrollbar{height:4px}#faces::-webkit-scrollbar-thumb{background:#365256;border-radius:5px}
+#faces{display:flex;align-items:center;gap:7px;flex:0 1 auto;overflow-x:auto;position:relative;padding:2px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+#faces::-webkit-scrollbar{height:4px}#faces::-webkit-scrollbar-thumb{background:var(--edge);border-radius:5px}
 #activeName{margin-left:auto;text-align:right;min-width:0;line-height:1.25}
 #activeName b,.memberInfo b,#activeName span,.memberInfo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#activeName b{font-size:13px;color:var(--mint)}
+#activeName b{font-size:13px;color:var(--accent)}
 #activeName span,.memberInfo small{font-size:12px;color:var(--soft)}
-.face,.classIcon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#1c2d32}
-.face{flex:none;padding:0;border:1px solid #35494f;position:relative;transition:background .12s,border-color .12s}
-.face:hover,.bump:hover:enabled,#keySettings:hover{background:#284248;border-color:#51797a}
+.face,.classIcon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--row)}
+.face{flex:none;padding:0;border:1px solid var(--edge);position:relative;transition:background .12s,border-color .12s}
+.face:hover,.bump:hover:enabled,#keySettings:hover{background:var(--hover);border-color:var(--rim)}
 .classIcon{flex:none;width:34px;height:34px;color:var(--soft);font-weight:700}
 .classIcon img{width:29px;height:29px;object-fit:contain;pointer-events:none}
 .face .classIcon{background:none}
-.slotNumber{position:absolute;bottom:-2px;right:-2px;line-height:14px;min-width:14px;padding:0 3px;background:#3b5159;color:#e0ecee;box-shadow:0 0 0 1.5px var(--bg);border-radius:5px;font-size:10px;font-weight:700}
-.face[aria-current=true]{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint);background:#214e41}
-.face[aria-current=true] .slotNumber{background:var(--mint);color:#10362a}
+.slotNumber{position:absolute;bottom:-2px;right:-2px;line-height:14px;min-width:14px;padding:0 3px;background:var(--edge);color:var(--bright);box-shadow:0 0 0 1.5px var(--bg);border-radius:5px;font-size:10px;font-weight:700}
+.face[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--selected)}
+.face[aria-current=true] .slotNumber{background:var(--accent);color:var(--ink)}
 .ko .classIcon{filter:grayscale(1);opacity:.5}
 .face.ko .slotNumber,.koToggle[aria-pressed=true]{background:#ffb19d;color:#41211e}
 .face.ko:not([aria-current=true]){border-color:#985d53;background:#382929}
 .koToggle,#finishFight{font-weight:650;font-size:12px;min-height:28px;padding:0 8px}
-.koToggle{background:transparent;color:#a5bcc1;border:1px solid #42565d;margin-right:3px}
+.koToggle{background:transparent;color:var(--soft);border:1px solid var(--rim);margin-right:3px}
 .koToggle:hover{box-shadow:inset 0 0 0 1px #ffb19d}
-#finishFight{background:#214e41;color:var(--mint)}
-#finishFight:hover{background:#2a6454}
+#finishFight{background:var(--selected);color:var(--accent)}
+#finishFight:hover{background:var(--rim)}
 #partyStrip.many #activeName{display:none}
 #partyStrip.many #faces{flex:1}
 #party{padding:0 0 12px}
-#partySize{color:var(--mint);font-size:12px;font-weight:600}
+#partySize{color:var(--accent);font-size:12px;font-weight:600}
 #partyTip{margin:5px 0 8px}
 #roster{padding:1px 3px 1px 0;flex:1}
 .member{border-radius:10px;display:flex;align-items:center;gap:4px;background:var(--panel);padding:6px 7px 6px 3px;min-height:57px;border:1px solid transparent;margin:0 0 6px;cursor:grab}
-.member[aria-current=true]{border-color:#51987f;background:#173731}
-.member[aria-current=true] b{color:var(--mint)}
-.handle,.rank{font-size:11px;color:#91a9ac;display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.member[aria-current=true]{border-color:var(--rim);background:var(--selected)}
+.member[aria-current=true] b{color:var(--accent)}
+.handle,.rank{font-size:11px;color:var(--soft);display:flex;align-items:center;font-variant-numeric:tabular-nums}
 .rank{margin-right:4px}
 .member .identity{min-width:0;flex:1;justify-content:flex-start;padding:1px;gap:9px;background:none;text-align:left}
-.member .identity:hover b{color:var(--mint)}
+.member .identity:hover b{color:var(--accent)}
 .memberInfo{min-width:0}
 .memberInfo b{font-weight:600}
 .memberInfo small{font-weight:400}
-.bump{background:#23363c;width:29px;height:28px;min-height:28px;padding:0;color:#c5d9da}
+.bump{background:var(--line);width:29px;height:28px;min-height:28px;padding:0;color:var(--text)}
 .bump:disabled{opacity:.26}
 .member,.member .identity{touch-action:none;user-select:none}
 .member .identity,.member .handle{cursor:grab}
 .member.dragged,.member.dragged *{cursor:grabbing}
-.member.dragged{position:relative;z-index:3;opacity:.83;box-shadow:0 4px 15px #041215b0;border-color:var(--mint);background:#205043}
-.member[data-drop=after]{box-shadow:0 3px var(--mint)}
-.member[data-drop=before]{box-shadow:0 -3px var(--mint)}
+.member.dragged{position:relative;z-index:3;opacity:.83;box-shadow:0 4px 15px #0e071eb0;border-color:var(--accent);background:var(--hover)}
+.member[data-drop=after]{box-shadow:0 3px var(--accent)}
+.member[data-drop=before]{box-shadow:0 -3px var(--accent)}
 #partyEmpty{margin:10px 0 auto;text-align:center;padding:26px 18px}
-#partyEmpty svg{display:block;width:32px;height:32px;color:var(--mint);margin:0 auto 12px}
+#partyEmpty svg{display:block;width:32px;height:32px;color:var(--accent);margin:0 auto 12px}
 #partyActions{display:flex;gap:8px;flex:none;margin-top:8px}
-#keySettings{display:flex;flex:1;min-width:0;justify-content:space-between;gap:5px;background:#18282d;padding:9px;color:var(--soft);font-size:12px;font-weight:500;min-height:42px}
+#keySettings{display:flex;flex:1;min-width:0;justify-content:space-between;gap:5px;background:var(--panel);padding:9px;color:var(--soft);font-size:12px;font-weight:500;min-height:42px}
 #closeGames{font-size:12px;gap:6px;color:#ffb7a9;background:#322429;border:1px solid #5c393b}
 #closeGames:hover{background:#502e33;border-color:#a85553;color:#ffded8}
 #closeGames svg{width:16px;height:16px}
 #closeGamesDialog .kicker{color:#ffb7a9}
-#closeGamesNames{max-height:22vh;overflow-wrap:anywhere;background:#0f1e22;padding:10px;border-radius:8px;color:var(--bright);font-weight:600}
+#closeGamesNames{max-height:22vh;overflow-wrap:anywhere;background:var(--field);padding:10px;border-radius:8px;color:var(--bright);font-weight:600}
 #confirmCloseGames{background:#ffad9e;color:#421917}
 #confirmCloseGames:hover{background:#ffc5b9}
 #keySettings span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #keySettings svg{width:16px;height:16px}
-kbd{font:600 12px 'Segoe UI',sans-serif;color:var(--bright);padding:2px 6px;background:#2a3f45;border:1px solid #425c65;border-radius:5px;margin-left:4px}
+kbd{font:600 12px 'Segoe UI',sans-serif;color:var(--bright);padding:2px 6px;background:var(--line);border:1px solid var(--rim);border-radius:5px;margin-left:4px}
 #defaultKeys{align-self:flex-start;margin-top:4px}
 #bindError,#partyWarning,#config #keyWarning{color:var(--gold);font-size:12px;margin-top:6px}
-#boundKey{border:1px dashed #498979;color:var(--mint);border-radius:10px;padding:14px 6px;background:#122327;text-align:center;font-weight:650;outline:none}
+#boundKey{border:1px dashed var(--rim);color:var(--accent);border-radius:10px;padding:14px 6px;background:var(--field);text-align:center;font-weight:650;outline:none}
 @media(max-height:610px){.member{min-height:47px;padding-block:3px;margin-bottom:4px}.member:last-child{margin-bottom:0}#partyTip{font-size:12px}}
 @media(max-width:399px){nav button{font-size:12px;gap:3px}nav button svg{display:none}#activeName{display:none}.face{width:36px;height:36px}}
 @media(max-height:510px){#partyStrip{margin-top:6px}.face{width:35px;height:35px}.classIcon img{width:26px;height:26px}#partyEmpty{padding:12px}.member{min-height:49px;padding-block:3px}#partyTip{font-size:12px;margin:3px 0 6px}}

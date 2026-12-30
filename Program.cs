@@ -98,7 +98,7 @@ namespace DofusPocket
             MaximizeBox=false;
             AutoScaleMode=AutoScaleMode.None;
             StartPosition=FormStartPosition.Manual;
-            BackColor=Color.FromArgb(15,24,28);
+            BackColor=Color.FromArgb(23,17,40);
             web.DefaultBackgroundColor=BackColor;
             web.Dock=DockStyle.Fill;
             Controls.Add(web);
