@@ -182,7 +182,7 @@ footer .status{flex:none}
 #phoneBox #styleNote{color:var(--soft);margin-top:0}
 #phoneKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #phoneKeys button{display:flex;align-items:center;gap:4px;flex-direction:column;height:auto;min-height:50px;white-space:normal;font-size:12px;background:var(--field)}
-#phoneKeys button:last-child{grid-column:span 3}
+#phoneKeys button:nth-child(n+25){grid-column:span 3}
 #phoneKeys small{color:var(--accent);font-weight:700}
 #phoneKeys button.listening{background:var(--selected);outline:2px solid var(--gold)}
 #phoneKeyNote{position:sticky;top:0;color:var(--gold);background:var(--panel);padding:5px 0;font-size:12px;z-index:1}

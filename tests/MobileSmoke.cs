@@ -27,6 +27,12 @@ namespace DofusPocket
         }
         internal static void Run()
         {
+            var keys=new int[26];
+            keys[25]=512+74;
+            Check(Widget.PhoneKey("/quests",keys)==512+74 && Widget.PhoneKey("/escape",keys)==27);
+            Check(Widget.PhoneKey("/slot/25",keys)==0);
+            Check(Widget.Sequence(27).Select(k=>(int)k.key).SequenceEqual(new[]{27,27}));
+            Check(Widget.Sequence(27).Select(k=>(int)k.flags).SequenceEqual(new[]{0,2}));
             var sequence=Widget.Sequence(512|49);
             Check(sequence.Select(x=>(int)x.key).SequenceEqual(new[]{17,49,49,17}));
             Check(sequence.Select(x=>(int)x.flags).SequenceEqual(new[]{0,0,2,2}));
@@ -112,6 +118,8 @@ namespace DofusPocket
             Check(!s.Authorized(token));
             using(var server=new MobileServer("dofus.example.org","me@example.org",(path,secret,ticket)=>new {ok=true})) {
                 Check(Request("/state").Contains("200 OK"));
+                Check(Request("/quests").Contains("200 OK") && Request("/escape").Contains("200 OK"));
+                Check(Request("/escape/1").Contains("404 Denied"));
                 Check(Request("/icons").Contains("404 Denied"));
                 Check(Request("/state","https://other.example.org").Contains("403 Denied"));
                 Check(Request("/state",email:"other@example.org").Contains("403 Denied"));

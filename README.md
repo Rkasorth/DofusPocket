@@ -22,6 +22,8 @@ La télécommande est facultative et désactivée à l’installation. Elle fonc
 
 ### En jeu
 
+Sur le téléphone, Quêtes et Échap se trouvent au-dessus de Précédent et Suivant. Quêtes envoie Q par défaut. Si ton journal utilise une autre touche dans DOFUS, règle Quêtes dans les raccourcis de la télécommande sur le PC puis ferme le chat du jeu. Échap envoie une pression sur la touche Échap à la fenêtre DOFUS active.
+
 Après une mise à jour du widget, actualise la page sur le téléphone et associe-le de nouveau. Attends que le nom du personnage voulu apparaisse avant de choisir un sort. Un appui pendant une actualisation est conservé brièvement. Si le personnage change avant l’envoi, le sort est annulé. Une commande sans confirmation ne se répète pas automatiquement.
 
 Dans Télécommande mobile, choisis le personnage puis clique sur « Modifier l’apparence des boutons ». Encadre les deux rangées de 12 sorts sans titre ni boutons de page. Un seul scan suffit. Le PC ajuste la grille aux marges et compare les cases aux sorts de la classe indiquée dans le titre de la fenêtre, aux sorts communs et aux icônes d’armes. Les styles 101 à 126 sont partagés entre les classes et les styles 201 à 213 correspondent aux armes. Il conserve 24 numéros de style par pseudo et par classe, de gauche à droite, rangée du haut puis du bas. Un zéro indique une case vide ou non reconnue, qui garde son numéro de bouton. Les raccourcis non configurés sont masqués. La capture reste sur le PC. Les images HD de DofusDB sont mises en cache et réutilisées entre personnages. Changer de barre ou de fenêtre ne relance aucune reconnaissance. Les apparences de la version 1.15.2 restent utilisables. Refais une sélection pour passer aux styles numérotés ou pour les remplacer.

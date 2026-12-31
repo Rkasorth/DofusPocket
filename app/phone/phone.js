@@ -81,21 +81,38 @@ function render(s){
     b.classList.toggle('illustrated',!!icon);
     b.querySelector('small').hidden=!!icon;
   }
+  $('quests').disabled=!a?.name || s.keys[25]===0;
+  $('escape').disabled=!a?.name;
   $('next').disabled=$('prev').disabled=!s.members.length;
   $('end').hidden=!s.keys[24];$('end').disabled=inactive;
   $('end').textContent=Date.now()<confirmUntil?'Confirmer la fin du tour':'Fin de tour';
+  const opening=main.hidden;
   $('login').hidden=true;main.hidden=$('leave').hidden=false;
+  if(opening)menuLayout();
   if(Date.now()>notice)$('status').textContent='● Connecté au PC';
   ticket=s.ticket;
 }
 // A state refresh replaces the single-use ticket. Serialize commands behind
 // it, without ever replaying a request whose outcome is unknown.
+// Android 1.0 supplies its own bundled stylesheet. Adapt its existing
+// control area too, without needing a new APK.
+function menuLayout(){
+  Object.assign($('switch').style,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))'});
+  const compact=getComputedStyle(main).display==='grid';
+  main.style.gridTemplateRows=compact?'auto minmax(44px,1fr) auto auto':'';
+  $('team').style.maxHeight=compact?'max(46px,calc(100vh - 218px))':'';
+  $('team').style.gridTemplateColumns=compact && innerHeight<307?'repeat(4,minmax(0,1fr))':'';
+}
+window.addEventListener('resize',menuLayout);
+function keystroke(path){
+  return path==='quests'||path==='escape'||path.startsWith('slot/');
+}
 function switching(){
-  return (running && !running.startsWith('slot/')) || commands.some(c=>!c.path.startsWith('slot/'));
+  return (running && !keystroke(running)) || commands.some(c=>!keystroke(c.path));
 }
 function valid(c){
   if(c.until<performance.now() || roster!==c.team)return false;
-  if(!c.path.startsWith('slot/'))return c.afterSwitch || c.owner===current;
+  if(!keystroke(c.path))return c.afterSwitch || c.owner===current;
   return c.owner===current && c.keys===layout && !!current;
 }
 async function sync(){
@@ -116,7 +133,7 @@ async function sync(){
         if(!result)return leave();
         if(result.error || !result.ok){
           commands.length=0;message(result.error||'Commande non confirmée.');
-        }else if(running.startsWith('slot/'))message('Touche envoyée');
+        }else if(keystroke(running))message('Touche envoyée');
         else activated=result.active || (running.startsWith('focus/')?running.slice(6):true);
       }
     }
@@ -144,9 +161,9 @@ async function sync(){
 }
 function act(path){
   if(!token || document.hidden || main.hidden)return;
-  const spell=path.startsWith('slot/'),afterSwitch=!!switching();
+  const spell=keystroke(path),afterSwitch=!!switching();
   if(spell && (afterSwitch || running || commands.length)){
-    message('Attends la confirmation du personnage ou du sort.');return;
+    message('Attends la confirmation de la commande.');return;
   }
   if(commands.length>=4){message('Patiente un instant.');return;}
   confirmUntil=0;
@@ -168,6 +185,8 @@ $('join').onclick=async()=>{
   finally{$('join').disabled=false;}
 };
 $('leave').onclick=()=>{leave();location.reload();};
+$('quests').onclick=()=>act('quests');
+$('escape').onclick=()=>act('escape');
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');
 $('end').onclick=()=>{
   if(switching())return message('Attends la confirmation du personnage.');

@@ -155,8 +155,12 @@ const server=require('node:http').createServer((req,res)=>{
     await $("phoneHost").fill("dofus.example.org");
     await $("phoneEmail").fill("me@example.org");
     await $("phoneStart").click();
-    assert.equal((await bridge("mobile")).keys.length,25);
+    assert.equal((await bridge("mobile")).keys.length,26);
+    assert.equal((await bridge("mobile")).keys[25],81);
     await page.locator('#phoneBox details').nth(1).locator('summary').click();
+    const journal=page.locator('#phoneKeys button').nth(25);
+    await journal.click();await page.keyboard.press('Control+J');
+    assert.equal((await bridge('mobileKeys')).keys[25],512+74);
     const slot11=page.locator('#phoneKeys button').nth(10);
     await slot11.click();await page.keyboard.press('Control+1');
     assert.equal((await bridge('mobileKeys')).keys[10],561);

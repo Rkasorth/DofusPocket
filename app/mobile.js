@@ -91,11 +91,11 @@ const Mobile=(()=>{
   }
   function init(){
     $('phoneHost').value=settings.mobileHost;$('phoneEmail').value=settings.mobileEmail;
-    for(let i=0;i<25;i++){
+    for(let i=0;i<26;i++){
       const b=el('button');
       b.type='button';
-      b.append(el('small','',i===24?'Fin de tour':String(i+1)),el('span'));
-      b.value=settings.mobileKeys[i]??(i<10?'1234567890'.charCodeAt(i):0);
+      b.append(el('small','',i===25?'Quêtes':i===24?'Fin de tour':String(i+1)),el('span'));
+      b.value=settings.mobileKeys[i]??(i<10?'1234567890'.charCodeAt(i):i===25?81:0);
       b.onclick=()=>{
         cancel();
         editing=b;

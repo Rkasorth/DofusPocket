@@ -55,6 +55,11 @@ const assert=require('node:assert/strict');
     assert.deepEqual(sent.splice(0),[['/slot/0',1]]);
     await block('/next');await tap('#next');deny=true;await unblock();
     assert.deepEqual(sent.splice(0),[['/next',1]]);
+    await block('/state');await tap('#quests');active=2;await unblock();
+    assert.deepEqual(sent,[]);
+    await block('/state');await tap('#escape');await unblock();
+    assert.deepEqual(sent.splice(0),[['/escape',2]]);
+    await tap('#team button:first-child');await idle();sent.length=0;
     for(let i=0;i<24;i++){
       await tap('#slots button[data-slot="'+i+'"]');await idle();
     }

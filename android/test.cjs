@@ -33,15 +33,18 @@ const fs=require('node:fs');
     size:document.querySelector('#slots button').offsetWidth,
     bottom:document.querySelector('#slots').getBoundingClientRect().bottom
    }));
+    const [q,esc,prev,next]=await p.locator('#switch button').evaluateAll(btns=>
+      btns.map(b=>{const {x,y,bottom}=b.getBoundingClientRect();return {x,y,bottom};}));
+    assert(q.y===esc.y && q.bottom<=prev.y && q.x===prev.x && esc.x===next.x);
    console.log(width,height,layout);
    assert(layout.w<=width && layout.count===24 && layout.size>=42);
    if(width>height)assert(layout.bottom<=height+1);
   }
   assert.equal(pairs,1);
   const tap=async selector=>{await p.waitForFunction(()=>!busy);await p.tap(selector);await p.waitForFunction(()=>!busy);};
-  await tap('#team button:nth-child(3)');
+  await tap('#quests');await tap('#escape');await tap('#team button:nth-child(3)');
   await tap('#slots button:last-child');await tap('#end');await tap('#end');
   await tap('#next');await tap('#prev');
-  assert.deepEqual(actions,['/focus/3','/slot/23','/slot/24','/next','/prev']);
+  assert.deepEqual(actions,['/quests','/escape','/focus/3','/slot/23','/slot/24','/next','/prev']);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

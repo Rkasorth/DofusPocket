@@ -93,10 +93,10 @@ namespace DofusPocket
             if(!phone.Consume(ticket,context)) return new {error="Équipe ou fenêtre modifiée. Réessaie."};
             if(hover!=null || pending!=null || Interrupted() || Pressed(91) || Pressed(92))
                 return new {error="Scan ou saisie en cours sur le PC."};
-            if(path.StartsWith("/slot/")) {
-                int index=int.Parse(path.Substring(6));
-                int key=index<25?mobileConfig.keys[index]:0;
-                if(key==0 || rotation.Reserved((key&1792)|VirtualKey(key)) || Pressed(VirtualKey(key)) || active==null || active.ko ||
+            bool menu=path=="/quests" || path=="/escape";
+            if(menu || path.StartsWith("/slot/")) {
+                int key=PhoneKey(path,mobileConfig.keys);
+                if(key==0 || rotation.Reserved((key&1792)|VirtualKey(key)) || Pressed(VirtualKey(key)) || active==null || (!menu && active.ko) ||
                     string.IsNullOrEmpty(active.name) || !Game.Ready(active) || !Tap(fg,key))
                     return new {error="Touche indisponible ou DOFUS inactif."};
                 return new {ok=true};
@@ -154,11 +154,20 @@ namespace DofusPocket
                 (key==32 || key>=48 && key<=57 || key>=65 && key<=90 ||
                  key>=96 && key<=105 || key>=112 && key<=123);
         }
-        static bool ValidKeys(int[] keys)=>keys?.Length==25 && keys.All(k=>k==0 || ValidChord(k));
+        internal static int PhoneKey(string path,int[] keys)
+        {
+            if(path=="/escape")return 27;
+            if(path=="/quests")return keys.Length==26?keys[25]:81;
+            return path.StartsWith("/slot/") && int.TryParse(path.Substring(6),out int index) &&
+                index>=0 && index<25 ? keys[index] : 0;
+        }
+
+        static bool ValidKeys(int[] keys)=>keys?.Length==26 && keys.All(k=>k==0 || ValidChord(k));
 
         internal static Stroke[] Sequence(int chord)
         {
-            if(!ValidChord(chord)) return Array.Empty<Stroke>();
+            // Escape is available only through its fixed menu action, never as a saved chord.
+            if(chord!=27 && !ValidChord(chord)) return Array.Empty<Stroke>();
             var keys=new List<int>();
             if((chord&512)!=0) keys.Add(17);
             if((chord&256)!=0) keys.Add(18);
