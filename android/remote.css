@@ -1,0 +1,36 @@
+/* Native toolbar already carries the title and the orientation controls. */
+body{max-width:760px;padding:0 12px 14px;min-height:100vh}
+header{float:right;margin:4px 0 0 8px}
+header b{display:none}
+#leave{min-height:34px}
+#status{margin:0;padding:10px 0;min-height:42px;font-size:13px;color:#ecd8ff}
+#login{max-width:500px;margin:5vh auto 0}
+#slots button{width:100%}
+#slots .illustrated span{width:auto;border-radius:0 7px 0 0;font-size:11px}
+@media (orientation:landscape) and (min-width:500px){
+ body{max-width:1240px;padding:0 10px 5px;--rail:clamp(142px,25vw,270px);--gap:clamp(4px,1vw,10px)}
+ #login{margin:0 auto;padding:12px 16px}
+ #login h1{margin:0;font-size:20px}
+ #login p{margin:5px 0}
+ #login input,#join{min-height:42px;margin-top:5px}
+ #login input{width:55%}
+ #join{width:42%;float:right}
+ #login label{display:block}
+ main{clear:both;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);grid-template-rows:auto minmax(54px,1fr) auto auto;gap:5px 12px;min-height:calc(100vh - 50px)}
+ main section{display:contents}
+ main small,main p{display:none}
+ #name{grid-area:1/1;margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:15px;line-height:22px}
+ #team{grid-area:2/1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px;margin:0;padding:0;max-height:max(90px,calc(100vh - 174px));overflow:auto}
+ #team button{min-height:42px;max-width:none;padding:3px 1px;font-size:10px;border-radius:9px}
+ #team img{width:clamp(21px,8vh,41px);height:clamp(21px,8vh,41px);margin:0 auto 2px}
+ #switch{grid-area:3/1;gap:4px}
+ #switch button,#end{padding:0 2px;min-height:40px;font-size:12px;border-radius:10px}
+ #end{grid-area:4/1;margin:0;background:#493253;border-color:#957058}
+ #life{position:absolute;right:135px;top:1px;max-height:39px;max-width:100px;margin:0}
+ #status{padding-right:110px}
+ #slots{grid-area:1/2/5/3;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--gap);align-self:center;justify-self:center;width:min(100%,max(380px,calc((100vh - 55px - 2 * var(--gap)) * 2.666 + 7 * var(--gap))))}
+ #slots button{min-height:0;min-width:0;border-radius:17%;padding:0}
+ #slots small:not([hidden]){display:block;font-size:10px}
+ #slots span,#slots .illustrated span{font-size:clamp(10px,1.5vw,13px)}
+ #slots button:active,#team button:active{transform:scale(.95)}
+}
