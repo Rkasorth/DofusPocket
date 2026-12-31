@@ -75,6 +75,7 @@ namespace DofusPocket
         readonly ArchiSound archiSound = new ArchiSound();
         readonly System.Windows.Forms.Timer pickerTimer = new System.Windows.Forms.Timer { Interval=200 };
         string pending;
+        Character styleTarget;
         DateTime until;
         bool busy, combatBusy, wide, refreshingHuz;
         Rectangle compact;
@@ -418,6 +419,15 @@ namespace DofusPocket
                     case "pick":
                         if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a" && msg.arg!="c" &&
                             msg.arg!="s" && msg.arg!="v" && msg.arg!="h" && msg.arg!="t") return;
+                        styleTarget=null;
+                        if(msg.arg=="s" && !string.IsNullOrEmpty(msg.target)) {
+                            styleTarget=Game.Windows().Find(c=>c.id==msg.target);
+                            if(IconOwner(styleTarget)==null) {
+                                Send(new {type="picked",kind="s",note="Fenêtre indisponible. Relance la sélection."});
+                                break;
+                            }
+                            Game.Focus(styleTarget.Handle);
+                        }
                         pending=msg.arg; until=DateTime.UtcNow.AddSeconds(30);
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;
@@ -502,25 +512,52 @@ namespace DofusPocket
         void PickWhenReady(object sender,EventArgs args)
         {
             if (DateTime.UtcNow>until) {
-                pickerTimer.Stop(); pending=null;
-                Send(new {type="picked",reason="timeout"}); return;
+                var expired=pending;pickerTimer.Stop(); pending=null;
+                Send(new {type="picked",kind=expired,reason="timeout"}); return;
             }
             if(!Game.Active(out var hwnd,out var area)) return;
             pickerTimer.Stop();
             string kind=pending;
+            var expected=styleTarget;styleTarget=null;
             bool pinned=TopMost;
             RegionBox region=null;
+            Bitmap bar=null;
+            Character character=null;
+            string note="Sélection annulée. Apparence inchangée.";
             try {
                 TopMost=false;
-                using(var shot=Game.Copy(hwnd,area,Rectangle.Empty))
+                if(kind=="s"){
+                    character=Game.Windows().Find(c=>c.Handle==hwnd);
+                    if(expected!=null && (expected.Handle!=hwnd || IconOwner(expected)!=IconOwner(character) ||
+                        expected.ProcessId!=character.ProcessId)) {
+                        note="Mauvaise fenêtre. Relance la sélection pour "+expected.name+".";
+                        throw new InvalidOperationException();
+                    }
+                }
+                using(var shot=Game.Copy(hwnd,area,kind=="s"?Covers():Array.Empty<Rectangle>()))
                 using(var overlay=new RegionPicker(shot,area,kind)) {
-                    if(overlay.ShowDialog()==DialogResult.OK) region=overlay.Selection;
+                    if(overlay.ShowDialog()==DialogResult.OK)region=overlay.Selection;
+                    if(kind=="s" && region!=null){
+                        var r=region.At(new Rectangle(Point.Empty,shot.Size));
+                        if(IconOwner(character)==null || !Game.Windows().Any(c=>c.Handle==hwnd &&
+                            c.ProcessId==character.ProcessId && IconOwner(c)==IconOwner(character)))
+                            note="Sélectionne une fenêtre avec un personnage connecté.";
+                        else if(r.Width<144 || r.Height<24 || r.Width<4.8*r.Height || r.Width>7.3*r.Height)
+                            note="Encadre uniquement les 12 × 2 cases de sorts. Apparence inchangée.";
+                        else {
+                            bar=shot.Clone(r,shot.PixelFormat);
+                            note=character.name+" · Identification des sorts…";
+                        }
+                    }
                 }
             } catch (Exception) { }
             finally { TopMost=pinned; pending=null; }
             if (!IsDisposed) {
                 Activate();
-                Send(new {type="picked",kind,region});
+                Send(new {type="picked",kind,region,note});
+                if(bar!=null)BuildStyle(character,bar);
+            } else {
+                bar?.Dispose();
             }
         }
     }

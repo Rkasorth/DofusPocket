@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const main=document.querySelector('main');
+let icons=null,revision='';
 let token=sessionStorage.getItem('pocket'),ticket='',busy=false,timer,notice=0,roster='',layout='',current='',confirmUntil=0;
 const fragment=location.hash.slice(1);
 history.replaceState(null,'','/');
@@ -18,7 +19,9 @@ async function request(path,secret,proof=''){
 function lock(){
   clearTimeout(timer);ticket='';
   main.hidden=true;
-  for(const id of ['life','bar'])$(id).removeAttribute('src');
+  $('life').removeAttribute('src');
+  icons=null;revision='';
+  for(const img of $('slots').querySelectorAll('img'))img.removeAttribute('src');
 }
 function leave(){
   lock();token=null;sessionStorage.removeItem('pocket');
@@ -30,7 +33,7 @@ function button(container,label,path){
 }
 function shortcut(chord){
   const k=chord&255;
-  const key=k===32?'Esp':k>=112?'F'+(k-111):k>=96?'Pavé '+(k-96):String.fromCharCode(k);
+  const key=chord&4096?'^':chord&2048?"'":k===32?'Esp':k>=112?'F'+(k-111):k>=96?'Pavé '+(k-96):String.fromCharCode(k);
   return [chord&512?'Ctrl':'',chord&256?'Alt':'',chord&1024?'Maj':'',key].filter(Boolean).join('+');
 }
 function render(s){
@@ -45,12 +48,13 @@ function render(s){
   }
   for(const b of $('team').children)b.setAttribute('aria-pressed',String(b.dataset.id===s.active));
   const a=s.members.find(c=>c.id===s.active),inactive=!a?.name||a.ko;
-  if(current!==s.active){current=s.active;confirmUntil=0;}
+  if(current!==s.active){current=s.active;confirmUntil=0;icons=null;revision='';}
   $('name').textContent=a?.name || (s.members.length?'Choisis un personnage':'Ouvre DOFUS sur le PC');
-  for(const id of ['life','bar']){
-    $(id).hidden=!s[id];
-    if(s[id])$(id).src='data:image/png;base64,'+s[id];
-    else $(id).removeAttribute('src');
+  $('life').hidden=!s.life;
+  if(s.life)$('life').src='data:image/png;base64,'+s.life;
+  else $('life').removeAttribute('src');
+  if(s.revision!==revision || s.icons){
+    icons=s.icons||null;revision=s.revision||'';
   }
   if(layout!==String(s.keys)){
     layout=String(s.keys);$('slots').replaceChildren();
@@ -58,7 +62,7 @@ function render(s){
       if(!k)return;
       const b=button($('slots'),'','slot/'+i);
       const img=new Image();img.alt='';img.hidden=true;
-      img.style.left=(-100*(i%12))+'%';img.style.top=(-100*Math.floor(i/12))+'%';
+      b.dataset.slot=i;
       const key=document.createElement('span');key.textContent=shortcut(k);
       b.setAttribute('aria-label','Sort '+(i+1)+' · '+shortcut(k));
       b.append(img,key);
@@ -68,16 +72,13 @@ function render(s){
   for(const b of $('slots').children){
     b.disabled=inactive;
     const img=b.querySelector('img');
-    img.hidden=!a?.name || !s.icons;
-    if(img.hidden)img.removeAttribute('src');
-    else if(img.src!=='data:image/png;base64,'+s.icons)img.src='data:image/png;base64,'+s.icons;
-    b.classList.toggle('illustrated',!img.hidden);
+    const icon=a?.name && icons?.[b.dataset.slot];
+    img.hidden=!icon;
+    if(!icon)img.removeAttribute('src');
+    else if(img.src!=='data:image/png;base64,'+icon)img.src='data:image/png;base64,'+icon;
+    b.classList.toggle('illustrated',!!icon);
+    b.querySelector('small').hidden=!!icon;
   }
-  $('iconTools').hidden=!a?.name;
-  $('remember').hidden=!s.canStore;
-  $('remember').textContent=s.stored?'Actualiser':'Mémoriser';
-  $('iconNote').textContent=s.stored?'Icônes mémorisées':s.canStore?'Barre en direct':'Cadre les 12 × 2 sorts sur le PC';
-
   $('next').disabled=$('prev').disabled=!s.members.length;
   $('end').hidden=!s.keys[24];$('end').disabled=inactive;
   $('end').textContent=Date.now()<confirmUntil?'Confirmer la fin du tour':'Fin de tour';
@@ -93,9 +94,9 @@ async function sync(action){
       const proof=ticket;ticket='';confirmUntil=0;
       const result=await request(action,token,proof);
       if(!result)return leave();
-      message(result.error|| (action==='icons'?'Icônes enregistrées':action.startsWith('slot/')?'Touche envoyée':'Fenêtre activée'));
+      message(result.error|| (action.startsWith('slot/')?'Touche envoyée':'Fenêtre activée'));
     }
-    const state=await request('state',token);
+    const state=await request('state',token,revision);
     if(!state)return leave();
     if(!document.hidden)render(state);
   }catch{
@@ -122,7 +123,6 @@ $('join').onclick=async()=>{
   finally{$('join').disabled=false;}
 };
 $('leave').onclick=()=>{leave();location.reload();};
-$('remember').onclick=()=>act('icons');
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');
 $('end').onclick=()=>{
   if(Date.now()<confirmUntil)act('slot/24');

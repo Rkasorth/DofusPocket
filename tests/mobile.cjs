@@ -7,8 +7,8 @@ const assert=require('node:assert/strict');
     p.setDefaultTimeout(4000);
     let actions=[],active='10';
     const icons=await p.evaluate(()=>{
-      const canvas=document.createElement('canvas');canvas.width=480;canvas.height=80;
-      const g=canvas.getContext('2d');g.fillStyle='red';g.fillRect(400,0,40,40);
+      const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;
+      const g=canvas.getContext('2d');g.fillStyle='red';g.fillRect(0,0,96,96);
       return canvas.toDataURL().split(',')[1];
     });
     await p.route('https://dofus.example.org/**',async route=>{
@@ -19,7 +19,9 @@ const assert=require('node:assert/strict');
       assert.equal(key,'session');
       if(path==='/state')return route.fulfill({json:{active,members:[
         {id:'10',name:'Mon-Perso',breed:7},{id:'11',name:'Autre',breed:1,ko:true}],
-        icons:active==='10'?icons:null,stored:active==='10',canStore:true,keys:[49,...Array(9).fill(0),561,...Array(13).fill(0),32],ticket:'once'}});
+        revision:active==='10'?'one':null,
+        icons:active==='10'&&req.headers()['x-ticket']!=='one'?Array.from({length:24},(_,i)=>i===10?icons:null):null,
+        keys:[49,...Array(9).fill(0),561,2060,4109,...Array(11).fill(0),32],ticket:'once'}});
       assert.equal(req.headers()['x-ticket'],'once');
       actions.push(path);if(path==='/focus/11')active='11';
       return route.fulfill({json:{ok:true}});
@@ -31,17 +33,20 @@ const assert=require('node:assert/strict');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const eleventh=p.getByRole('button',{name:'Sort 11 · Ctrl+1'});
     await eleventh.waitFor();
-    assert.equal(await eleventh.locator('img').evaluate(e=>e.style.left),'-1000%');
-    assert.equal(await eleventh.locator('img').evaluate(e=>e.naturalWidth),480);
+    assert.equal(await p.locator('#bar,#remember').count(),0);
+    assert.equal(await p.locator('#slots img:visible').count(),1);
+    assert.equal(await p.getByRole('button',{name:"Sort 12 · '"}).count(),1);
+    assert.equal(await p.getByRole('button',{name:'Sort 13 · ^'}).count(),1);
+    assert.equal(await eleventh.locator('img').evaluate(e=>e.naturalWidth),96);
     await eleventh.tap();await p.waitForFunction(()=>!busy);
-    await p.tap('#remember');await p.waitForFunction(()=>!busy);
+    assert.equal(await eleventh.locator('img').evaluate(e=>e.naturalWidth),96);
     await p.tap('#slots button');
     await p.waitForFunction(()=>!busy);
-    await p.tap('#end');assert.deepEqual(actions,['/slot/10','/icons','/slot/0']);
+    await p.tap('#end');assert.deepEqual(actions,['/slot/10','/slot/0']);
     await p.tap('#end');await p.waitForFunction(()=>!busy);
     await p.tap('#team button:last-child');
     await p.waitForSelector('#slots button:disabled');
-    assert.deepEqual(actions,['/slot/10','/icons','/slot/0','/slot/24','/focus/11']);
+    assert.deepEqual(actions,['/slot/10','/slot/0','/slot/24','/focus/11']);
     assert.equal(await p.locator('#slots img:visible').count(),0);
     console.log('Association, sort, confirmation, personnage KO OK');
   }finally{await browser.close();}

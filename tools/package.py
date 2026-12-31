@@ -14,7 +14,7 @@ def package():
     label = version.removesuffix('.0')
     if f'<Version>{version}</Version>' not in (repo / 'DofusPocket.csproj').read_text(encoding='utf8'):
         raise ValueError('Versions .NET et npm différentes')
-    required = ['app/phone/index.html','app/phone/phone.css','app/phone/phone.js','app/mobile.js','app/vendor/qrcode.js','DofusPocket.exe', 'app/index.html', 'app/panel.html', 'app/archis.json',
+    required = ['app/spells.idx','app/phone/index.html','app/phone/phone.css','app/phone/phone.js','app/mobile.js','app/vendor/qrcode.js','DofusPocket.exe', 'app/index.html', 'app/panel.html', 'app/archis.json',
                 'app/economy.js','app/market-watch.js','app/market-vision.js','app/patrimoine.js','app/recipes.json',
                 'app/harebourg.js', 'app/hunts.js', 'app/stock-worker.js','app/hover-reader.js','app/hover-session.js', 'app/collection-scan.js', 'app/bag.js', 'app/inventory.js',
                 'app/features.bin', 'app/supplies.bin', 'app/equipment.json', 'app/supplies.json',

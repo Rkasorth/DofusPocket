@@ -168,6 +168,12 @@ const server=require('node:http').createServer((req,res)=>{
     assert.equal((await bridge('mobileKeys')).keys[10],1586);
     await slot11.click();await page.keyboard.press('Delete');
     assert.equal((await bridge('mobileKeys')).keys[10],0);
+    for(const [key,code,value,label] of [["'",'Minus',2060,"'"],['Dead','Equal',4109,'^'],['^','BracketLeft',4122,'^']]){
+      await slot11.click();
+      await slot11.dispatchEvent('keydown',{key,code,bubbles:true,cancelable:true});
+      assert.equal((await bridge('mobileKeys')).keys[10],value);
+      assert.equal(await slot11.locator('span').textContent(),label);
+    }
     await page.evaluate(()=>Mobile.status({running:true,note:"Code",code:"000012345678"}));
     assert.match(await page.locator("#phonePair img").getAttribute("src"),/^data:image/);
     await $("phoneStop").click();await $("phoneClose").click();

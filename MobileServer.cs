@@ -96,7 +96,7 @@ namespace DofusPocket
                             return;
                         }
                     } else if(req[0]=="POST" && Header("X-Pocket").Length>0 &&
-                              Regex.IsMatch(path,@"^/(pair|state|icons|next|prev|focus/[0-9]+|slot/[0-9]{1,2})$")) {
+                              Regex.IsMatch(path,@"^/(pair|state|next|prev|focus/[0-9]+|slot/[0-9]{1,2})$")) {
                         var result=dispatch(path,Header("X-Pocket"),Header("X-Ticket"));
                         if(result==null) Reply(stream,401);
                         else Reply(stream,200,"application/json",Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(result)));

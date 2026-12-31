@@ -177,6 +177,9 @@ footer .status{flex:none}
 #phonePair{text-align:center;margin-bottom:12px}
 #phonePair img{display:block;margin:auto;width:154px;image-rendering:pixelated}
 #phonePair strong{display:block;letter-spacing:2px;color:var(--gold);font-size:19px}
+#stylePlayer,#phoneBox #phoneBar{width:100%;margin:5px 0 8px}
+#phoneBox #phoneBar{background:var(--selected);color:var(--bright);white-space:normal;height:auto}
+#phoneBox #styleNote{color:var(--soft);margin-top:0}
 #phoneKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #phoneKeys button{display:flex;align-items:center;gap:4px;flex-direction:column;height:auto;min-height:50px;white-space:normal;font-size:12px;background:var(--field)}
 #phoneKeys button:last-child{grid-column:span 3}

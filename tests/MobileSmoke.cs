@@ -35,15 +35,24 @@ namespace DofusPocket
             var first=Widget.IconOwner(new Character((IntPtr)10,"Un-Perso - Eniripsa - 3.8 - Release"));
             Check(first!=null && first==Widget.IconOwner(new Character((IntPtr)18,"Un-Perso - Eniripsa - 3.9 - Release")));
             Check(first!=Widget.IconOwner(new Character((IntPtr)10,"Autre - Eniripsa - 3.8 - Release")));
-            using(var grid=new Bitmap(480,80)) {
+            foreach(int key in new[]{2048|12,4096|13,2048|40,4096|26}) {
+                var strokes=Widget.Sequence(key);
+                Check(strokes.Length==2 && strokes[0].key==0 && strokes[0].scan==(key&255));
+                Check(strokes[0].flags==8 && strokes[1].flags==10);
+            }
+            Check(Widget.Sequence(512|4096|13).Select(x=>(int)x.flags).SequenceEqual(new[]{0,8,10,2}));
+            using(var grid=new Bitmap(576,96)) {
+                var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","spells.idx");
+                var packed=Convert.FromBase64String(File.ReadLines(file).Single(l=>l.StartsWith("12309 ")).Split(' ')[2]);
+                var rgb=packed.SelectMany(v=>new[]{(v>>4)*17,(v&15)*17}).ToArray();
                 using(var g=Graphics.FromImage(grid)) {
                     g.Clear(Color.Black);
-                    g.FillRectangle(Brushes.Yellow,400,0,40,40);
-                    g.FillRectangle(Brushes.Aqua,400,40,40,40);
+                    for(int k=0;k<36;k++)
+                        using(var brush=new SolidBrush(Color.FromArgb(rgb[k*3],rgb[k*3+1],rgb[k*3+2])))
+                            g.FillRectangle(brush,480+k%6*8,k/6*8,8,8);
                 }
-                using(var atlas=Widget.CropIcons(grid,out int count)) {
-                    Check(count==2 && atlas.GetPixel(420,20).R>240 && atlas.GetPixel(420,60).R<10);
-                }
+                var matches=SpellMatcher.Match(grid,6);
+                Check(matches[10]==12309 && matches.Count(id=>id>0)==1);
             }
             var s=new MobileSession();
             Check(s.Pair(s.PairCode(-1))==null);
@@ -61,7 +70,7 @@ namespace DofusPocket
             Check(!s.Authorized(token));
             using(var server=new MobileServer("dofus.example.org","me@example.org",(path,secret,ticket)=>new {ok=true})) {
                 Check(Request("/state").Contains("200 OK"));
-                Check(Request("/icons").Contains("200 OK"));
+                Check(Request("/icons").Contains("404 Denied"));
                 Check(Request("/state","https://other.example.org").Contains("403 Denied"));
                 Check(Request("/state",email:"other@example.org").Contains("403 Denied"));
                 Check(Request("/keyboard").Contains("404 Denied"));

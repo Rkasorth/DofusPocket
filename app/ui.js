@@ -303,7 +303,9 @@ $('detectKo').onchange=e=>{
   Combat.restart();
 };
 
+let pickKind;
 function calibrate(key) {
+  pickKind=key;
   if(!host) {toast('Disponible dans l’application Windows.'); return;}
   picking=true;Alerts.restart();Harebourg.stop();
   Combat.restart();
@@ -315,13 +317,13 @@ function calibrate(key) {
       c:'les lignes du journal de combat, du début des pseudos à la fin des messages.',
       a:'uniquement le titre à droite de l’œuf sur la fiche ouverte.',i:'tout l’inventaire, avec les objets équipés à gauche et la grille du sac à droite.'}[key]);
   $('choose').showModal();
-  send('pick',key);
+  send('pick',key,key==='s'?{target:$('stylePlayer').value}:{});
 }
 function finishPick(msg) {
   if(!picking) return;
   $('choose').close();
   picking=false;Alerts.restart();
-  if(msg.region) {
+  if(msg.region && msg.kind!=='s') {
     settings[msg.kind]=msg.region;
     if(msg.kind==='i') Stuff.clear();
     else if(msg.kind==='a') egg=null;
@@ -330,10 +332,10 @@ function finishPick(msg) {
     toast(settings.auto?'Zone enregistrée. Reviens dans le jeu.':'Zone enregistrée. Détection en pause.');
   } else if (msg.reason==='timeout') toast('DOFUS n’a pas été activé dans les 30 secondes.');
   drawSettings();drawLive();later(350);Combat.restart();
-  if(['s','v'].includes(msg.kind)) Mobile.afterPick();
+  if(['s','v'].includes(msg.kind)) Mobile.afterPick(msg);
 }
 for(const btn of all('[data-pick]')) btn.onclick=()=>calibrate(btn.dataset.pick);
-$('cancelPick').onclick=()=>{send('cancel');finishPick({});};
+$('cancelPick').onclick=()=>{send('cancel');finishPick({kind:pickKind});};
 $('choose').oncancel=()=>{send('cancel');finishPick({});};
 $('reset').onclick=()=>{
   Harebourg.stop();
@@ -348,11 +350,12 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
+  if(msg.type==='styleNote'){$('styleNote').textContent=msg.note;return;}
   if(msg.type==='mobile') return Mobile.status(msg);
   if(msg.type==='updateState') return Panels.updateState(msg);
   if(msg.type==='archiFrame') return Alerts.frame(msg);
   if(msg.type==='requirements') return Errands.received(msg);
-  if(msg.type==='party') Vault.party(msg);
+  if(msg.type==='party'){Mobile.party(msg);Vault.party(msg);}
   if(msg.type==="hoverFrame") return Recorder.hover(msg);
   if(msg.type==='collectionFrame'||msg.type==='idle'&&msg.seq<0) return Recorder.frame(msg);
   if(msg.type==='combatFrame'){Combat.frame(msg);return;}

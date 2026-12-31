@@ -17,7 +17,7 @@ const Mobile=(()=>{
     settings.mobileHost=domain;settings.mobileEmail=email;
     settings.mobileKeys=inputs().map(i=>Number(i.value));
     settings.mobileOn=enabled;save();
-    send('mobile',email,{enabled,target:domain,keys:settings.mobileKeys,i:settings.s,h:settings.v});
+    send('mobile',email,{enabled,target:domain,keys:settings.mobileKeys,h:settings.v});
   }
   function status(msg){
     clear();
@@ -35,8 +35,16 @@ const Mobile=(()=>{
       timer=setTimeout(()=>{clear();$('phoneNote').textContent='Code expiré. Clique sur Associer.';},120000);
     }
   }
+  // A dead key may have keyCode 0 or 229. Preserve its physical position
+  // and its displayed symbol separately from the Windows modifier bits.
+  const positions={Minus:12,Equal:13,BracketLeft:26,BracketRight:27,Semicolon:39,
+    Quote:40,Backquote:41,Backslash:43,Comma:51,Period:52,Slash:53,IntlBackslash:86};
+  function keyName(value){
+    const symbol=value&4096?'^':value&2048?"'":null;
+    return symbol?[value&512?'Ctrl':'',value&256?'Alt':'',value&1024?'Maj':'',symbol].filter(Boolean).join(' + '):Team.keyLabel(value);
+  }
   function draw(b){
-    b.lastChild.textContent=+b.value?Team.keyLabel(+b.value):'—';
+    b.lastChild.textContent=+b.value?keyName(+b.value):'—';
     b.classList.remove('listening');
   }
   function cancel(){
@@ -52,13 +60,16 @@ const Mobile=(()=>{
     if(e.key==='Escape'){cancel();return;}
     if(['Control','Shift','Alt','AltGraph'].includes(e.key))return;
     const key=e.keyCode,mods=(e.altKey?256:0)|(e.ctrlKey?512:0)|(e.shiftKey?1024:0);
-    const chord=key===46&&!mods?0:key|mods;
+    const scan=positions[e.code];
+    const symbol=e.key==="'"||e.key==='’'?2048:e.key==='^'||e.key==='Dead'?4096:0;
+    const physical=scan && symbol;
+    const chord=physical?symbol|scan|mods:key===46&&!mods?0:key|mods;
     const note=$('phoneKeyNote');
-    if(e.metaKey || (chord && !(key===32 || key>=48&&key<=57 || key>=65&&key<=90 ||
+    if(e.metaKey || (chord && !physical && !(key===32 || key>=48&&key<=57 || key>=65&&key<=90 ||
        key>=96&&key<=105 || key>=112&&key<=123)) || (e.altKey&&key===115)){
       note.textContent='Touche indisponible. Essaie une autre combinaison.';return;
     }
-    if(chord && Team.reserved(chord)){note.textContent='Raccourci réservé à la rotation.';return;}
+    if(chord && Team.reserved(physical?key|mods:chord)){note.textContent='Raccourci réservé à la rotation.';return;}
     if(chord && inputs().some(b=>b!==editing && +b.value===chord)){
       note.textContent='Déjà attribué à un autre emplacement.';return;
     }
@@ -66,7 +77,17 @@ const Mobile=(()=>{
     settings.mobileKeys=inputs().map(b=>Number(b.value));save();
     if(settings.mobileOn)send('mobileKeys',null,{keys:settings.mobileKeys});
     cancel();
-    note.textContent=chord?'Raccourci enregistré':'Raccourci effacé';
+    note.textContent=chord?'Enregistré · '+keyName(chord):'Raccourci effacé';
+  }
+  function party(msg){
+    const list=$('stylePlayer'),prev=list.value;
+    const choices=msg.windows.filter(w=>w.name);
+    const signature=JSON.stringify(choices.map(w=>[w.id,w.name]));
+    if(list.dataset.signature===signature)return;
+    list.dataset.signature=signature;
+    list.replaceChildren(new Option('Choisir la fenêtre en cliquant',''));
+    for(const c of choices)list.add(new Option(c.name+' · '+c.label,c.id));
+    if(choices.some(c=>c.id===prev))list.value=prev;
   }
   function init(){
     $('phoneHost').value=settings.mobileHost;$('phoneEmail').value=settings.mobileEmail;
@@ -99,12 +120,20 @@ const Mobile=(()=>{
     for(const [id,key] of [['phoneBar','s'],['phoneLife','v']]) $(id).onclick=()=>{
       if(host){$('phoneBox').close();calibrate(key);}
     };
-    $('phoneClear').onclick=()=>{settings.s=settings.v=null;save();send('clearSpellIcons');if(settings.mobileOn)apply(true);};
+    $('phoneClear').onclick=()=>{settings.v=null;save();if(settings.mobileOn)apply(true);};
+    $('forgetStyles').onclick=()=>{
+      if(!confirm('Effacer les apparences de tous les personnages ?'))return;
+      send('clearSpellIcons');$('styleNote').textContent='Apparences effacées.';
+    };
     if(settings.mobileOn)apply(true);
   }
-  function afterPick(){
+  function afterPick(msg){
     $('phoneBox').showModal();
+    if(msg.kind==='s'){
+      $('styleNote').textContent=msg.note||'Sélection expirée. Apparence inchangée.';
+      return;
+    }
     if(settings.mobileOn)apply(true);
   }
-  return {init,status,afterPick};
+  return {init,status,afterPick,party};
 })();

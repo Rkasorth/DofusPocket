@@ -75,28 +75,20 @@ namespace DofusPocket
             var active=members.Find(c=>c.Handle==fg);
             var context=rotation.Version+"|"+fg+"|"+string.Join(",",members.Select(c=>c.id+":"+c.ko));
             if(state) {
-                string bar=null,life=null;
-                if(active!=null && pending==null && hover==null && Game.Active(out var hwnd,out var area) && hwnd==fg) {
-                    bar=Preview(mobileConfig.i,fg,area,.60);
+                string life=null;
+                if(active!=null && pending==null && hover==null && Game.Active(out var hwnd,out var area) && hwnd==fg)
                     life=Preview(mobileConfig.h,fg,area,.22);
-                }
-                var icons=mobileConfig.i==null ? null : ReadIcons(active,bar);
-                return new {members,active=active?.id,keys=mobileConfig.keys,bar,life,icons,
-                    stored=icons!=null && atlas!=null,canStore=bar!=null && candidate!=null,ticket=phone.Issue(context)};
+                LoadStyle(active);
+                return new {members,active=active?.id,keys=mobileConfig.keys,life,
+                    icons=ticket==iconRevision?null:savedIcons,revision=iconRevision,ticket=phone.Issue(context)};
             }
             if(!phone.Consume(ticket,context)) return new {error="Équipe ou fenêtre modifiée. Réessaie."};
             if(hover!=null || pending!=null || Interrupted() || Pressed(91) || Pressed(92))
                 return new {error="Scan ou saisie en cours sur le PC."};
-            if(path=="/icons") {
-                // Save exactly the frame associated with this single-use ticket.
-                if(mobileConfig.i==null || candidateOwner!=IconOwner(active) || !StoreIcons(candidateOwner,candidate))
-                    return new {error="Impossible d’enregistrer la barre. Vérifie la zone sur le PC."};
-                return new {ok=true};
-            }
             if(path.StartsWith("/slot/")) {
                 int index=int.Parse(path.Substring(6));
                 int key=index<25?mobileConfig.keys[index]:0;
-                if(key==0 || rotation.Reserved(key) || Pressed(key&255) || active==null || active.ko ||
+                if(key==0 || rotation.Reserved((key&1792)|VirtualKey(key)) || Pressed(VirtualKey(key)) || active==null || active.ko ||
                     string.IsNullOrEmpty(active.name) || !Game.Active(out var hwnd,out _) || hwnd!=fg || !Tap(fg,key))
                     return new {error="Touche indisponible ou DOFUS inactif."};
                 return new {ok=true};
@@ -124,9 +116,13 @@ namespace DofusPocket
         static extern uint SendStrokes(uint count,Stroke[] data,int size);
         [DllImport("user32.dll",EntryPoint="MapVirtualKeyW")]
         static extern uint ScanCode(uint key,uint mode);
+        static int VirtualKey(int chord)=>chord>=2048?(int)ScanCode((uint)(chord&255),3):chord&255;
         internal static bool ValidChord(int chord)
         {
             var key=chord&255;
+            if(chord>=2048 && chord<6144)
+                return key==12 || key==13 || key==26 || key==27 || key==39 || key==40 ||
+                    key==41 || key==43 || key==51 || key==52 || key==53 || key==86;
             return chord>=0 && chord<2048 && !((chord&256)!=0 && key==115) &&
                 (key==32 || key>=48 && key<=57 || key>=65 && key<=90 ||
                  key>=96 && key<=105 || key>=112 && key<=123);
@@ -142,7 +138,8 @@ namespace DofusPocket
             if((chord&1024)!=0) keys.Add(16);
             keys.Add(chord&255);
             var down=keys.Select(key=>new Stroke{type=1,key=(ushort)key,scan=(ushort)ScanCode((uint)key,0)}).ToArray();
-            return down.Concat(down.Reverse().Select(x=>{x.flags=2;return x;})).ToArray();
+            if(chord>=2048)down[down.Length-1]=new Stroke{type=1,scan=(ushort)(chord&255),flags=8};
+            return down.Concat(down.Reverse().Select(x=>{x.flags|=2;return x;})).ToArray();
         }
         static bool Tap(IntPtr game,int key)
         {
