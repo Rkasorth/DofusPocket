@@ -180,6 +180,13 @@ namespace DofusPocket
             if(disposed || !registered || !settings.enabled) return;
             int delta=id==Previous ? -1 : id==Next ? 1 : 0;
             if(delta==0 || chord!=(delta<0?settings.previous:settings.next)) return;
+            Step(delta);
+        }
+        internal Party Team => party;
+        internal int Version => rosterVersion;
+        internal bool Reserved(int key) => settings.enabled && (key==settings.next || key==settings.previous);
+        internal Character Step(int delta)
+        {
             Scan();
             var current=Game.GetForegroundWindow();
             // Outside DOFUS, step from the last active character. With no
@@ -189,6 +196,7 @@ namespace DofusPocket
             var target=party.Step(origin,delta,!playing);
             if(target!=null) Focus(target);
             else Refresh(false);
+            return target;
         }
         void Focus(Character target)
         {

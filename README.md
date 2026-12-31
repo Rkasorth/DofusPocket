@@ -8,6 +8,28 @@ Extrais le ZIP complet et lance **DofusPocket.exe**. Laisse le dossier `app`, le
 
 La cible est Windows 11 x64 avec .NET Framework 4.8 et [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). L’exécutable est non signé. L’application ne requiert ni droits administrateur ni compte.
 
+## Télécommande mobile en Wi-Fi et en 5G
+
+La télécommande est facultative et désactivée à l’installation. Elle fonctionne dans le navigateur du téléphone. Le PC doit rester allumé et déverrouillé avec le widget et DOFUS ouverts. Vérifie les règles du jeu avant utilisation.
+
+### Première installation sur le PC
+
+1. Dans [Cloudflare One](https://one.dash.cloudflare.com/), active le code à usage unique par e-mail (One-time PIN) ou utilise ton fournisseur d’identité. Dans Access → Applications, ajoute une application auto-hébergée pour le sous-domaine choisi, par exemple `dofus.exemple.ch`, sur tous les chemins. Ajoute une règle Allow avec ton adresse e-mail exacte. Évite Bypass et Everyone.
+2. Dans Réseaux → Connecteurs → Cloudflare Tunnels, crée un tunnel dédié au PC. Sélectionne Windows 64 bits. Installe cloudflared puis exécute la commande d’installation du service fournie par Cloudflare dans un terminal administrateur sur ce PC. Garde son jeton secret. N’écrase aucun service existant.
+3. Ajoute une route d’application publiée au tunnel pour ce même sous-domaine, service HTTP vers `127.0.0.1:17861`. Conserve le Host d’origine. Dans les options Access de la route, active **Protect with Access** pour que cloudflared vérifie le jeton de cette application avant chaque requête. Si demandé, renseigne le nom d’équipe et l’AUD de l’application. N’ouvre aucun port entrant et ne configure aucun cache sur cette route. Vérifie en navigation privée que l’accès exige une authentification.
+4. Sur le widget, ouvre **Réglages → Télécommande mobile**. Entre le domaine seul, sans https ni barre finale, et la même adresse e-mail. Règle les touches selon tes raccourcis DOFUS. Les dix premières utilisent la rangée des chiffres par défaut. Les autres et la fin du tour sont désactivées. Les touches avec modificateur ne sont pas prises en charge. Au besoin, sélectionne les zones de la barre de sorts et du cœur avant l’association. Clique sur **Activer**.
+5. Ouvre le domaine en HTTPS sur le téléphone et connecte-toi à Access. Clique sur **Associer** sur le PC puis scanne le QR ou saisis les 12 chiffres dans le navigateur déjà connecté. Le code est valable deux minutes, pour une seule association et cinq essais. Si le navigateur du QR ne reprend pas ta connexion, utilise la saisie manuelle.
+
+### En jeu
+
+Les portraits suivent l’ordre du widget. Précédent et Suivant utilisent sa rotation et ses exclusions KO. Windows peut refuser le passage au premier plan. Dans ce cas, reviens dans DOFUS sur le PC. Un bouton de sort envoie une pression de touche au personnage actif. Ferme d’abord le chat et les menus, car une touche peut aussi y écrire. Vise et clique à la souris sur le PC. La fin du tour demande deux appuis. Un accusé d’envoi ne confirme pas le résultat en jeu.
+
+Le service cloudflared reste installé sur Windows. Le serveur écoute exclusivement sur 127.0.0.1 pendant l’exécution du widget après activation. Les noms, classes, états KO, raccourcis et éventuels aperçus transitent par Cloudflare vers le téléphone associé. Les aperçus peuvent inclure des fenêtres superposées. Retire-les dans les réglages pour interrompre leur envoi. **Arrêter** coupe le serveur et son démarrage automatique. La pause de lecture OCR laisse la télécommande active. Réappliquer, réassocier ou relancer le widget invalide la session. Le navigateur garde le jeton dans l’onglet et la session expire après 30 minutes sans requête.
+
+Si la page indique 502, vérifie le serveur local et la route. Pour une erreur 403, vérifie l’e-mail, le domaine et Access. Si la page ne se reconnecte pas, recharge-la pour renouveler l’accès.
+
+[Créer un tunnel](https://developers.cloudflare.com/tunnel/get-started/) · [Application Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) · [Validation du jeton](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/#access)
+
 ## Fenêtres et lisibilité
 
 ![Widget violet nuit avec le guide du donjon et les quêtes](docs/widget.png)
@@ -201,7 +223,7 @@ L’index de 3 877 équipements utilise les données de [DofusDude](https://dofu
 
 `python tools/index_recipes.py` reconstruit le catalogue des recettes à partir de [DofusDude 3.8.4.9](https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9) et vérifie chaque identifiant d’ingrédient.
 
-Le moteur Tesseract français est fourni localement. Les images des zones visibles passent en mémoire et ne sont ni archivées ni envoyées. La sélection d’une zone utilise temporairement une image de la fenêtre du jeu. Les autres fenêtres au-dessus du jeu peuvent apparaître dans les pixels. Le dernier résultat reste affiché quand DOFUS perd le focus. Seul le survol automatique utilise le pointeur et la molette. L’application n’accède ni à la mémoire du jeu ni à son trafic réseau.
+Le moteur Tesseract français est fourni localement. Les images des zones visibles passent en mémoire et ne sont pas archivées. Seuls les aperçus mobiles activés sont envoyés au téléphone. La sélection d’une zone utilise temporairement une image de la fenêtre du jeu. Les autres fenêtres au-dessus du jeu peuvent apparaître dans les pixels. Le dernier résultat reste affiché quand DOFUS perd le focus. Seul le survol automatique utilise le pointeur et la molette. L’application n’accède ni à la mémoire du jeu ni à son trafic réseau.
 
 Les préférences, le profil WebView2, le build cible et le ticket restent dans `%LOCALAPPDATA%\DofusPocket`. Le dernier texte OCR est conservé en mémoire pendant la session. Fermer le programme avant d’effacer le dossier de profil pour une remise à zéro.
 

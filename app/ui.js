@@ -25,7 +25,7 @@ function toast(text) {
   toastTimer=setTimeout(()=>$('toast').hidden=true,3100);
 }
 const settings={hare:false,hareAction:'aim',h:null,t:null,mini:false,transparent:false,opacity:80,autoUpdate:true,detectArchi:true,sound:true,soundVolume:70,pinned:true,auto:true,detectKo:true,d:null,q:null,a:null,i:null,c:null,list:[],goal:Gear.blank(),bookUrl:"",huzName:""};
-Object.assign(settings,{monitorTrade:true,monitorRecipe:true,monitorLoot:true});
+Object.assign(settings,{mobileOn:false,mobileHost:"",mobileEmail:"",mobileKeys:[],s:null,v:null,monitorTrade:true,monitorRecipe:true,monitorLoot:true});
 try {
   const saved=JSON.parse(localStorage.getItem(Store));
   if(saved && Array.isArray(saved.list)) {
@@ -309,7 +309,7 @@ function calibrate(key) {
   Combat.restart();
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
-    ({d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
+    ({s:'la barre de sorts.',v:'le cœur avec les PA et PM.',d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
       h:'les chiffres du cœur, pourcentage ou les deux lignes de PV, sans le contour.',
       t:'l’intérieur jaune du bouton Fin de tour, texte compris.',
       c:'les lignes du journal de combat, du début des pseudos à la fin des messages.',
@@ -330,6 +330,7 @@ function finishPick(msg) {
     toast(settings.auto?'Zone enregistrée. Reviens dans le jeu.':'Zone enregistrée. Détection en pause.');
   } else if (msg.reason==='timeout') toast('DOFUS n’a pas été activé dans les 30 secondes.');
   drawSettings();drawLive();later(350);Combat.restart();
+  if(['s','v'].includes(msg.kind)) Mobile.afterPick();
 }
 for(const btn of all('[data-pick]')) btn.onclick=()=>calibrate(btn.dataset.pick);
 $('cancelPick').onclick=()=>{send('cancel');finishPick({});};
@@ -347,6 +348,7 @@ function switchGame(next) {
   return true;
 }
 async function onHost(msg) {
+  if(msg.type==='mobile') return Mobile.status(msg);
   if(msg.type==='updateState') return Panels.updateState(msg);
   if(msg.type==='archiFrame') return Alerts.frame(msg);
   if(msg.type==='requirements') return Errands.received(msg);
@@ -453,7 +455,7 @@ document.addEventListener('keydown',e=>{
 async function start() {
   Harebourg.init();Vault.init();Session.init();Errands.init();Stuff.init();show('guides'); pin(settings.pinned);drawSettings();drawList();
   if(host) host.addEventListener('message',e=>onHost(e.data));
-  Team.init();Panels.init();Alerts.init();
+  Team.init();Panels.init();Alerts.init();Mobile.init();
   try {
     const data=await (await fetch('guides.json')).json();
     guides=Pocket.catalogue(data).concat(Adventure.eggs);

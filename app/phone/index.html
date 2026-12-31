@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171128">
+<title>DofusPocket · Télécommande</title>
+<link rel="stylesheet" href="/phone.css">
+<script defer src="/phone.js"></script>
+</head>
+<body>
+<header><b><span>◆</span> DofusPocket</b><button id="leave" hidden>Déconnecter</button></header>
+<p id="status" role="status">Connexion…</p>
+<section id="login">
+<small>TÉLÉCOMMANDE</small><h1>Associer ce téléphone</h1>
+<p>Sur le PC, ouvre Réglages › Télécommande mobile › Associer.</p>
+<label for="pin">Code à 12 chiffres</label>
+<input id="pin" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="0000 0000 0000">
+<button id="join">Se connecter</button>
+</section>
+<main hidden>
+<small>ÉQUIPE</small><div id="team"></div>
+<div id="switch"><button id="prev">‹ Précédent</button><button id="next">Suivant ›</button></div>
+<section>
+<small>PERSONNAGE ACTIF</small><h1 id="name"></h1>
+<img id="life" hidden alt="PV, PA et PM"><img id="bar" hidden alt="Barre de sorts">
+<div id="slots"></div>
+<button id="end" hidden>Fin de tour</button>
+<p>Choisis ton sort ici, puis vise et clique sur le PC. Ferme le chat du jeu avant de jouer.</p>
+</section>
+</main>
+</body></html>

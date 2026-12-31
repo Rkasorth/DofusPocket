@@ -19,3 +19,4 @@ const data = fs.readFileSync('node_modules/@tesseract.js-data/fra/4.0.0_best_int
 fs.writeFileSync(path.join(out, 'fra.traineddata'), zlib.gunzipSync(data));
 fs.copyFileSync('node_modules/tesseract.js/LICENSE.md', path.join(out,'LICENSE-Tesseract.js.md'));
 fs.copyFileSync('node_modules/tesseract.js-core/LICENSE', path.join(out,'LICENSE-Tesseract-core.txt'));
+fs.copyFileSync('node_modules/qrcode-generator/dist/qrcode.js', path.join(out,'qrcode.js'));

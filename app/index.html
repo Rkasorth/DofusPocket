@@ -43,6 +43,8 @@
 <script defer src="windows.js"></script>
 <script defer src="sightings.js"></script>
 <script defer src="alerts.js"></script>
+<script defer src="vendor/qrcode.js"></script>
+<script defer src="mobile.js"></script>
 <script defer src="ui.js"></script>
 </head>
 <body>
@@ -321,6 +323,7 @@
   </section>
   <section id="config" hidden class="scroll">
     <div class="row config-title"><button id="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Réglages</h2></div>
+    <button id="phoneOpen">Télécommande mobile <span id="phoneBadge">›</span></button>
     <label class="row pref">Toujours au premier plan<input type="checkbox" id="onTop"></label>
     <label class="row pref">Détection automatique<input type="checkbox" id="detect"></label>
     <h3>Combat</h3>
@@ -370,6 +373,19 @@
   <button id="toggle" aria-label="Mettre en pause"></button>
   <div id="grip" title="Redimensionner"></div>
 </footer>
+<dialog id="phoneBox" aria-labelledby="phoneTitle">
+  <div class="row"><h2 id="phoneTitle">Télécommande mobile</h2><button id="phoneClose" aria-label="Fermer">✕</button></div>
+  <p id="phoneNote" role="status">Serveur arrêté</p>
+  <div id="phonePair" hidden><img alt="Code d’association"><strong></strong><small>Sur ton téléphone, ouvre le domaine et connecte-toi à Cloudflare Access avant de scanner ou de saisir le code.</small></div>
+  <div class="row"><button id="phoneStart">Activer</button><button id="phoneQR" hidden>Associer</button><button id="phoneStop" hidden>Arrêter</button></div>
+  <p>Le serveur redémarre avec le widget. Arrêter ou réassocier déconnecte le téléphone.</p>
+  <label>Domaine du tunnel<input id="phoneHost" placeholder="dofus.exemple.ch" autocomplete="off"></label>
+  <label>E-mail autorisé par Cloudflare Access<input id="phoneEmail" type="email" autocomplete="off"></label>
+  <details><summary>Configurer Cloudflare sur ce PC</summary><p>Dans Cloudflare One, protège ce domaine avec Access, application auto-hébergée et ton e-mail seul. Crée un tunnel dédié à ce PC, installe son service Windows puis publie la route vers http://127.0.0.1:17861 avec « Protect with Access ». Guide dans LIRE-MOI.txt.</p></details>
+  <details><summary>Touches des sorts et fin de tour</summary><p>Choisis les mêmes touches que dans DOFUS, sans modificateur. Les chiffres correspondent à la rangée du haut. Cible avec la souris du PC et ferme le chat avant de jouer.</p><div id="phoneKeys"></div></details>
+  <details><summary>Aperçus du jeu · facultatif</summary><p>Les zones choisies de l’écran sont envoyées au téléphone, y compris toute fenêtre qui les recouvre. Recalibre si tu déplaces ton interface.</p>
+    <button id="phoneBar">Barre de sorts</button> <button id="phoneLife">PV, PA et PM</button> <button id="phoneClear">Retirer</button></details>
+</dialog>
 <dialog id="errandBox" class="vault" aria-labelledby="errandName">
   <div class="vbar"><h2 id="errandName"></h2><button id="closeErrand" aria-label="Fermer">✕</button></div>
   <div id="errandBody" class="vbody"></div>

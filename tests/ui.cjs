@@ -151,6 +151,14 @@ const server=require('node:http').createServer((req,res)=>{
     await $('settings').click();
     assert.match(await $('setQ').textContent(),/Personnalisée/);
     await shot('settings');
+    await $("phoneOpen").click();
+    await $("phoneHost").fill("dofus.example.org");
+    await $("phoneEmail").fill("me@example.org");
+    await $("phoneStart").click();
+    assert.equal((await bridge("mobile")).keys.length,25);
+    await page.evaluate(()=>Mobile.status({running:true,note:"Code",code:"000012345678"}));
+    assert.match(await page.locator("#phonePair img").getAttribute("src"),/^data:image/);
+    await $("phoneStop").click();await $("phoneClose").click();
     await $('reset').click();
     await $('detect').check();
     await page.waitForFunction(()=>sent.some(x=>x.type==='scan'));

@@ -47,6 +47,7 @@ namespace DofusPocket
         public int step { get; set; }
         public int index { get; set; }
         public bool up { get; set; }
+        public int[] keys { get; set; }
         public string target { get; set; }
         public bool resetStock { get; set; }
         public bool armed { get; set; }
@@ -114,6 +115,7 @@ namespace DofusPocket
             };
             Load += Init;
             FormClosing += (s,e) => {
+                mobile?.Dispose(); mobile=null;
                 StopHover();
                 pickerTimer.Stop();
                 StopHint(true);hint?.Dispose();spellTimer.Dispose();
@@ -377,6 +379,7 @@ namespace DofusPocket
                         rotation=new Rotation(this,home,Send);
                         rotation.Refresh(true);
                         foreground.Start(); break;
+                    case "mobile": MobileConfigure(msg); break;
                     case "move": rotation?.Move(msg.arg,msg.target); break;
                     case "focus": rotation?.Select(msg.arg); break;
                     case "closeGames": rotation?.CloseGames(msg.seq); break;
@@ -407,7 +410,7 @@ namespace DofusPocket
                         break;
                     case "pick":
                         if(msg.arg!="d" && msg.arg!="q" && msg.arg!="i" && msg.arg!="a" && msg.arg!="c" &&
-                            msg.arg!="h" && msg.arg!="t") return;
+                            msg.arg!="s" && msg.arg!="v" && msg.arg!="h" && msg.arg!="t") return;
                         pending=msg.arg; until=DateTime.UtcNow.AddSeconds(30);
                         pickerTimer.Start(); break;
                     case "cancel": pickerTimer.Stop(); pending=null; break;

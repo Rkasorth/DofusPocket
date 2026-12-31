@@ -16,6 +16,7 @@ namespace DofusPocket
         static int Main()
         {
             Application.EnableVisualStyles();
+            MobileSmoke.Run();
             Application.SetCompatibleTextRenderingDefault(false);
             var result=1;
             var profile=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid().ToString());

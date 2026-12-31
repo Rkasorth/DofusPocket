@@ -1,6 +1,6 @@
 {
   "name": "dofuspocket",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "private": true,
   "description": "Compagnon de bureau pour DOFUS",
   "scripts": {
@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@tesseract.js-data/fra": "1.0.0",
+    "qrcode-generator": "2.0.4",
     "tesseract.js": "6.0.1"
   },
   "devDependencies": {
