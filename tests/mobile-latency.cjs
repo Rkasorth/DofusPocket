@@ -69,6 +69,12 @@ const assert=require('node:assert/strict');
     assert.deepEqual(sent.splice(0),[['/paste',1]]);
     await block('/state');await tap('#copy');active=1;await unblock();
     assert.deepEqual(sent,[]);
+    await block('/state');await tap('#end');await tap('#end');await unblock();
+    assert.deepEqual(sent.splice(0),[['/slot/24',1]]);
+    await block('/next');await tap('#end');await unblock();
+    assert.deepEqual(sent.splice(0),[['/next',1]]);
+    await block('/state');await tap('#end');active=1;await unblock();
+    assert.deepEqual(sent,[]);
     for(let i=0;i<24;i++){
       await tap('#slots button[data-slot="'+i+'"]');await idle();
     }

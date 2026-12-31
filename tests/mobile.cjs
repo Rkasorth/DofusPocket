@@ -42,12 +42,12 @@ const assert=require('node:assert/strict');
     assert.equal(await eleventh.locator('img').evaluate(e=>e.naturalWidth),96);
     await p.tap('#slots button');
     await p.waitForFunction(()=>!busy);
-    await p.tap('#end');assert.deepEqual(actions,['/slot/10','/slot/0']);
     await p.tap('#end');await p.waitForFunction(()=>!busy);
+    assert.deepEqual(actions,['/slot/10','/slot/0','/slot/24']);
     await p.tap('#team button:last-child');
     await p.waitForSelector('#slots button:disabled');
     assert.deepEqual(actions,['/slot/10','/slot/0','/slot/24','/focus/11']);
     assert.equal(await p.locator('#slots img:visible').count(),0);
-    console.log('Association, sort, confirmation, personnage KO OK');
+    console.log('Association, sort, fin de tour en un appui, personnage KO OK');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

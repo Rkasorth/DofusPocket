@@ -51,7 +51,7 @@ const fs=require('node:fs');
   const tap=async selector=>{await p.waitForFunction(()=>!busy);await p.tap(selector);await p.waitForFunction(()=>!busy);};
   await tap('#paste');await tap('#copy');await tap('#enter');
   await tap('#quests');await tap('#escape');await tap('#team button:nth-child(3)');
-  await tap('#slots button:last-child');await tap('#end');await tap('#end');
+  await tap('#slots button:last-child');await tap('#end');
   await tap('#next');await tap('#prev');
   assert.deepEqual(actions,['/paste','/copy','/enter','/quests','/escape','/focus/3','/slot/23','/slot/24','/next','/prev']);
  }finally{await browser.close();}

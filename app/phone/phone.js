@@ -5,7 +5,7 @@ let icons=null,revision='';
 const commands=[];
 const editing=['paste','copy','enter'];
 let running='',epoch=0,resume=false;
-let token=sessionStorage.getItem('pocket'),ticket='',busy=false,timer,notice=0,roster='',layout='',current='',confirmUntil=0;
+let token=sessionStorage.getItem('pocket'),ticket='',busy=false,timer,notice=0,roster='',layout='',current='';
 const fragment=location.hash.slice(1);
 history.replaceState(null,'','/');
 function message(text){$('status').textContent=text;notice=Date.now()+2700;}
@@ -20,7 +20,7 @@ async function request(path,secret,proof=''){
   }finally{clearTimeout(timeout);}
 }
 function lock(){
-  clearTimeout(timer);ticket='';commands.length=0;confirmUntil=0;epoch++;
+  clearTimeout(timer);ticket='';commands.length=0;epoch++;
   main.hidden=true;$('editing').hidden=true;
   $('life').removeAttribute('src');
   icons=null;revision='';
@@ -51,7 +51,7 @@ function render(s){
   }
   for(const b of $('team').children)b.setAttribute('aria-pressed',String(b.dataset.id===s.active));
   const a=s.members.find(c=>c.id===s.active),inactive=!a?.name||a.ko;
-  if(current!==s.active){current=s.active;confirmUntil=0;icons=null;revision='';}
+  if(current!==s.active){current=s.active;icons=null;revision='';}
   $('name').textContent=a?.name || (s.members.length?'Choisis un personnage':'Ouvre DOFUS sur le PC');
   $('life').hidden=!s.life;
   if(s.life)$('life').src='data:image/png;base64,'+s.life;
@@ -88,7 +88,6 @@ function render(s){
   $('editing').hidden=false;
   $('next').disabled=$('prev').disabled=!s.members.length;
   $('end').hidden=!s.keys[24];$('end').disabled=inactive;
-  $('end').textContent=Date.now()<confirmUntil?'Confirmer la fin du tour':'Fin de tour';
   const opening=main.hidden;
   $('login').hidden=true;main.hidden=$('leave').hidden=false;
   if(opening)menuLayout();
@@ -142,7 +141,7 @@ async function sync(){
         commands.length=0;message('Commande annulée. Vérifie le personnage actif.');
       }else{
         running=command.path;
-        const proof=ticket;ticket='';confirmUntil=0;
+        const proof=ticket;ticket='';
         const result=await request(running,token,proof);
         if(generation!==epoch)return;
         if(!result)return leave();
@@ -186,7 +185,6 @@ function act(path){
     message('Attends la confirmation de la commande.');return;
   }
   if(commands.length>=4){message('Patiente un instant.');return;}
-  confirmUntil=0;
   commands.push({path,owner:current,keys:layout,team:roster,afterSwitch,
     until:performance.now()+(spell?950:2200)});
   if(!spell)message('Changement de fenêtre…');
@@ -209,12 +207,8 @@ for(const id of editing)$(id).onclick=()=>act(id);
 $('quests').onclick=()=>act('quests');
 $('escape').onclick=()=>act('escape');
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');
-$('end').onclick=()=>{
-  if(switching())return message('Attends la confirmation du personnage.');
-  if(Date.now()<confirmUntil)act('slot/24');
-  else{confirmUntil=Date.now()+3000;$('end').textContent='Confirmer la fin du tour';}
-};
-document.addEventListener('visibilitychange',()=>{lock();confirmUntil=0;if(!document.hidden){resume=busy;sync();}});
+$('end').onclick=()=>act('slot/24');
+document.addEventListener('visibilitychange',()=>{lock();if(!document.hidden){resume=busy;sync();}});
 if(/^\d{12}$/.test(fragment)){$('pin').value=fragment;$('join').click();}
 else if(token){$('login').hidden=true;sync();}
 else leave();
