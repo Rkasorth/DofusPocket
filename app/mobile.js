@@ -1,7 +1,7 @@
 'use strict';
 const Mobile=(()=>{
-  let timer;
-  const inputs=()=>Array.from($('phoneKeys').querySelectorAll('select'));
+  let timer,editing=null;
+  const inputs=()=>Array.from($('phoneKeys').querySelectorAll('button'));
   function clear(){
     clearTimeout(timer);
     $('phonePair').hidden=true;
@@ -35,16 +35,62 @@ const Mobile=(()=>{
       timer=setTimeout(()=>{clear();$('phoneNote').textContent='Code expiré. Clique sur Associer.';},120000);
     }
   }
+  function draw(b){
+    b.lastChild.textContent=+b.value?Team.keyLabel(+b.value):'—';
+    b.classList.remove('listening');
+  }
+  function cancel(){
+    if(!editing)return;
+    draw(editing);editing=null;
+    $('phoneKeyNote').textContent='';
+    send('binding','off');
+  }
+  function capture(e){
+    if(!editing)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(e.repeat)return;
+    if(e.key==='Escape'){cancel();return;}
+    if(['Control','Shift','Alt','AltGraph'].includes(e.key))return;
+    const key=e.keyCode,mods=(e.altKey?256:0)|(e.ctrlKey?512:0)|(e.shiftKey?1024:0);
+    const chord=key===46&&!mods?0:key|mods;
+    const note=$('phoneKeyNote');
+    if(e.metaKey || (chord && !(key===32 || key>=48&&key<=57 || key>=65&&key<=90 ||
+       key>=96&&key<=105 || key>=112&&key<=123)) || (e.altKey&&key===115)){
+      note.textContent='Touche indisponible. Essaie une autre combinaison.';return;
+    }
+    if(chord && Team.reserved(chord)){note.textContent='Raccourci réservé à la rotation.';return;}
+    if(chord && inputs().some(b=>b!==editing && +b.value===chord)){
+      note.textContent='Déjà attribué à un autre emplacement.';return;
+    }
+    editing.value=chord;
+    settings.mobileKeys=inputs().map(b=>Number(b.value));save();
+    if(settings.mobileOn)send('mobileKeys',null,{keys:settings.mobileKeys});
+    cancel();
+    note.textContent=chord?'Raccourci enregistré':'Raccourci effacé';
+  }
   function init(){
     $('phoneHost').value=settings.mobileHost;$('phoneEmail').value=settings.mobileEmail;
-    const options=[0,32,...Array.from('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>c.charCodeAt(0)),...Array.from({length:12},(_,i)=>112+i)];
     for(let i=0;i<25;i++){
-      const label=el('label','',i===24?'Fin de tour':String(i+1)),select=el('select');
-      for(const k of options) select.add(new Option(!k?'—':k===32?'Espace':k>=112?'F'+(k-111):String.fromCharCode(k),k));
-      select.value=settings.mobileKeys[i]??(i<10?'1234567890'.charCodeAt(i):0);
-      label.append(select);$('phoneKeys').append(label);
+      const b=el('button');
+      b.type='button';
+      b.append(el('small','',i===24?'Fin de tour':String(i+1)),el('span'));
+      b.value=settings.mobileKeys[i]??(i<10?'1234567890'.charCodeAt(i):0);
+      b.onclick=()=>{
+        cancel();
+        editing=b;
+        send('binding','on');
+        b.classList.add('listening');
+        b.lastChild.textContent='…';
+        b.focus();
+        $('phoneKeyNote').textContent='Tape le raccourci · Échap pour annuler';
+      };
+      b.onblur=()=>{if(editing===b)cancel();};
+      draw(b);
+      $('phoneKeys').append(b);
     }
-    $('phoneBox').onclose=clear;
+    document.addEventListener('keydown',capture,true);
+    window.addEventListener('blur',cancel);
+    $('phoneBox').onclose=()=>{cancel();clear();};
     $('phoneOpen').onclick=()=>$('phoneBox').showModal();
     $('phoneClose').onclick=()=>$('phoneBox').close();
     $('phoneStart').onclick=()=>apply(true);
@@ -53,7 +99,7 @@ const Mobile=(()=>{
     for(const [id,key] of [['phoneBar','s'],['phoneLife','v']]) $(id).onclick=()=>{
       if(host){$('phoneBox').close();calibrate(key);}
     };
-    $('phoneClear').onclick=()=>{settings.s=settings.v=null;save();if(settings.mobileOn)apply(true);};
+    $('phoneClear').onclick=()=>{settings.s=settings.v=null;save();send('clearSpellIcons');if(settings.mobileOn)apply(true);};
     if(settings.mobileOn)apply(true);
   }
   function afterPick(){

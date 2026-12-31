@@ -248,7 +248,7 @@ namespace DofusPocket
         {
             screen=shot;
             instruction=(kind=="d" ? "Encadre le nom du donjon" :
-                         kind=="s" ? "Encadre la barre de sorts" :
+                         kind=="s" ? "Encadre les 12 × 2 sorts sans titre ni boutons de page" :
                          kind=="v" ? "Encadre les PV, PA et PM" :
                          kind=="a" ? "Encadre le nom du Dofus sur la fiche" :
                          kind=="c" ? "Encadre les lignes du journal de combat" :

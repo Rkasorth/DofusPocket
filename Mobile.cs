@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -27,8 +28,7 @@ namespace DofusPocket
             }
             string note="Vérifie le domaine, l’adresse Access et les touches.";
             if(Regex.IsMatch(cfg.target??"",@"^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$") &&
-                Regex.IsMatch(cfg.arg??"",@"^[^\s@]+@[^\s@]+\.[^\s@]+$") && cfg.keys?.Length==25 &&
-                cfg.keys.All(k=>k==0 || k==32 || k>=48 && k<=57 || k>=65 && k<=90 || k>=112 && k<=123)) {
+                Regex.IsMatch(cfg.arg??"",@"^[^\s@]+@[^\s@]+\.[^\s@]+$") && ValidKeys(cfg.keys)) {
                 try {
                     mobileConfig=cfg;
                     phone=new MobileSession();
@@ -50,8 +50,12 @@ namespace DofusPocket
             if((long)crop.Width*crop.Height>800000) return null;
             try {
                 using(var image=Game.Copy(window,crop,Covers()))
-                using(var small=new Bitmap(image,Math.Min(900,image.Width),Math.Min(210,image.Height)))
-                    return Game.Encode(small);
+                {
+                    var scale=Math.Min(1.0,Math.Min(900.0/image.Width,210.0/image.Height));
+                    if(scale==1.0)return Game.Encode(image);
+                    using(var small=new Bitmap(image,Math.Max(1,(int)(scale*image.Width)),Math.Max(1,(int)(scale*image.Height))))
+                        return Game.Encode(small);
+                }
             } catch(InvalidOperationException) {return null;}
         }
 
@@ -76,15 +80,23 @@ namespace DofusPocket
                     bar=Preview(mobileConfig.i,fg,area,.60);
                     life=Preview(mobileConfig.h,fg,area,.22);
                 }
-                return new {members,active=active?.id,keys=mobileConfig.keys,bar,life,ticket=phone.Issue(context)};
+                var icons=mobileConfig.i==null ? null : ReadIcons(active,bar);
+                return new {members,active=active?.id,keys=mobileConfig.keys,bar,life,icons,
+                    stored=icons!=null && atlas!=null,canStore=bar!=null && candidate!=null,ticket=phone.Issue(context)};
             }
             if(!phone.Consume(ticket,context)) return new {error="Équipe ou fenêtre modifiée. Réessaie."};
             if(hover!=null || pending!=null || Interrupted() || Pressed(91) || Pressed(92))
                 return new {error="Scan ou saisie en cours sur le PC."};
+            if(path=="/icons") {
+                // Save exactly the frame associated with this single-use ticket.
+                if(mobileConfig.i==null || candidateOwner!=IconOwner(active) || !StoreIcons(candidateOwner,candidate))
+                    return new {error="Impossible d’enregistrer la barre. Vérifie la zone sur le PC."};
+                return new {ok=true};
+            }
             if(path.StartsWith("/slot/")) {
                 int index=int.Parse(path.Substring(6));
                 int key=index<25?mobileConfig.keys[index]:0;
-                if(key==0 || rotation.Reserved(key) || Pressed(key) || active==null || active.ko ||
+                if(key==0 || rotation.Reserved(key) || Pressed(key&255) || active==null || active.ko ||
                     string.IsNullOrEmpty(active.name) || !Game.Active(out var hwnd,out _) || hwnd!=fg || !Tap(fg,key))
                     return new {error="Touche indisponible ou DOFUS inactif."};
                 return new {ok=true};
@@ -101,7 +113,7 @@ namespace DofusPocket
         }
 
         [StructLayout(LayoutKind.Explicit,Size=40)]
-        struct Stroke
+        internal struct Stroke
         {
             [FieldOffset(0)] public uint type;
             [FieldOffset(8)] public ushort key;
@@ -112,14 +124,36 @@ namespace DofusPocket
         static extern uint SendStrokes(uint count,Stroke[] data,int size);
         [DllImport("user32.dll",EntryPoint="MapVirtualKeyW")]
         static extern uint ScanCode(uint key,uint mode);
+        internal static bool ValidChord(int chord)
+        {
+            var key=chord&255;
+            return chord>=0 && chord<2048 && !((chord&256)!=0 && key==115) &&
+                (key==32 || key>=48 && key<=57 || key>=65 && key<=90 ||
+                 key>=96 && key<=105 || key>=112 && key<=123);
+        }
+        static bool ValidKeys(int[] keys)=>keys?.Length==25 && keys.All(k=>k==0 || ValidChord(k));
+
+        internal static Stroke[] Sequence(int chord)
+        {
+            if(!ValidChord(chord)) return Array.Empty<Stroke>();
+            var keys=new List<int>();
+            if((chord&512)!=0) keys.Add(17);
+            if((chord&256)!=0) keys.Add(18);
+            if((chord&1024)!=0) keys.Add(16);
+            keys.Add(chord&255);
+            var down=keys.Select(key=>new Stroke{type=1,key=(ushort)key,scan=(ushort)ScanCode((uint)key,0)}).ToArray();
+            return down.Concat(down.Reverse().Select(x=>{x.flags=2;return x;})).ToArray();
+        }
         static bool Tap(IntPtr game,int key)
         {
-            var down=new Stroke{type=1,key=(ushort)key,scan=(ushort)ScanCode((uint)key,0)};
-            var up=down;up.flags=2;
-            if(Game.GetForegroundWindow()!=game) return false;
-            var sent=SendStrokes(2,new[]{down,up},40);
-            if(sent==1) SendStrokes(1,new[]{up},40);
-            return sent==2;
+            var seq=Sequence(key);
+            if(seq.Length==0 || Interrupted() || Game.GetForegroundWindow()!=game) return false;
+            int sent=(int)SendStrokes((uint)seq.Length,seq,40);
+            if(sent==seq.Length)return true;
+            // Release only the keys whose down events were actually delivered.
+            int held=Math.Min(sent,seq.Length-sent);
+            if(held>0) SendStrokes((uint)held,seq.Skip(seq.Length-held).ToArray(),40);
+            return false;
         }
     }
 }

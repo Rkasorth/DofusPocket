@@ -156,6 +156,18 @@ const server=require('node:http').createServer((req,res)=>{
     await $("phoneEmail").fill("me@example.org");
     await $("phoneStart").click();
     assert.equal((await bridge("mobile")).keys.length,25);
+    await page.locator('#phoneBox details').nth(1).locator('summary').click();
+    const slot11=page.locator('#phoneKeys button').nth(10);
+    await slot11.click();await page.keyboard.press('Control+1');
+    assert.equal((await bridge('mobileKeys')).keys[10],561);
+    assert.equal(await slot11.locator('span').textContent(),'Ctrl + 1');
+    await slot11.click();await page.keyboard.press('Escape');
+    assert.equal(await slot11.locator('span').textContent(),'Ctrl + 1');
+    assert(await $('phoneBox').isVisible());
+    await slot11.click();await page.keyboard.press('Shift+Control+2');
+    assert.equal((await bridge('mobileKeys')).keys[10],1586);
+    await slot11.click();await page.keyboard.press('Delete');
+    assert.equal((await bridge('mobileKeys')).keys[10],0);
     await page.evaluate(()=>Mobile.status({running:true,note:"Code",code:"000012345678"}));
     assert.match(await page.locator("#phonePair img").getAttribute("src"),/^data:image/);
     await $("phoneStop").click();await $("phoneClose").click();

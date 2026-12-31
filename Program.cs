@@ -380,6 +380,13 @@ namespace DofusPocket
                         rotation.Refresh(true);
                         foreground.Start(); break;
                     case "mobile": MobileConfigure(msg); break;
+                    case "mobileKeys":
+                        if(mobile!=null && ValidKeys(msg.keys)) {
+                            mobileConfig.keys=msg.keys;
+                            phone.Issue("keys changed");
+                        }
+                        break;
+                    case "clearSpellIcons": ClearSpellIcons(); break;
                     case "move": rotation?.Move(msg.arg,msg.target); break;
                     case "focus": rotation?.Select(msg.arg); break;
                     case "closeGames": rotation?.CloseGames(msg.seq); break;

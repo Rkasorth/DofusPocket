@@ -26,3 +26,15 @@ input{text-align:center;letter-spacing:2px;font-size:20px;background:#171128}
 #slots button{font-size:18px;padding:6px 0}
 #slots small{display:block;font-size:10px;letter-spacing:0}
 #end{color:#ffda92}
+#slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+#slots button{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:52px;gap:3px;font-size:13px}
+#slots img{position:absolute;width:1200%;height:200%;max-width:none;pointer-events:none;z-index:-1}
+#slots .illustrated{justify-content:space-between;align-items:flex-start;padding:0;border-color:#906acc}
+#slots span{font-size:clamp(10px,3vw,13px);overflow-wrap:anywhere;max-width:100%}
+#slots .illustrated span,#slots .illustrated small{background:#120c24dc;color:white;padding:2px 4px}
+#slots .illustrated small{border-bottom-right-radius:7px}
+#slots .illustrated span{width:100%;line-height:1.2}
+#slots button:active{filter:brightness(1.35)}
+#iconTools{margin-top:10px;display:flex;justify-content:space-between;align-items:center;color:#c4b9d9;font-size:12px;gap:5px}
+#remember{font-size:12px;min-height:40px;padding:0 10px}
+@media(min-width:440px){#slots{grid-template-columns:repeat(6,minmax(0,1fr))}}

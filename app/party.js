@@ -278,5 +278,5 @@ const Team=(()=>{
     document.addEventListener('keydown',capture,true);
     draw();send('party');
   }
-  return {init,handle};
+  return {init,handle,keyLabel,reserved:key=>team.enabled && (key===team.previous || key===team.next)};
 })();

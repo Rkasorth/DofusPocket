@@ -178,6 +178,8 @@ footer .status{flex:none}
 #phonePair img{display:block;margin:auto;width:154px;image-rendering:pixelated}
 #phonePair strong{display:block;letter-spacing:2px;color:var(--gold);font-size:19px}
 #phoneKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#phoneKeys label{display:flex;justify-content:space-between;align-items:center}
-#phoneKeys select{width:64px;padding:3px}
-#phoneKeys label:last-child{grid-column:span 2}
+#phoneKeys button{display:flex;align-items:center;gap:4px;flex-direction:column;height:auto;min-height:50px;white-space:normal;font-size:12px;background:var(--field)}
+#phoneKeys button:last-child{grid-column:span 3}
+#phoneKeys small{color:var(--accent);font-weight:700}
+#phoneKeys button.listening{background:var(--selected);outline:2px solid var(--gold)}
+#phoneKeyNote{position:sticky;top:0;color:var(--gold);background:var(--panel);padding:5px 0;font-size:12px;z-index:1}

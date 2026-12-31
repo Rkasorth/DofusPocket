@@ -309,7 +309,7 @@ function calibrate(key) {
   Combat.restart();
   cancelScan();
   $('chooseText').textContent='Clique dans le jeu, puis encadre '+
-    ({s:'la barre de sorts.',v:'le cœur avec les PA et PM.',d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
+    ({s:'les deux rangées de 12 sorts, sans le titre ni les boutons de page.',v:'le cœur avec les PA et PM.',d:'le nom du donjon, sans les coordonnées.',q:'les titres du suivi ou le titre du journal de quêtes.',
       h:'les chiffres du cœur, pourcentage ou les deux lignes de PV, sans le contour.',
       t:'l’intérieur jaune du bouton Fin de tour, texte compris.',
       c:'les lignes du journal de combat, du début des pseudos à la fin des messages.',

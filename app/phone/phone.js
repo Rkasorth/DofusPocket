@@ -28,6 +28,11 @@ function button(container,label,path){
   const b=document.createElement('button');
   b.textContent=label;b.onclick=()=>act(path);container.append(b);return b;
 }
+function shortcut(chord){
+  const k=chord&255;
+  const key=k===32?'Esp':k>=112?'F'+(k-111):k>=96?'Pavé '+(k-96):String.fromCharCode(k);
+  return [chord&512?'Ctrl':'',chord&256?'Alt':'',chord&1024?'Maj':'',key].filter(Boolean).join('+');
+}
 function render(s){
   const signature=JSON.stringify(s.members);
   if(signature!==roster){
@@ -51,11 +56,28 @@ function render(s){
     layout=String(s.keys);$('slots').replaceChildren();
     s.keys.slice(0,24).forEach((k,i)=>{
       if(!k)return;
-      const b=button($('slots'),k===32?'Esp':k>=112?'F'+(k-111):String.fromCharCode(k),'slot/'+i);
+      const b=button($('slots'),'','slot/'+i);
+      const img=new Image();img.alt='';img.hidden=true;
+      img.style.left=(-100*(i%12))+'%';img.style.top=(-100*Math.floor(i/12))+'%';
+      const key=document.createElement('span');key.textContent=shortcut(k);
+      b.setAttribute('aria-label','Sort '+(i+1)+' · '+shortcut(k));
+      b.append(img,key);
       const n=document.createElement('small');n.textContent='Sort '+(i+1);b.prepend(n);
     });
   }
-  for(const b of $('slots').children)b.disabled=inactive;
+  for(const b of $('slots').children){
+    b.disabled=inactive;
+    const img=b.querySelector('img');
+    img.hidden=!a?.name || !s.icons;
+    if(img.hidden)img.removeAttribute('src');
+    else if(img.src!=='data:image/png;base64,'+s.icons)img.src='data:image/png;base64,'+s.icons;
+    b.classList.toggle('illustrated',!img.hidden);
+  }
+  $('iconTools').hidden=!a?.name;
+  $('remember').hidden=!s.canStore;
+  $('remember').textContent=s.stored?'Actualiser':'Mémoriser';
+  $('iconNote').textContent=s.stored?'Icônes mémorisées':s.canStore?'Barre en direct':'Cadre les 12 × 2 sorts sur le PC';
+
   $('next').disabled=$('prev').disabled=!s.members.length;
   $('end').hidden=!s.keys[24];$('end').disabled=inactive;
   $('end').textContent=Date.now()<confirmUntil?'Confirmer la fin du tour':'Fin de tour';
@@ -71,7 +93,7 @@ async function sync(action){
       const proof=ticket;ticket='';confirmUntil=0;
       const result=await request(action,token,proof);
       if(!result)return leave();
-      message(result.error|| (action.startsWith('slot/')?'Touche envoyée':'Fenêtre activée'));
+      message(result.error|| (action==='icons'?'Icônes enregistrées':action.startsWith('slot/')?'Touche envoyée':'Fenêtre activée'));
     }
     const state=await request('state',token);
     if(!state)return leave();
@@ -100,6 +122,7 @@ $('join').onclick=async()=>{
   finally{$('join').disabled=false;}
 };
 $('leave').onclick=()=>{leave();location.reload();};
+$('remember').onclick=()=>act('icons');
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');
 $('end').onclick=()=>{
   if(Date.now()<confirmUntil)act('slot/24');
