@@ -41,19 +41,40 @@ namespace DofusPocket
                 Check(strokes[0].flags==8 && strokes[1].flags==10);
             }
             Check(Widget.Sequence(512|4096|13).Select(x=>(int)x.flags).SequenceEqual(new[]{0,8,10,2}));
-            using(var grid=new Bitmap(576,96)) {
+            var panda=new Character((IntPtr)10,"Un-Perso - Pandawa - 3.8 - Release");
+            Check(panda.breed==12 && Widget.IconOwner(panda)!=first);
+            var expected=new[]{2,6,3,14,21,0,0,0,0,0,0,0,0,14,0,0,0,0,0,0,0,0,0,6};
+            using(var grid=new Bitmap(480,80)) {
                 var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","spells.idx");
-                var packed=Convert.FromBase64String(File.ReadLines(file).Single(l=>l.StartsWith("12309 ")).Split(' ')[2]);
-                var rgb=packed.SelectMany(v=>new[]{(v>>4)*17,(v&15)*17}).ToArray();
+                var rows=File.ReadLines(file).Where(l=>l.StartsWith("12 ")).Select(l=>l.Split(' '))
+                    .ToDictionary(p=>int.Parse(p[1]),p=>Convert.FromBase64String(p[3]));
                 using(var g=Graphics.FromImage(grid)) {
                     g.Clear(Color.Black);
-                    for(int k=0;k<36;k++)
-                        using(var brush=new SolidBrush(Color.FromArgb(rgb[k*3],rgb[k*3+1],rgb[k*3+2])))
-                            g.FillRectangle(brush,480+k%6*8,k/6*8,8,8);
+                    for(int i=0;i<24;i++){
+                        if(expected[i]==0)continue;
+                        var rgb=rows[expected[i]];
+                        for(int k=0;k<64;k++)
+                            using(var brush=new SolidBrush(Color.FromArgb(rgb[k*3],rgb[k*3+1],rgb[k*3+2])))
+                                g.FillRectangle(brush,i%12*40+k%8*5,i/12*40+k/8*5,5,5);
+                    }
                 }
-                var matches=SpellMatcher.Match(grid,6);
-                Check(matches[10]==12309 && matches.Count(id=>id>0)==1);
+                Check(Widget.Recognize(grid,panda.breed).SequenceEqual(expected));
+                Check(Widget.Recognize(grid,0).All(n=>n==0));
+                Check(SpellMatcher.Icon(12,2)!=SpellMatcher.Icon(7,2));
             }
+            var folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+            try {
+                var owner=Widget.IconOwner(panda);
+                var data=expected.Where(n=>n>0).Distinct().ToDictionary(n=>SpellMatcher.Icon(12,n),
+                    n=>Convert.ToBase64String(Enumerable.Repeat((byte)n,32).ToArray()));
+                new SpellStyles(folder).Save(owner,expected,data);
+                var store=new SpellStyles(folder);
+                var loaded=store.Read(owner,12);
+                Check(store.Read(first,7)==null && ReferenceEquals(loaded,store.Read(owner,12)));
+                Check(loaded.Select(x=>x==null?0:(int)Convert.FromBase64String(x)[0]).SequenceEqual(expected));
+                store.Clear();
+                Check(store.Read(owner,12)==null && !Directory.EnumerateFiles(folder).Any());
+            } finally {if(Directory.Exists(folder))Directory.Delete(folder,true);}
             var s=new MobileSession();
             Check(s.Pair(s.PairCode(-1))==null);
             var code=s.PairCode();

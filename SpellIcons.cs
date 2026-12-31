@@ -12,69 +12,68 @@ using System.Web.Script.Serialization;
 
 namespace DofusPocket
 {
-    // Match a single, explicitly selected 12 x 2 bar. Screenshots and
-    // unrecognised cells are never used as button images.
-    internal static class SpellMatcher
+    internal sealed class SpellStyles
     {
-        sealed class Reference
+        readonly string directory;
+        readonly Dictionary<string,string[]> profiles=new Dictionary<string,string[]>();
+        readonly Dictionary<int,string> images=new Dictionary<int,string>();
+        public SpellStyles(string directory){this.directory=directory;}
+        string ImagePath(int icon)=>Path.Combine(directory,"hd-"+icon+".png");
+        internal string Cached(int icon)
         {
-            public int icon,breed;
-            public byte[] rgb;
-        }
-        static readonly Lazy<Reference[]> catalog=new Lazy<Reference[]>(()=>File.ReadLines(
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","spells.idx")).Select(line=>{
-                var parts=line.Split(' ');
-                var rgb=Convert.FromBase64String(parts[2]).SelectMany(x=>new[]{
-                    (byte)((x>>4)*17),(byte)((x&15)*17)}).ToArray();
-                return new Reference{icon=int.Parse(parts[0]),breed=int.Parse(parts[1]),rgb=rgb};
-            }).Where(r=>r.icon>0).ToArray());
-
-        static int[] Sample(Bitmap bar,int slot,double size)
-        {
-            int[] rgb=new int[108];
-            double w=bar.Width/12.0,h=bar.Height/2.0;
-            for(int row=0;row<6;row++)for(int col=0;col<6;col++) {
-                int k=(row*6+col)*3;
-                for(int y=0;y<4;y++)for(int x=0;x<4;x++) {
-                    int px=(int)((slot%12+.5+((col+(x+.5)/4)/6-.5)*size)*w);
-                    int py=(int)((slot/12+.5+((row+(y+.5)/4)/6-.5)*size)*h);
-                    var c=bar.GetPixel(px,py);
-                    rgb[k]+=c.R;rgb[k+1]+=c.G;rgb[k+2]+=c.B;
-                }
-                for(int c=k;c<k+3;c++)rgb[c]/=16;
-            }
-            return rgb;
+            if(icon<=0)return null;
+            if(images.TryGetValue(icon,out var image))return image;
+            var file=new FileInfo(ImagePath(icon));
+            if(!file.Exists || file.Length<24 || file.Length>48000)return null;
+            return images[icon]=Convert.ToBase64String(File.ReadAllBytes(file.FullName));
         }
 
-        static int Distance(int[] sample,byte[] reference)
+        static void Write(string path,byte[] bytes)
         {
-            int sum=0;
-            for(int i=0;i<108;i++){
-                int x=i/3%6,y=i/18;
-                // Ignore rounded corners and hotkey badges.
-                if((x==0 || x==5) && (y==0 || y==5))continue;
-                sum+=Math.Abs(sample[i]-reference[i]);
-            }
-            return sum;
+            File.WriteAllBytes(path+".tmp",bytes);
+            if(File.Exists(path))File.Replace(path+".tmp",path,null);
+            else File.Move(path+".tmp",path);
         }
-        internal static int[] Match(Bitmap bar,int breed)
+
+        internal void Save(string owner,int[] styles,Dictionary<int,string> fetched)
         {
-            var pool=catalog.Value.Where(r=>r.breed==breed || r.breed==0 || breed==0).ToArray();
-            var result=new int[24];
-            for(int i=0;i<24;i++) {
-                var probes=new[]{Sample(bar,i,1),Sample(bar,i,.90),Sample(bar,i,.80)};
-                if(probes[1].Max()-probes[1].Min()<45)continue;
-                int best=int.MaxValue,second=int.MaxValue,id=0;
-                foreach(var r in pool){
-                    int score=int.MaxValue;
-                    foreach(var probe in probes)score=Math.Min(score,Distance(probe,r.rgb));
-                    if(breed!=0 && r.breed==0)score+=165;
-                    if(score<best){second=best;best=score;id=r.icon;}
-                    else if(score<second)second=score;
-                }
-                if(best<96*37 && best*100<second*(best<960?95:89))result[i]=id;
+            if(styles.Length!=24)throw new ArgumentException(nameof(styles));
+            Directory.CreateDirectory(directory);
+            foreach(var pair in fetched){
+                Write(ImagePath(pair.Key),Convert.FromBase64String(pair.Value));
+                images[pair.Key]=pair.Value;
             }
-            return result;
+            var json=new JavaScriptSerializer().Serialize(styles);
+            Write(Path.Combine(directory,owner+".slots"),System.Text.Encoding.UTF8.GetBytes(json));
+            profiles.Remove(owner);
+        }
+
+        internal string[] Read(string owner,int breed)
+        {
+            if(profiles.TryGetValue(owner,out var profile))return profile;
+            var file=new FileInfo(Path.Combine(directory,owner+".slots"));
+            var serializer=new JavaScriptSerializer();
+            if(file.Exists){
+                if(file.Length>1024)return null;
+                var codes=serializer.Deserialize<int[]>(File.ReadAllText(file.FullName));
+                if(codes?.Length!=24)return null;
+                profile=codes.Select(n=>Cached(SpellMatcher.Icon(breed,n))).ToArray();
+            } else {
+                // Retain the old HD appearance until the user explicitly scans.
+                var old=new FileInfo(Path.Combine(directory,owner+".style"));
+                if(old.Exists && old.Length<=1700000)
+                    profile=serializer.Deserialize<string[]>(File.ReadAllText(old.FullName));
+            }
+            return profiles[owner]=profile?.Length==24?profile:null;
+        }
+
+        internal void Clear()
+        {
+            profiles.Clear();images.Clear();
+            if(!Directory.Exists(directory))return;
+            foreach(var file in Directory.GetFiles(directory))
+                if(file.EndsWith(".png") || file.EndsWith(".style") || file.EndsWith(".slots") || file.EndsWith(".slots.tmp") || file.EndsWith(".png.tmp"))
+                    File.Delete(file);
         }
     }
 
@@ -84,7 +83,26 @@ namespace DofusPocket
         string[] savedIcons;
         int styleGeneration;
         readonly Dictionary<string,int> styleJobs=new Dictionary<string,int>();
-        string IconDirectory=>Path.Combine(home,"SpellIcons");
+        SpellStyles styleStore;
+        SpellStyles Styles=>styleStore??(styleStore=new SpellStyles(Path.Combine(home,"SpellIcons")));
+
+        internal static int[] Recognize(Bitmap bar,int breed)
+        {
+            using(var scaled=new Bitmap(SpellMatcher.Width,SpellMatcher.Height)){
+                using(var g=Graphics.FromImage(scaled)){
+                    g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                    g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                    g.DrawImage(bar,new Rectangle(0,0,scaled.Width,scaled.Height));
+                }
+                var rgb=new byte[scaled.Width*scaled.Height*3];
+                int i=0;
+                for(int y=0;y<scaled.Height;y++)for(int x=0;x<scaled.Width;x++){
+                    var c=scaled.GetPixel(x,y);
+                    rgb[i++]=c.R;rgb[i++]=c.G;rgb[i++]=c.B;
+                }
+                return SpellMatcher.Match(rgb,breed);
+            }
+        }
         static readonly HttpClient spellClient=new HttpClient {Timeout=TimeSpan.FromSeconds(10),MaxResponseContentBufferSize=200000};
         static readonly SemaphoreSlim spellRequests=new SemaphoreSlim(4);
         internal static string IconOwner(Character c)
@@ -112,11 +130,7 @@ namespace DofusPocket
         {
             styleJobs.Clear();
             iconOwner=null; savedIcons=null;iconRevision=null;
-            try {
-                if(Directory.Exists(IconDirectory))
-                    foreach(var file in Directory.GetFiles(IconDirectory))
-                        if(file.EndsWith(".png") || file.EndsWith(".style")) File.Delete(file);
-            } catch(Exception) {Send(new {type="styleNote",note="Certaines icônes n’ont pas pu être effacées."});}
+            try {Styles.Clear();} catch(Exception) {Send(new {type="styleNote",note="Certaines icônes n’ont pas pu être effacées."});}
         }
 
         async void BuildStyle(Character character,Bitmap bar)
@@ -126,23 +140,23 @@ namespace DofusPocket
             styleJobs[owner]=generation;
             string note;
             try {
-                int[] ids;
-                using(bar)ids=await Task.Run(()=>SpellMatcher.Match(bar,character.breed));
-                var unique=ids.Where(id=>id>0).Distinct().ToDictionary(id=>id,id=>DownloadSpell(id));
-                await Task.WhenAll(unique.Values);
+                int[] styles;
+                using(bar)styles=await Task.Run(()=>Recognize(bar,character.breed));
                 if(IsDisposed || !styleJobs.TryGetValue(owner,out var running) || generation!=running)return;
-                var icons=ids.Select(id=>id==0?null:unique[id].Result).ToArray();
-                int found=icons.Count(i=>i!=null);
-                if(found==0)note=unique.Count==0?"Aucun sort reconnu. Recadre les 12 × 2 cases.":"Icônes indisponibles sur DofusDB. Réessaie plus tard.";
+                var missing=styles.Select(n=>SpellMatcher.Icon(character.breed,n)).Distinct()
+                    .Where(id=>id>0 && Styles.Cached(id)==null).ToDictionary(id=>id,id=>DownloadSpell(id));
+                await Task.WhenAll(missing.Values);
+                if(IsDisposed || !styleJobs.TryGetValue(owner,out running) || generation!=running)return;
+                int found=styles.Count(n=>n>0);
+                if(character.breed==0)note="Classe inconnue. Apparence inchangée.";
+                else if(found==0)note="Aucun sort reconnu. Recadre les 12 × 2 cases.";
+                else if(missing.Any(pair=>pair.Value.Result==null))
+                    note="Icônes HD indisponibles. Apparence inchangée. Réessaie plus tard.";
                 else {
-                    Directory.CreateDirectory(IconDirectory);
-                    var path=Path.Combine(IconDirectory,owner+".style");
-                    File.WriteAllText(path+".tmp",new JavaScriptSerializer().Serialize(icons));
-                    if(File.Exists(path))File.Replace(path+".tmp",path,null);
-                    else File.Move(path+".tmp",path);
-                    iconOwner=null;
-                    note=character.name+" · "+found+" icône"+(found>1?"s":"")+" HD enregistrée"+(found>1?"s":"")+
-                        ". Les autres boutons gardent leur numéro.";
+                    Styles.Save(owner,styles,missing.ToDictionary(pair=>pair.Key,pair=>pair.Value.Result));
+                    if(iconOwner==owner){iconOwner=null;savedIcons=null;iconRevision=null;}
+                    note=character.name+" · "+character.label+" · "+found+"/24 · Styles enregistrés\n"+
+                        string.Join(" ",styles.Take(12))+"\n"+string.Join(" ",styles.Skip(12));
                 }
             } catch(Exception) {note="Impossible de créer l’apparence. Vérifie le cadrage et le dossier du profil.";}
             if(styleJobs.TryGetValue(owner,out var job) && job==generation)styleJobs.Remove(owner);
@@ -156,11 +170,8 @@ namespace DofusPocket
             iconOwner=owner; savedIcons=null;iconRevision=null;
             if(owner==null)return;
             try {
-                var file=new FileInfo(Path.Combine(IconDirectory,owner+".style"));
-                if(!file.Exists || file.Length>1700000)return;
-                var images=new JavaScriptSerializer().Deserialize<string[]>(File.ReadAllText(file.FullName));
-                if(images?.Length!=24)return;
-                savedIcons=images;iconRevision=Guid.NewGuid().ToString("N");
+                savedIcons=Styles.Read(owner,active.breed);
+                if(savedIcons!=null)iconRevision=Guid.NewGuid().ToString("N");
             } catch(Exception) {savedIcons=null;}
         }
     }

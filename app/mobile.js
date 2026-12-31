@@ -130,6 +130,7 @@ const Mobile=(()=>{
   function afterPick(msg){
     $('phoneBox').showModal();
     if(msg.kind==='s'){
+      $('styleNote').style.whiteSpace='pre-line';
       $('styleNote').textContent=msg.note||'Sélection expirée. Apparence inchangée.';
       return;
     }
