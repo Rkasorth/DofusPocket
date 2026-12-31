@@ -27,6 +27,7 @@ const fs=require('node:fs');
   await p.waitForSelector('#slots button');
   for(const [width,height] of [[800,310],[640,255],[740,290],[915,355],[390,730],[800,310]]){
    await p.setViewportSize({width,height});
+   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
    const layout=await p.evaluate(()=>({
     w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight,
     count:document.querySelectorAll('#slots button').length,
@@ -36,15 +37,22 @@ const fs=require('node:fs');
     const [q,esc,prev,next]=await p.locator('#switch button').evaluateAll(btns=>
       btns.map(b=>{const {x,y,bottom}=b.getBoundingClientRect();return {x,y,bottom};}));
     assert(q.y===esc.y && q.bottom<=prev.y && q.x===prev.x && esc.x===next.x);
+   const tools=await p.locator('#editing button').evaluateAll(btns=>btns.map(b=>{
+     const {x,y,width,height}=b.getBoundingClientRect();
+     return [b.id,document.elementFromPoint(x+width/2,y+height/2)?.id,y];
+   }));
+   assert.deepEqual(tools.map(t=>t.slice(0,2)),['paste','copy','enter'].map(id=>[id,id]));
+   assert(tools.every(t=>t[2]===tools[0][2]));
    console.log(width,height,layout);
    assert(layout.w<=width && layout.count===24 && layout.size>=42);
    if(width>height)assert(layout.bottom<=height+1);
   }
   assert.equal(pairs,1);
   const tap=async selector=>{await p.waitForFunction(()=>!busy);await p.tap(selector);await p.waitForFunction(()=>!busy);};
+  await tap('#paste');await tap('#copy');await tap('#enter');
   await tap('#quests');await tap('#escape');await tap('#team button:nth-child(3)');
   await tap('#slots button:last-child');await tap('#end');await tap('#end');
   await tap('#next');await tap('#prev');
-  assert.deepEqual(actions,['/quests','/escape','/focus/3','/slot/23','/slot/24','/next','/prev']);
+  assert.deepEqual(actions,['/paste','/copy','/enter','/quests','/escape','/focus/3','/slot/23','/slot/24','/next','/prev']);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

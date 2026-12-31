@@ -93,7 +93,7 @@ namespace DofusPocket
             if(!phone.Consume(ticket,context)) return new {error="Équipe ou fenêtre modifiée. Réessaie."};
             if(hover!=null || pending!=null || Interrupted() || Pressed(91) || Pressed(92))
                 return new {error="Scan ou saisie en cours sur le PC."};
-            bool menu=path=="/quests" || path=="/escape";
+            bool menu=path=="/quests" || path=="/escape" || path=="/paste" || path=="/copy" || path=="/enter";
             if(menu || path.StartsWith("/slot/")) {
                 int key=PhoneKey(path,mobileConfig.keys);
                 if(key==0 || rotation.Reserved((key&1792)|VirtualKey(key)) || Pressed(VirtualKey(key)) || active==null || (!menu && active.ko) ||
@@ -156,6 +156,10 @@ namespace DofusPocket
         }
         internal static int PhoneKey(string path,int[] keys)
         {
+            // These shortcuts only inject keystrokes. No clipboard data crosses the network.
+            if(path=="/paste")return 512|86;
+            if(path=="/copy")return 512|67;
+            if(path=="/enter")return 13;
             if(path=="/escape")return 27;
             if(path=="/quests")return keys.Length==26?keys[25]:81;
             return path.StartsWith("/slot/") && int.TryParse(path.Substring(6),out int index) &&
@@ -166,8 +170,8 @@ namespace DofusPocket
 
         internal static Stroke[] Sequence(int chord)
         {
-            // Escape is available only through its fixed menu action, never as a saved chord.
-            if(chord!=27 && !ValidChord(chord)) return Array.Empty<Stroke>();
+            // Enter and Escape are fixed menu actions, never saved chords.
+            if(chord!=27 && chord!=13 && !ValidChord(chord)) return Array.Empty<Stroke>();
             var keys=new List<int>();
             if((chord&512)!=0) keys.Add(17);
             if((chord&256)!=0) keys.Add(18);

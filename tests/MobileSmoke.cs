@@ -29,6 +29,13 @@ namespace DofusPocket
         {
             var keys=new int[26];
             keys[25]=512+74;
+            Check(!Widget.ValidChord(13));
+            foreach(var action in new[]{"/paste","/copy","/enter"}){
+                var strokes=Widget.Sequence(Widget.PhoneKey(action,keys));
+                int vk=action=="/paste"?86:action=="/copy"?67:13;
+                Check(strokes.Select(x=>(int)x.key).SequenceEqual(vk==13?new[]{13,13}:new[]{17,vk,vk,17}));
+                Check(strokes.Select(x=>(int)x.flags).SequenceEqual(vk==13?new[]{0,2}:new[]{0,0,2,2}));
+            }
             Check(Widget.PhoneKey("/quests",keys)==512+74 && Widget.PhoneKey("/escape",keys)==27);
             Check(Widget.PhoneKey("/slot/25",keys)==0);
             Check(Widget.Sequence(27).Select(k=>(int)k.key).SequenceEqual(new[]{27,27}));
@@ -119,6 +126,10 @@ namespace DofusPocket
             using(var server=new MobileServer("dofus.example.org","me@example.org",(path,secret,ticket)=>new {ok=true})) {
                 Check(Request("/state").Contains("200 OK"));
                 Check(Request("/quests").Contains("200 OK") && Request("/escape").Contains("200 OK"));
+                foreach(var path in new[]{"/paste","/copy","/enter"}){
+                    Check(Request(path).Contains("200 OK"));
+                    Check(Request(path+"/1").Contains("404 Denied"));
+                }
                 Check(Request("/escape/1").Contains("404 Denied"));
                 Check(Request("/icons").Contains("404 Denied"));
                 Check(Request("/state","https://other.example.org").Contains("403 Denied"));

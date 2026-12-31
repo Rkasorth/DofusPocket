@@ -1,4 +1,4 @@
-DofusPocket 1.15.6 pour Windows x64
+DofusPocket 1.15.7 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -20,6 +20,8 @@ La télécommande est facultative et désactivée à l’installation. Elle fonc
 5. Ouvre le domaine en HTTPS sur le téléphone et connecte-toi à Access. Clique sur Associer sur le PC puis scanne le QR ou saisis les 12 chiffres dans le navigateur déjà connecté. Le code est valable deux minutes, pour une seule association et cinq essais. Si le navigateur du QR ne reprend pas ta connexion, utilise la saisie manuelle.
 
  En jeu
+
+Coller (Ctrl+V), Copier (Ctrl+C) et Entrée sont trois boutons indépendants. Ils agissent sur la fenêtre DOFUS active. Place le curseur dans le champ voulu ou sélectionne le texte sur le PC. Le presse-papiers utilisé est celui de Windows. Coller ne valide rien sans appui sur Entrée.
 
 Sur le téléphone, Quêtes et Échap se trouvent au-dessus de Précédent et Suivant. Quêtes envoie Q par défaut. Si ton journal utilise une autre touche dans DOFUS, règle Quêtes dans les raccourcis de la télécommande sur le PC puis ferme le chat du jeu. Échap envoie une pression sur la touche Échap à la fenêtre DOFUS active.
 

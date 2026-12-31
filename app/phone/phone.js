@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const main=document.querySelector('main');
 let icons=null,revision='';
 const commands=[];
+const editing=['paste','copy','enter'];
 let running='',epoch=0,resume=false;
 let token=sessionStorage.getItem('pocket'),ticket='',busy=false,timer,notice=0,roster='',layout='',current='',confirmUntil=0;
 const fragment=location.hash.slice(1);
@@ -20,7 +21,7 @@ async function request(path,secret,proof=''){
 }
 function lock(){
   clearTimeout(timer);ticket='';commands.length=0;confirmUntil=0;epoch++;
-  main.hidden=true;
+  main.hidden=true;$('editing').hidden=true;
   $('life').removeAttribute('src');
   icons=null;revision='';
   for(const img of $('slots').querySelectorAll('img'))img.removeAttribute('src');
@@ -83,6 +84,8 @@ function render(s){
   }
   $('quests').disabled=!a?.name || s.keys[25]===0;
   $('escape').disabled=!a?.name;
+  for(const id of editing)$(id).disabled=!a?.name;
+  $('editing').hidden=false;
   $('next').disabled=$('prev').disabled=!s.members.length;
   $('end').hidden=!s.keys[24];$('end').disabled=inactive;
   $('end').textContent=Date.now()<confirmUntil?'Confirmer la fin du tour':'Fin de tour';
@@ -99,13 +102,25 @@ function render(s){
 function menuLayout(){
   Object.assign($('switch').style,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))'});
   const compact=getComputedStyle(main).display==='grid';
+  // Use the space beside the status in landscape, leaving the spell grid intact.
+  const tools=$('editing');
+  if(compact)$('status').before(tools);
+  else main.prepend(tools);
+  Object.assign(tools.style,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',
+    gap:compact?'4px':'8px',cssFloat:compact?'left':'none',
+    width:compact?'clamp(180px,33vw,310px)':'100%',margin:compact?'1px 10px 0 0':'0 0 10px'});
+  for(const b of tools.children)Object.assign(b.style,{minHeight:compact?'40px':'48px',
+    fontSize:compact?'13px':'15px',padding:'0 2px',borderRadius:'10px'});
+  $('enter').style.background='#51357c';
+  $('status').style.overflow=compact?'hidden':'';
+  $('status').style.overflowWrap='anywhere';
   main.style.gridTemplateRows=compact?'auto minmax(44px,1fr) auto auto':'';
   $('team').style.maxHeight=compact?'max(46px,calc(100vh - 218px))':'';
   $('team').style.gridTemplateColumns=compact && innerHeight<307?'repeat(4,minmax(0,1fr))':'';
 }
 window.addEventListener('resize',menuLayout);
 function keystroke(path){
-  return path==='quests'||path==='escape'||path.startsWith('slot/');
+  return editing.includes(path)||path==='quests'||path==='escape'||path.startsWith('slot/');
 }
 function switching(){
   return (running && !keystroke(running)) || commands.some(c=>!keystroke(c.path));
@@ -132,6 +147,7 @@ async function sync(){
         if(generation!==epoch)return;
         if(!result)return leave();
         if(result.error || !result.ok){
+          running='refused';
           commands.length=0;message(result.error||'Commande non confirmée.');
         }else if(keystroke(running))message('Touche envoyée');
         else activated=result.active || (running.startsWith('focus/')?running.slice(6):true);
@@ -162,7 +178,11 @@ async function sync(){
 function act(path){
   if(!token || document.hidden || main.hidden)return;
   const spell=keystroke(path),afterSwitch=!!switching();
-  if(spell && (afterSwitch || running || commands.length)){
+  // Allow a deliberate Enter after Paste even while its acknowledgement is
+  // in flight. A failed paste, stale ticket or character change cancels it.
+  const afterPaste=path==='enter' && !afterSwitch &&
+    ((running==='paste' && !commands.length) || (!running && commands.length===1 && commands[0].path==='paste'));
+  if(spell && !afterPaste && (afterSwitch || running || commands.length)){
     message('Attends la confirmation de la commande.');return;
   }
   if(commands.length>=4){message('Patiente un instant.');return;}
@@ -185,6 +205,7 @@ $('join').onclick=async()=>{
   finally{$('join').disabled=false;}
 };
 $('leave').onclick=()=>{leave();location.reload();};
+for(const id of editing)$(id).onclick=()=>act(id);
 $('quests').onclick=()=>act('quests');
 $('escape').onclick=()=>act('escape');
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');
