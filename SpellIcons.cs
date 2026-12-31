@@ -39,7 +39,7 @@ namespace DofusPocket
                 int bright=0,saturated=0;
                 for(int y=5;y<37;y+=4) for(int x=5;x<37;x+=4) {
                     var p=result.GetPixel(i%12*IconSide+x,i/12*IconSide+y);
-                    if(p.GetBrightness()>.55f)bright++;
+                    if(Math.Max(p.R,Math.Max(p.G,p.B))>=175)bright++;
                     if(p.GetSaturation()>.38f && p.GetBrightness()>.32f)saturated++;
                 }
                 if(bright>=6 && saturated>=5)colorful++;
