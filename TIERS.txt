@@ -86,3 +86,4 @@ https://github.com/dofusdude/dofus3-main/releases/tag/3.8.4.9
 Classes et icônes HD par identifiant via DofusDB
 https://api.dofusdb.fr/spell-variants
 https://api.dofusdb.fr/img/spells/sort_12309.png
+https://api.dofusdb.fr/img/spells/weapon_5.png

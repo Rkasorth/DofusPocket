@@ -62,6 +62,27 @@ namespace DofusPocket
                 Check(Widget.Recognize(grid,0).All(n=>n==0));
                 Check(SpellMatcher.Icon(12,2)!=SpellMatcher.Icon(7,2));
             }
+            Check(SpellMatcher.Asset(SpellMatcher.Icon(21,204))=="weapon_5");
+            Check(SpellMatcher.Asset(SpellMatcher.Icon(12,101))=="sort_0");
+            Check(SpellMatcher.Icon(21,56)==15715 && SpellMatcher.Icon(12,56)==0);
+            Check(SpellMatcher.Icon(21,114)==11763 && SpellMatcher.Icon(12,114)==11763);
+            // Bellaphone, two rows with uneven margins, daggers and a common spell.
+            using(var grid=new Bitmap(576,108)){
+                var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","spells.idx");
+                var rows=File.ReadLines(file).Select(l=>l.Split(' ')).Where(p=>p[0]=="21" || p[0]=="0")
+                    .ToDictionary(p=>int.Parse(p[1]),p=>Convert.FromBase64String(p[3]));
+                var styles=new[]{8,10,7,11,9,12,40,37,39,42,14,13,56,31,33,29,26,25,27,20,21,19,204,114};
+                using(var g=Graphics.FromImage(grid)){
+                    g.Clear(Color.FromArgb(45,45,62));
+                    for(int i=0;i<24;i++){
+                        var rgb=rows[styles[i]];
+                        for(int k=0;k<64;k++)
+                            using(var brush=new SolidBrush(Color.FromArgb(rgb[k*3],rgb[k*3+1],rgb[k*3+2])))
+                                g.FillRectangle(brush,12+i%12*46+k%8*5,11+i/12*46+k/8*5,5,5);
+                    }
+                }
+                Check(Widget.Recognize(grid,21).SequenceEqual(styles));
+            }
             var folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
             try {
                 var owner=Widget.IconOwner(panda);

@@ -30,6 +30,22 @@ for start in range(0,500,50):
     for variant in json.loads(page.read_bytes())['data']:
         for spell in variant['spells']:
             classes.setdefault(spell['iconId'],set()).add(variant['breedId'])
+# Extra Bellaphone spells are not returned by spell-variants.
+for icon in range(15703,15716):
+    if icon!=15709:
+        classes.setdefault(icon,set()).add(21)
+# DofusDB common spell types 21 and 463, plus Cawotte. Keep this
+# allowlist pinned to the artwork release. Never reorder saved styles.
+common=[0,11765,11770,11775,13847,11773,12451,12452,12449,12448,11764,
+        11771,11767,11763,12447,11766,11769,11772,11768,11774,11776,
+        12453,12454,12997,12450,12460]
+weapons=[2,3,4,5,6,7,8,19,20,21,22,114,271]
+# Breed zero stores shared styles. Offset weapon IDs to separate the
+# weapon_ and sort_ image namespaces, and reserve zero for empty slots.
+for style,icon in enumerate(common,101):
+    slots[0,icon or 100000]=style
+for style,weapon in enumerate(weapons,201):
+    slots[0,100000+weapon]=style
 for breed in sorted(set().union(*classes.values())):
     next_id=max((v for (b,_),v in slots.items() if b==breed),default=0)+1
     for icon in sorted(classes):
@@ -40,9 +56,10 @@ registered={icon for breed,icon in slots}
 rows={}
 with tarfile.open(pack) as tar:
     for f in tar:
-        m=re.search(r'/sort_(\d+)-96.png$',f.name)
+        m=re.search(r'/(sort|weapon)_(\d+)-96.png$',f.name)
         if not m: continue
-        icon=int(m[1])
+        icon=int(m[2])
+        if m[1]=='weapon' or not icon: icon+=100000
         if icon not in registered: continue
         src=Image.open(io.BytesIO(tar.extractfile(f).read())).convert('RGBA')
         im=Image.new('RGB',src.size,(55,49,76))
@@ -53,4 +70,4 @@ assert len(rows)>=900 and all(icon in rows for breed,icon in slots)
 lines=[f'{breed} {style} {icon} {rows[icon]}\n'
        for (breed,icon),style in sorted(slots.items(),key=lambda x:(x[0][0],x[1]))]
 index.write_bytes(''.join(lines).encode('ascii'))
-print(len(lines),'class-specific styles')
+print(len(lines),'styles')

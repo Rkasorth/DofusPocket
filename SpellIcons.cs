@@ -100,7 +100,7 @@ namespace DofusPocket
                     var c=scaled.GetPixel(x,y);
                     rgb[i++]=c.R;rgb[i++]=c.G;rgb[i++]=c.B;
                 }
-                return SpellMatcher.Match(rgb,breed);
+                return SpellMatcher.Match(rgb,breed,(double)bar.Width/bar.Height);
             }
         }
         static readonly HttpClient spellClient=new HttpClient {Timeout=TimeSpan.FromSeconds(10),MaxResponseContentBufferSize=200000};
@@ -115,7 +115,7 @@ namespace DofusPocket
         {
             await spellRequests.WaitAsync();
             try {
-                var bytes=await spellClient.GetByteArrayAsync("https://api.dofusdb.fr/img/spells/sort_"+id+".png");
+                var bytes=await spellClient.GetByteArrayAsync("https://api.dofusdb.fr/img/spells/"+SpellMatcher.Asset(id)+".png");
                 if(bytes.Length>48000 || bytes.Length<24 || bytes[0]!=137 || bytes[1]!=80)return null;
                 using(var stream=new MemoryStream(bytes))
                 using(var img=new Bitmap(stream)){
