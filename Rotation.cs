@@ -188,15 +188,19 @@ namespace DofusPocket
         internal Character Step(int delta)
         {
             Scan();
-            var current=Game.GetForegroundWindow();
+            var target=StepTarget(Game.GetForegroundWindow(),delta);
+            if(target!=null) Focus(target);
+            else Refresh(false);
+            return target;
+        }
+
+        internal Character StepTarget(IntPtr current,int delta)
+        {
             // Outside DOFUS, step from the last active character. With no
             // history, enter the rotation from the requested end.
             bool playing=party.Members.Any(c=>c.Handle==current);
             var origin=playing?current:last;
-            var target=party.Step(origin,delta,!playing);
-            if(target!=null) Focus(target);
-            else Refresh(false);
-            return target;
+            return party.Step(origin,delta,!playing);
         }
         void Focus(Character target)
         {

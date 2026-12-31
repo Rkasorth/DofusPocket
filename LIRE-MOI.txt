@@ -1,4 +1,4 @@
-DofusPocket 1.15.4 pour Windows x64
+DofusPocket 1.15.5 pour Windows x64
 
 1. Extrais tout le ZIP dans un dossier. Garde les fichiers ensemble.
 2. Ouvre DofusPocket.exe. Tu peux créer un raccourci vers ce fichier.
@@ -20,6 +20,8 @@ La télécommande est facultative et désactivée à l’installation. Elle fonc
 5. Ouvre le domaine en HTTPS sur le téléphone et connecte-toi à Access. Clique sur Associer sur le PC puis scanne le QR ou saisis les 12 chiffres dans le navigateur déjà connecté. Le code est valable deux minutes, pour une seule association et cinq essais. Si le navigateur du QR ne reprend pas ta connexion, utilise la saisie manuelle.
 
  En jeu
+
+Après une mise à jour du widget, actualise la page sur le téléphone et associe-le de nouveau. Attends que le nom du personnage voulu apparaisse avant de choisir un sort. Un appui pendant une actualisation est conservé brièvement. Si le personnage change avant l’envoi, le sort est annulé. Une commande sans confirmation ne se répète pas automatiquement.
 
 Dans Télécommande mobile, choisis le personnage puis clique sur « Modifier l’apparence des boutons ». Encadre les deux rangées de 12 sorts sans titre ni boutons de page. Un seul scan suffit. Le PC ajuste la grille aux marges et compare les cases aux sorts de la classe indiquée dans le titre de la fenêtre, aux sorts communs et aux icônes d’armes. Les styles 101 à 126 sont partagés entre les classes et les styles 201 à 213 correspondent aux armes. Il conserve 24 numéros de style par pseudo et par classe, de gauche à droite, rangée du haut puis du bas. Un zéro indique une case vide ou non reconnue, qui garde son numéro de bouton. Les raccourcis non configurés sont masqués. La capture reste sur le PC. Les images HD de DofusDB sont mises en cache et réutilisées entre personnages. Changer de barre ou de fenêtre ne relance aucune reconnaissance. Les apparences de la version 1.15.2 restent utilisables. Refais une sélection pour passer aux styles numérotés ou pour les remplacer.
 

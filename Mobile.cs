@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -34,8 +35,15 @@ namespace DofusPocket
                     phone=new MobileSession();
                     mobile=new MobileServer(cfg.target,cfg.arg,(path,secret,ticket)=>{
                         var arrival=DateTime.UtcNow;
-                        return Invoke(new Func<object>(()=>mobileConfig==cfg && mobile!=null &&
-                            (DateTime.UtcNow-arrival).TotalSeconds<2 ? PhoneRequest(path,secret,ticket) : null));
+                        // Only the HTTP worker waits. Leave the window message loop free
+                        // to process restore and foreground events during activation.
+                        var result=Invoke(new Func<object>(()=>{
+                            if(mobileConfig!=cfg || mobile==null)return null;
+                            if((DateTime.UtcNow-arrival).TotalSeconds>=2)
+                                throw new TimeoutException();
+                            return PhoneRequest(path,secret,ticket);
+                        }));
+                        return result is Task<object> activation ? activation.GetAwaiter().GetResult() : result;
                     });
                     note="Serveur local actif · téléphone à associer";
                 } catch(System.Net.Sockets.SocketException) {note="Port local 17861 indisponible.";}
@@ -89,19 +97,38 @@ namespace DofusPocket
                 int index=int.Parse(path.Substring(6));
                 int key=index<25?mobileConfig.keys[index]:0;
                 if(key==0 || rotation.Reserved((key&1792)|VirtualKey(key)) || Pressed(VirtualKey(key)) || active==null || active.ko ||
-                    string.IsNullOrEmpty(active.name) || !Game.Active(out var hwnd,out _) || hwnd!=fg || !Tap(fg,key))
+                    string.IsNullOrEmpty(active.name) || !Game.Ready(active) || !Tap(fg,key))
                     return new {error="Touche indisponible ou DOFUS inactif."};
                 return new {ok=true};
             }
+            // Resolve once against the exact roster validated by the ticket.
+            // Never advance a second time if Windows is still restoring the target.
             Character target=null;
-            if(path=="/next" || path=="/prev") target=rotation.Step(path=="/next"?1:-1);
-            else if(path.StartsWith("/focus/")) {
-                target=members.Find(c=>c.id==path.Substring(7));
-                if(target!=null) rotation.Select(target.id);
+            if(path=="/next" || path=="/prev")target=rotation.StepTarget(fg,path=="/next"?1:-1);
+            else if(path.StartsWith("/focus/"))target=members.Find(c=>c.id==path.Substring(7));
+            if(target==null)return new {error="Aucune autre fenêtre disponible."};
+            var session=phone;
+            return ActivatePhoneWindow(target,fg,()=>!IsDisposed && mobile!=null && session==phone &&
+                pending==null && hover==null && !Interrupted() && !Pressed(91) && !Pressed(92));
+        }
+
+        internal static async Task<object> ActivatePhoneWindow(Character target,IntPtr origin,Func<bool> allowed)
+        {
+            var start=System.Diagnostics.Stopwatch.StartNew();
+            int attempts=0;
+            while(start.ElapsedMilliseconds<550 && allowed()){
+                var foreground=Game.GetForegroundWindow();
+                if(foreground!=origin && foreground!=target.Handle && foreground!=IntPtr.Zero)break;
+                if(foreground==target.Handle && Game.Ready(target))
+                    return new {ok=true,active=target.id};
+                if(attempts<3 && start.ElapsedMilliseconds>=attempts*100){
+                    if(!Game.SameClient(target))break;
+                    Game.Focus(target.Handle);
+                    attempts++;
+                }
+                await Task.Delay(25);
             }
-            if(target==null || Game.GetForegroundWindow()!=target.Handle)
-                return new {error="Fenêtre indisponible. Active DOFUS sur le PC."};
-            return new {ok=true};
+            return new {error="Changement non confirmé. Vérifie la fenêtre DOFUS sur le PC."};
         }
 
         [StructLayout(LayoutKind.Explicit,Size=40)]

@@ -109,6 +109,20 @@ namespace DofusPocket
                 PostMessage(window,WM_CLOSE,IntPtr.Zero,IntPtr.Zero);
         }
 
+        internal static bool SameClient(Character member)
+        {
+            var window=member.Handle;
+            if(!Client(window) || !IsWindowVisible(window) ||
+               GetWindowThreadProcessId(window,out var pid)==0 || pid!=member.ProcessId)return false;
+            var title=new StringBuilder(512);
+            GetWindowText(window,title,title.Capacity);
+            var current=new Character(window,title.ToString(),pid);
+            return current.name==member.name && current.breed==member.breed;
+        }
+
+        internal static bool Ready(Character member)=>!IsIconic(member.Handle) &&
+            SameClient(member) && ClientArea(member.Handle,out _);
+
         internal static bool Focus(IntPtr window)
         {
             if(!Client(window) || !IsWindowVisible(window)) return false;

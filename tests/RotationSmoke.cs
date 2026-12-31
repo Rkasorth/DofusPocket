@@ -113,6 +113,14 @@ namespace DofusPocket
             using(var c=Open("Trois - Pandawa"))
             using(var d=Open("Quatre - Crâ")) {
                 await WindowsSmoke.Wait(web,"document.querySelectorAll('.face').length===4 && $('roster').textContent.includes('Mon-Perso')");
+                var panda=Game.Windows().Single(m=>m.Handle==c.Handle);
+                var initialForeground=Game.GetForegroundWindow();
+                await Widget.ActivatePhoneWindow(panda,initialForeground,()=>false);
+                Check(Game.GetForegroundWindow()==initialForeground,"cancelled mobile focus");
+                c.WindowState=FormWindowState.Minimized;
+                await Task.Delay(80);
+                var response=await Widget.ActivatePhoneWindow(panda,Game.GetForegroundWindow(),()=>true);
+                Check(Game.Ready(panda) && json.Serialize(response).Contains(panda.id),"mobile restore and focus");
                 var accounts=Path.Combine(profile,"accounts.json");
                 await web.ExecuteScriptAsync("Vault.update(d=>Accounts.change(d.people['p-mon-perso'],'bank',23,105))");
                 for(int i=0;i<40 && (!File.Exists(accounts) || !File.ReadAllText(accounts).Contains("\"23\":105"));i++)

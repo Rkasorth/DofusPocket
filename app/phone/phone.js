@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id);
 const main=document.querySelector('main');
 let icons=null,revision='';
+const commands=[];
+let running='',epoch=0,resume=false;
 let token=sessionStorage.getItem('pocket'),ticket='',busy=false,timer,notice=0,roster='',layout='',current='',confirmUntil=0;
 const fragment=location.hash.slice(1);
 history.replaceState(null,'','/');
@@ -17,7 +19,7 @@ async function request(path,secret,proof=''){
   }finally{clearTimeout(timeout);}
 }
 function lock(){
-  clearTimeout(timer);ticket='';
+  clearTimeout(timer);ticket='';commands.length=0;confirmUntil=0;epoch++;
   main.hidden=true;
   $('life').removeAttribute('src');
   icons=null;revision='';
@@ -86,29 +88,72 @@ function render(s){
   if(Date.now()>notice)$('status').textContent='● Connecté au PC';
   ticket=s.ticket;
 }
-async function sync(action){
+// A state refresh replaces the single-use ticket. Serialize commands behind
+// it, without ever replaying a request whose outcome is unknown.
+function switching(){
+  return (running && !running.startsWith('slot/')) || commands.some(c=>!c.path.startsWith('slot/'));
+}
+function valid(c){
+  if(c.until<performance.now() || roster!==c.team)return false;
+  if(!c.path.startsWith('slot/'))return c.afterSwitch || c.owner===current;
+  return c.owner===current && c.keys===layout && !!current;
+}
+async function sync(){
   if(!token||busy||document.hidden)return;
   clearTimeout(timer);busy=true;
+  const generation=epoch;
   try{
-    if(action){
-      const proof=ticket;ticket='';confirmUntil=0;
-      const result=await request(action,token,proof);
-      if(!result)return leave();
-      message(result.error|| (action.startsWith('slot/')?'Touche envoyée':'Fenêtre activée'));
+    const command=commands.shift();
+    let activated=null;
+    if(command){
+      if(!ticket || !valid(command)){
+        commands.length=0;message('Commande annulée. Vérifie le personnage actif.');
+      }else{
+        running=command.path;
+        const proof=ticket;ticket='';confirmUntil=0;
+        const result=await request(running,token,proof);
+        if(generation!==epoch)return;
+        if(!result)return leave();
+        if(result.error || !result.ok){
+          commands.length=0;message(result.error||'Commande non confirmée.');
+        }else if(running.startsWith('slot/'))message('Touche envoyée');
+        else activated=result.active || (running.startsWith('focus/')?running.slice(6):true);
+      }
     }
     const state=await request('state',token,revision);
+    if(generation!==epoch || document.hidden)return;
     if(!state)return leave();
-    if(!document.hidden)render(state);
+    if(activated){
+      if(!state.active || (activated!==true && activated!==state.active)){
+        commands.length=0;message('Fenêtre modifiée sur le PC. Vérifie le personnage.');
+      }else message('Fenêtre activée');
+    }
+    render(state);
   }catch{
-    lock();message('Connexion interrompue. Vérifie le PC ou recharge pour te reconnecter à Access.');
+    if(generation===epoch){
+      lock();message('Connexion interrompue. Vérifie le PC ou recharge pour te reconnecter à Access.');
+    }
   }finally{
-    busy=false;
-    if(token&&!document.hidden)timer=setTimeout(()=>sync(),ticket?700:2400);
+    busy=false;running='';
+    if(token&&!document.hidden){
+      if(commands.length)sync();
+      else timer=setTimeout(sync,resume?0:ticket?700:2400);
+      resume=false;
+    }
   }
 }
-function act(action){
-  if(!ticket||busy){message('Actualisation en cours. Réessaie.');return;}
-  sync(action);
+function act(path){
+  if(!token || document.hidden || main.hidden)return;
+  const spell=path.startsWith('slot/'),afterSwitch=!!switching();
+  if(spell && (afterSwitch || running || commands.length)){
+    message('Attends la confirmation du personnage ou du sort.');return;
+  }
+  if(commands.length>=4){message('Patiente un instant.');return;}
+  confirmUntil=0;
+  commands.push({path,owner:current,keys:layout,team:roster,afterSwitch,
+    until:performance.now()+(spell?950:2200)});
+  if(!spell)message('Changement de fenêtre…');
+  sync();
 }
 $('join').onclick=async()=>{
   const code=$('pin').value.replace(/\s/g,'');
@@ -125,10 +170,11 @@ $('join').onclick=async()=>{
 $('leave').onclick=()=>{leave();location.reload();};
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');
 $('end').onclick=()=>{
+  if(switching())return message('Attends la confirmation du personnage.');
   if(Date.now()<confirmUntil)act('slot/24');
   else{confirmUntil=Date.now()+3000;$('end').textContent='Confirmer la fin du tour';}
 };
-document.addEventListener('visibilitychange',()=>{lock();confirmUntil=0;if(!document.hidden)sync();});
+document.addEventListener('visibilitychange',()=>{lock();confirmUntil=0;if(!document.hidden){resume=busy;sync();}});
 if(/^\d{12}$/.test(fragment)){$('pin').value=fragment;$('join').click();}
 else if(token){$('login').hidden=true;sync();}
 else leave();
