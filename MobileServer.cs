@@ -75,7 +75,7 @@ namespace DofusPocket
                         h.Add(lines[i].Substring(0,k),lines[i].Substring(k+1).Trim());
                     }
                     string Header(string key)=>h.TryGetValue(key,out var v)?v:"";
-                    if(stopped || req.Length!=3 || req[2]!="HTTP/1.1" || !host.Equals(Header("Host"),StringComparison.OrdinalIgnoreCase) ||
+                    if(stopped || (req[0]=="POST" && Header("Origin")!="https://"+host) || req.Length!=3 || req[2]!="HTTP/1.1" || !host.Equals(Header("Host"),StringComparison.OrdinalIgnoreCase) ||
                         Header("Cf-Access-Jwt-Assertion").Length==0 || !email.Equals(Header("Cf-Access-Authenticated-User-Email"),StringComparison.OrdinalIgnoreCase) ||
                         h.ContainsKey("Transfer-Encoding") || (h.ContainsKey("Content-Length") && Header("Content-Length")!="0")) {
                         Reply(stream,403);return;
@@ -95,7 +95,7 @@ namespace DofusPocket
                             Reply(stream,200,type,File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app",file)));
                             return;
                         }
-                    } else if(req[0]=="POST" && Header("Origin")=="https://"+host && Header("X-Pocket").Length>0 &&
+                    } else if(req[0]=="POST" && Header("X-Pocket").Length>0 &&
                               Regex.IsMatch(path,@"^/(pair|state|next|prev|focus/[0-9]+|slot/[0-9]{1,2})$")) {
                         var result=dispatch(path,Header("X-Pocket"),Header("X-Ticket"));
                         if(result==null) Reply(stream,401);

@@ -7,9 +7,9 @@ namespace DofusPocket
 {
     static class MobileSmoke
     {
-        static void Check(bool ok)
+        static void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber] int line=0)
         {
-            if(!ok) throw new Exception("Test de la télécommande échoué");
+            if(!ok) throw new Exception("Test de la télécommande échoué à la ligne "+line);
         }
         static string Request(string path,string origin="https://dofus.example.org",string email="me@example.org")
         {
