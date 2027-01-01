@@ -30,6 +30,13 @@ namespace DofusPocket
             var keys=new int[26];
             keys[25]=512+74;
             Check(!Widget.ValidChord(13));
+            foreach(var letter in new[]{'W','Z'}){
+                int key=Widget.PhoneKey("/"+char.ToLowerInvariant(letter),keys);
+                Check(key==letter);
+                var pair=Widget.Sequence(key);
+                Check(pair.Length==2 && pair[0].key==letter && pair[1].key==letter &&
+                    pair[0].flags==0 && pair[1].flags==2);
+            }
             foreach(var action in new[]{"/paste","/copy","/enter"}){
                 var strokes=Widget.Sequence(Widget.PhoneKey(action,keys));
                 int vk=action=="/paste"?86:action=="/copy"?67:13;
@@ -126,7 +133,7 @@ namespace DofusPocket
             using(var server=new MobileServer("dofus.example.org","me@example.org",(path,secret,ticket)=>new {ok=true})) {
                 Check(Request("/state").Contains("200 OK"));
                 Check(Request("/quests").Contains("200 OK") && Request("/escape").Contains("200 OK"));
-                foreach(var path in new[]{"/paste","/copy","/enter"}){
+                foreach(var path in new[]{"/paste","/copy","/enter","/w","/z"}){
                     Check(Request(path).Contains("200 OK"));
                     Check(Request(path+"/1").Contains("404 Denied"));
                 }

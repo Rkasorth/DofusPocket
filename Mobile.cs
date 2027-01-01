@@ -93,7 +93,7 @@ namespace DofusPocket
             if(!phone.Consume(ticket,context)) return new {error="Équipe ou fenêtre modifiée. Réessaie."};
             if(hover!=null || pending!=null || Interrupted() || Pressed(91) || Pressed(92))
                 return new {error="Scan ou saisie en cours sur le PC."};
-            bool menu=path=="/quests" || path=="/escape" || path=="/paste" || path=="/copy" || path=="/enter";
+            bool menu=path=="/quests" || path=="/escape" || path=="/paste" || path=="/copy" || path=="/enter" || path=="/w" || path=="/z";
             if(menu || path.StartsWith("/slot/")) {
                 int key=PhoneKey(path,mobileConfig.keys);
                 if(key==0 || rotation.Reserved((key&1792)|VirtualKey(key)) || Pressed(VirtualKey(key)) || active==null || (!menu && active.ko) ||
@@ -160,6 +160,8 @@ namespace DofusPocket
             if(path=="/paste")return 512|86;
             if(path=="/copy")return 512|67;
             if(path=="/enter")return 13;
+            if(path=="/w")return 87;
+            if(path=="/z")return 90;
             if(path=="/escape")return 27;
             if(path=="/quests")return keys.Length==26?keys[25]:81;
             return path.StartsWith("/slot/") && int.TryParse(path.Substring(6),out int index) &&

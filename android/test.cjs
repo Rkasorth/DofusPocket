@@ -41,7 +41,7 @@ const fs=require('node:fs');
      const {x,y,width,height}=b.getBoundingClientRect();
      return [b.id,document.elementFromPoint(x+width/2,y+height/2)?.id,y];
    }));
-   assert.deepEqual(tools.map(t=>t.slice(0,2)),['paste','copy','enter'].map(id=>[id,id]));
+   assert.deepEqual(tools.map(t=>t.slice(0,2)),['paste','copy','enter','w','z'].map(id=>[id,id]));
    assert(tools.every(t=>t[2]===tools[0][2]));
    console.log(width,height,layout);
    assert(layout.w<=width && layout.count===24 && layout.size>=42);
@@ -49,10 +49,10 @@ const fs=require('node:fs');
   }
   assert.equal(pairs,1);
   const tap=async selector=>{await p.waitForFunction(()=>!busy);await p.tap(selector);await p.waitForFunction(()=>!busy);};
-  await tap('#paste');await tap('#copy');await tap('#enter');
+  await tap('#paste');await tap('#copy');await tap('#enter');await tap('#w');await tap('#z');
   await tap('#quests');await tap('#escape');await tap('#team button:nth-child(3)');
   await tap('#slots button:last-child');await tap('#end');
   await tap('#next');await tap('#prev');
-  assert.deepEqual(actions,['/paste','/copy','/enter','/quests','/escape','/focus/3','/slot/23','/slot/24','/next','/prev']);
+  assert.deepEqual(actions,['/paste','/copy','/enter','/w','/z','/quests','/escape','/focus/3','/slot/23','/slot/24','/next','/prev']);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

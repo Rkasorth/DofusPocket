@@ -22,7 +22,7 @@ La télécommande est facultative et désactivée à l’installation. Elle fonc
 
 ### En jeu
 
-Coller (Ctrl+V), Copier (Ctrl+C) et Entrée sont trois boutons indépendants. Ils agissent sur la fenêtre DOFUS active. Place le curseur dans le champ voulu ou sélectionne le texte sur le PC. Le presse-papiers utilisé est celui de Windows. Coller ne valide rien sans appui sur Entrée.
+Coller (Ctrl+V), Copier (Ctrl+C), Entrée, W et Z sont cinq boutons indépendants. W et Z envoient chacun une seule pression de la lettre correspondante sans modificateur. Ils agissent sur la fenêtre DOFUS active. Place le curseur dans le champ voulu ou sélectionne le texte sur le PC. Le presse-papiers utilisé est celui de Windows. Coller ne valide rien sans appui sur Entrée.
 
 Sur le téléphone, Quêtes et Échap se trouvent au-dessus de Précédent et Suivant. Quêtes envoie Q par défaut. Si ton journal utilise une autre touche dans DOFUS, règle Quêtes dans les raccourcis de la télécommande sur le PC puis ferme le chat du jeu. Échap envoie une pression sur la touche Échap à la fenêtre DOFUS active.
 

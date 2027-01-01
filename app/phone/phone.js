@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const main=document.querySelector('main');
 let icons=null,revision='';
 const commands=[];
-const editing=['paste','copy','enter'];
+const editing=['paste','copy','enter','w','z'];
 let running='',epoch=0,resume=false;
 let token=sessionStorage.getItem('pocket'),ticket='',busy=false,timer,notice=0,roster='',layout='',current='';
 const fragment=location.hash.slice(1);
@@ -105,12 +105,13 @@ function menuLayout(){
   const tools=$('editing');
   if(compact)$('status').before(tools);
   else main.prepend(tools);
-  Object.assign(tools.style,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',
+  Object.assign(tools.style,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr)) repeat(2,minmax(42px,.78fr))',
     gap:compact?'4px':'8px',cssFloat:compact?'left':'none',
-    width:compact?'clamp(180px,33vw,310px)':'100%',margin:compact?'1px 10px 0 0':'0 0 10px'});
+    width:compact?'clamp(264px,43vw,400px)':'100%',margin:compact?'1px 10px 0 0':'0 0 10px'});
   for(const b of tools.children)Object.assign(b.style,{minHeight:compact?'40px':'48px',
     fontSize:compact?'13px':'15px',padding:'0 2px',borderRadius:'10px'});
   $('enter').style.background='#51357c';
+  $('status').style.fontSize=compact && innerWidth<700?'11px':'';
   $('status').style.overflow=compact?'hidden':'';
   $('status').style.overflowWrap='anywhere';
   main.style.gridTemplateRows=compact?'auto minmax(44px,1fr) auto auto':'';
