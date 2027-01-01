@@ -13,13 +13,14 @@ async function request(path,secret,proof=''){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4200);
   try{
     const response=await fetch('/'+path,{method:'POST',headers:{'X-Pocket':secret,'X-Ticket':proof},
-      redirect:'error',cache:'no-store',signal:controller.signal});
+      keepalive:path==='hold/up',redirect:'error',cache:'no-store',signal:controller.signal});
     if(response.status===401)return null;
     if(!response.ok)throw Error();
     return await response.json();
   }finally{clearTimeout(timeout);}
 }
 function lock(){
+  stopHold();
   clearTimeout(timer);ticket='';commands.length=0;epoch++;
   main.hidden=true;$('editing').hidden=true;
   $('life').removeAttribute('src');
@@ -41,6 +42,7 @@ function shortcut(chord){
 }
 function render(s){
   const signature=JSON.stringify(s.members);
+  if(held && (s.active!==held.owner || signature!==held.team))stopHold();
   if(signature!==roster){
     roster=signature;$('team').replaceChildren();
     for(const c of s.members){
@@ -119,8 +121,71 @@ function menuLayout(){
   $('team').style.gridTemplateColumns=compact && innerHeight<307?'repeat(4,minmax(0,1fr))':'';
 }
 window.addEventListener('resize',menuLayout);
+// A short touch keeps the original tap. A hold gets its own action ticket,
+// reused only for renewal and release, independent of the state poll.
+let held=null;
+function stopHold(){
+  const h=held;
+  if(!h)return;
+  held=null;
+  clearTimeout(h.timer);
+  h.button.style.boxShadow='';
+  h.button.setAttribute('aria-pressed','false');
+  const i=commands.findIndex(c=>c.hold===h);
+  if(i>=0)commands.splice(i,1);
+  if(h.proof)request('hold/up',h.secret,h.proof).catch(()=>{});
+}
+async function renew(h){
+  if(held!==h)return;
+  try{
+    const result=await request('hold/keep',h.secret,h.proof);
+    if(held!==h)return;
+    if(result?.ok){h.timer=setTimeout(()=>renew(h),260);return;}
+  }catch{}
+  if(held===h){stopHold();message('Maintien interrompu.');}
+}
+function holdButton(id){
+  const b=$(id);
+  b.style.touchAction='none';
+  b.style.userSelect='none';
+  b.style.webkitTouchCallout='none';
+  b.setAttribute('aria-pressed','false');
+  b.oncontextmenu=e=>e.preventDefault();
+  let pointerClick=false;
+  b.onkeydown=()=>{pointerClick=false;};
+  b.onclick=e=>{if(!pointerClick && e.detail===0)act(id);};
+  b.onpointerdown=e=>{
+    pointerClick=true;
+    if(e.button!==0 || b.disabled || !current || held || switching())return;
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    const h=held={button:b,pointer:e.pointerId,owner:current,team:roster,secret:token};
+    h.timer=setTimeout(()=>{
+      if(held!==h)return;
+      h.long=true;
+      if(h.owner!==current || h.team!==roster || busy && running || commands.length ||
+         !token || document.hidden || main.hidden){stopHold();return;}
+      commands.push({path:'hold/'+id,owner:current,keys:layout,team:roster,hold:h,
+        until:performance.now()+950});
+      sync();
+    },150);
+  };
+  function inside(e){
+    const r=b.getBoundingClientRect();
+    return e.clientX>=r.left && e.clientX<r.right && e.clientY>=r.top && e.clientY<r.bottom;
+  }
+  b.onpointermove=e=>{if(held?.pointer===e.pointerId && !inside(e))stopHold();};
+  b.onpointerup=e=>{
+    if(held?.pointer!==e.pointerId)return;
+    const short=!held.long && held.owner===current && held.team===roster && inside(e);
+    stopHold();
+    if(short)act(id);
+  };
+  b.onlostpointercapture=b.onpointercancel=e=>{if(held?.pointer===e.pointerId)stopHold();};
+}
+for(const event of ['blur','pagehide','resize'])window.addEventListener(event,stopHold);
 function keystroke(path){
-  return editing.includes(path)||path==='quests'||path==='escape'||path.startsWith('slot/');
+  return path.startsWith('hold/')||editing.includes(path)||path==='quests'||path==='escape'||path.startsWith('slot/');
 }
 function switching(){
   return (running && !keystroke(running)) || commands.some(c=>!keystroke(c.path));
@@ -139,16 +204,26 @@ async function sync(){
     let activated=null;
     if(command){
       if(!ticket || !valid(command)){
+        if(command.hold===held)stopHold();
         commands.length=0;message('Commande annulée. Vérifie le personnage actif.');
       }else{
         running=command.path;
         const proof=ticket;ticket='';
+        const h=command.hold;
+        if(h)h.proof=proof;
         const result=await request(running,token,proof);
         if(generation!==epoch)return;
         if(!result)return leave();
         if(result.error || !result.ok){
+          if(h===held)stopHold();
           running='refused';
           commands.length=0;message(result.error||'Commande non confirmée.');
+        }else if(h){
+          if(held===h){
+            h.button.style.boxShadow='inset 0 0 0 3px #cfb2ff';
+            h.button.setAttribute('aria-pressed','true');
+            h.timer=setTimeout(()=>renew(h),260);
+          }
         }else if(keystroke(running))message('Touche envoyée');
         else activated=result.active || (running.startsWith('focus/')?running.slice(6):true);
       }
@@ -176,6 +251,7 @@ async function sync(){
   }
 }
 function act(path){
+  stopHold();
   if(!token || document.hidden || main.hidden)return;
   const spell=keystroke(path),afterSwitch=!!switching();
   // Allow a deliberate Enter after Paste even while its acknowledgement is
@@ -204,7 +280,10 @@ $('join').onclick=async()=>{
   finally{$('join').disabled=false;}
 };
 $('leave').onclick=()=>{leave();location.reload();};
-for(const id of editing)$(id).onclick=()=>act(id);
+for(const id of editing){
+  if(id==='w'||id==='z')holdButton(id);
+  else $(id).onclick=()=>act(id);
+}
 $('quests').onclick=()=>act('quests');
 $('escape').onclick=()=>act('escape');
 $('prev').onclick=()=>act('prev');$('next').onclick=()=>act('next');

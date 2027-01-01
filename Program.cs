@@ -116,6 +116,7 @@ namespace DofusPocket
             };
             Load += Init;
             FormClosing += (s,e) => {
+                heldKey.Dispose();
                 mobile?.Dispose(); mobile=null;
                 StopHover();
                 pickerTimer.Stop();
@@ -383,6 +384,7 @@ namespace DofusPocket
                     case "mobile": MobileConfigure(msg); break;
                     case "mobileKeys":
                         if(mobile!=null && ValidKeys(msg.keys)) {
+                            heldKey.Stop();
                             mobileConfig.keys=msg.keys;
                             phone.Issue("keys changed");
                         }

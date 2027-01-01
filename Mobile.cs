@@ -10,12 +10,17 @@ namespace DofusPocket
 {
     internal sealed partial class Widget
     {
+        readonly MobileHold heldKey=new MobileHold(Game.GetForegroundWindow,(key,down)=>{
+            var stroke=Sequence(key)[down?0:1];
+            return SendStrokes(1,new[]{stroke},40)==1;
+        });
         MobileServer mobile;
         MobileSession phone;
         Command mobileConfig;
 
         void MobileConfigure(Command cfg)
         {
+            heldKey.Stop();
             if(cfg.arg=="pair" && mobile!=null) {
                 Send(new {type="mobile",running=true,code=phone.PairCode(),note="Code valable deux minutes · cinq essais"});
                 return;
@@ -76,6 +81,13 @@ namespace DofusPocket
                 return new {token};
             }
             if(!phone.Authorized(secret) || rotation==null) return null;
+            if(path=="/hold/up"){
+                // A release may reach the PC before its key-down request.
+                phone.Cancel(ticket);
+                return new {ok=heldKey.Release(ticket)};
+            }
+            if(path=="/hold/keep")
+                return new {ok=heldKey.Renew(ticket,c=>pending==null && hover==null && Game.Ready(c))};
             bool state=path=="/state";
             rotation.Refresh(!state);
             var members=rotation.Team.Members;
@@ -91,8 +103,16 @@ namespace DofusPocket
                     icons=ticket==iconRevision?null:savedIcons,revision=iconRevision,ticket=phone.Issue(context)};
             }
             if(!phone.Consume(ticket,context)) return new {error="Équipe ou fenêtre modifiée. Réessaie."};
+            if(!heldKey.Stop())return new {error="Relâchement en cours."};
             if(hover!=null || pending!=null || Interrupted() || Pressed(91) || Pressed(92))
                 return new {error="Scan ou saisie en cours sur le PC."};
+            if(path=="/hold/w" || path=="/hold/z"){
+                int vk=PhoneKey(path.Substring(5),mobileConfig.keys);
+                if(active==null || string.IsNullOrEmpty(active.name) || rotation.Reserved(vk) ||
+                    Pressed(vk) || !Game.Ready(active) || !heldKey.Start(active,vk,ticket))
+                    return new {error="Maintien indisponible."};
+                return new {ok=true};
+            }
             bool menu=path=="/quests" || path=="/escape" || path=="/paste" || path=="/copy" || path=="/enter" || path=="/w" || path=="/z";
             if(menu || path.StartsWith("/slot/")) {
                 int key=PhoneKey(path,mobileConfig.keys);

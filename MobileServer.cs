@@ -96,7 +96,7 @@ namespace DofusPocket
                             return;
                         }
                     } else if(req[0]=="POST" && Header("X-Pocket").Length>0 &&
-                              Regex.IsMatch(path,@"^/(pair|state|next|prev|quests|escape|paste|copy|enter|w|z|focus/[0-9]+|slot/[0-9]{1,2})$")) {
+                              Regex.IsMatch(path,@"^/(pair|state|next|prev|quests|escape|paste|copy|enter|w|z|hold/(w|z|keep|up)|focus/[0-9]+|slot/[0-9]{1,2})$")) {
                         var result=dispatch(path,Header("X-Pocket"),Header("X-Ticket"));
                         if(result==null) Reply(stream,401);
                         else Reply(stream,200,"application/json",Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(result)));
@@ -148,6 +148,10 @@ namespace DofusPocket
             actionUntil=DateTime.UtcNow.AddSeconds(3);
             context=current;
             return ticket=Token();
+        }
+        internal void Cancel(string supplied)
+        {
+            if(ticket==supplied)ticket=null;
         }
         internal bool Consume(string supplied,string current)
         {

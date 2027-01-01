@@ -25,8 +25,33 @@ namespace DofusPocket
                 return new StreamReader(stream).ReadToEnd();
             }
         }
+        static void TestHold()
+        {
+            // Record transitions without sending any keyboard events to Windows.
+            var actor=new Character((IntPtr)42,"Test - Pandawa - 3.8");
+            var events=new System.Collections.Concurrent.ConcurrentQueue<int>();
+            int active=42;
+            using(var hold=new MobileHold(()=>new IntPtr(System.Threading.Volatile.Read(ref active)),
+                (key,down)=>{events.Enqueue(down?key:-key);return true;},300)){
+                Check(!hold.Start(actor,65,"bad"));
+                Check(hold.Start(actor,87,"first"));
+                Check(hold.Renew("first",c=>c==actor) && !hold.Release("other"));
+                Check(hold.Release("first") && !hold.Renew("first",c=>true));
+                Check(hold.Start(actor,90,"second") && !hold.Release("first"));
+                System.Threading.Volatile.Write(ref active,43);
+                Check(System.Threading.SpinWait.SpinUntil(()=>events.Count==4,2000));
+                System.Threading.Volatile.Write(ref active,42);
+                Check(hold.Start(actor,87,"third"));
+                Check(System.Threading.SpinWait.SpinUntil(()=>events.Count==6,2000));
+                Check(!hold.Renew("third",c=>true));
+                Check(hold.Start(actor,90,"fourth"));
+            }
+            Check(events.SequenceEqual(new[]{87,-87,90,-90,87,-87,90,-90}));
+        }
+
         internal static void Run()
         {
+            TestHold();
             var keys=new int[26];
             keys[25]=512+74;
             Check(!Widget.ValidChord(13));
@@ -124,6 +149,9 @@ namespace DofusPocket
             code=s.PairCode();
             string token=s.Pair(code);
             Check(token!=null && s.Authorized(token) && !s.Authorized("bad") && s.Pair(code)==null);
+            var early=s.Issue("early");
+            s.Cancel(early);
+            Check(!s.Consume(early,"early"));
             var t=s.Issue("one");
             Check(!s.Consume(t,"two") && !s.Consume(t,"one"));
             t=s.Issue("two");
@@ -133,7 +161,7 @@ namespace DofusPocket
             using(var server=new MobileServer("dofus.example.org","me@example.org",(path,secret,ticket)=>new {ok=true})) {
                 Check(Request("/state").Contains("200 OK"));
                 Check(Request("/quests").Contains("200 OK") && Request("/escape").Contains("200 OK"));
-                foreach(var path in new[]{"/paste","/copy","/enter","/w","/z"}){
+                foreach(var path in new[]{"/paste","/copy","/enter","/w","/z","/hold/w","/hold/z","/hold/up","/hold/keep"}){
                     Check(Request(path).Contains("200 OK"));
                     Check(Request(path+"/1").Contains("404 Denied"));
                 }
@@ -141,6 +169,7 @@ namespace DofusPocket
                 Check(Request("/icons").Contains("404 Denied"));
                 Check(Request("/state","https://other.example.org").Contains("403 Denied"));
                 Check(Request("/state",email:"other@example.org").Contains("403 Denied"));
+                Check(Request("/hold/a").Contains("404 Denied"));
                 Check(Request("/keyboard").Contains("404 Denied"));
             }
             Console.WriteLine("Mobile pairing, replay protection, origin and route checks OK");
